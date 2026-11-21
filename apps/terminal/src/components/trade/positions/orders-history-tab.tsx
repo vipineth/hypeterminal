@@ -6,6 +6,7 @@ import { MAX_HISTORY_ROWS } from "@/config/trade";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice, formatToken } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
+import { formatOrderHistoryStatus } from "@/lib/trade/order-history-status";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useMarketActions } from "@/stores/use-market-store";
 import { AssetBadge } from "../components/asset-badge";
@@ -150,7 +151,7 @@ export function OrdersHistoryTab() {
 												{formatToken(order.origSz, market?.szDecimals)}
 											</TableCell>
 											<TableCell size="dense" className={cn(positionsPanelTableCellClass, "capitalize text-fg")}>
-												{entry.status}
+												{formatOrderHistoryStatus(entry.status)}
 											</TableCell>
 											<TableCell
 												size="dense"

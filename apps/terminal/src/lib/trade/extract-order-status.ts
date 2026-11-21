@@ -48,6 +48,10 @@ function failed(error: string): OrderResult {
 	return { ok: false, status: "failed", error };
 }
 
+function canceled(error: string): OrderResult {
+	return { ok: false, status: "canceled", error };
+}
+
 function unknown(error: string): OrderResult {
 	return { ok: false, status: "unknown", error };
 }
@@ -92,7 +96,9 @@ function summarizeLegStates(states: LegState[], legs: PlanLeg[], sizes: string[]
 	const reasons = new Set(states.map((state) => (state.status === "rejected" ? state.reason : undefined)));
 	const [onlyReason] = reasons;
 	if (reasons.size === 1 && onlyReason) return failed(onlyReason);
-	return failed(describeLegStates(states, legs, sizes));
+	const marketSettled = states.every((state) => state.status === "canceled" && state.cause === "marketSettled");
+	const description = describeLegStates(states, legs, sizes);
+	return marketSettled ? canceled(description) : failed(description);
 }
 
 function summarizePlaced(states: LegState[], legs: PlanLeg[], sizes: string[]): PlacedResult {
@@ -161,7 +167,7 @@ function describeLegState(leg: PlanLeg, index: number, state: LegState, size: st
 		case "rejected":
 			return state.reason ? t`${name} rejected: ${state.reason}` : t`${name} rejected`;
 		case "canceled":
-			return t`${name} canceled`;
+			return state.cause === "marketSettled" ? t`${name} canceled: Market settled` : t`${name} canceled`;
 		case "missing":
 			return t`${name} not found on the exchange`;
 	}

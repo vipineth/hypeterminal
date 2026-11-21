@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice, formatToken } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
 import { getSideLabel } from "@/lib/trade/open-orders";
+import { formatOrderHistoryStatus, isCanceledOrderHistoryStatus } from "@/lib/trade/order-history-status";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useMarketActions } from "@/stores/use-market-store";
 import { AssetBadge } from "../components/asset-badge";
@@ -15,6 +16,12 @@ import { MetricCell } from "./metric-cell";
 
 interface Props {
 	className?: string;
+}
+
+function getStatusBadgeClass(status: string): string {
+	if (status === "filled") return "bg-success-soft text-success";
+	if (isCanceledOrderHistoryStatus(status)) return "bg-error-soft text-error";
+	return "bg-surface text-fg-muted";
 }
 
 export function MobileOrdersHistoryTab({ className }: Props) {
@@ -92,17 +99,8 @@ export function MobileOrdersHistoryTab({ className }: Props) {
 											{getSideLabel(order.side, market?.kind)}
 										</span>
 									</div>
-									<span
-										className={cn(
-											"text-xs px-1.5 py-0.5 rounded-8 capitalize",
-											entry.status === "filled"
-												? "bg-success-soft text-success"
-												: entry.status === "canceled"
-													? "bg-error-soft text-error"
-													: "bg-surface text-fg-muted",
-										)}
-									>
-										{entry.status}
+									<span className={cn("text-xs px-1.5 py-0.5 rounded-8 capitalize", getStatusBadgeClass(entry.status))}>
+										{formatOrderHistoryStatus(entry.status)}
 									</span>
 								</div>
 

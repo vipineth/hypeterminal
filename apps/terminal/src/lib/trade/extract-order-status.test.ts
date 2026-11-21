@@ -250,6 +250,19 @@ describe("reportSettlement", () => {
 		});
 	});
 
+	it("says an order canceled by outcome settlement was canceled because the market settled", () => {
+		const settlement: Settlement = {
+			kind: "consumed",
+			request: request("order"),
+			lookup: orderLookup(found("outcomeSettledCanceled")),
+		};
+		expect(reportSettlement(settlement)).toEqual({
+			ok: false,
+			status: "canceled",
+			error: "Order canceled: Market settled",
+		});
+	});
+
 	it("calls a consumed order the exchange has not listed unknown, never failed", () => {
 		const settlement: Settlement = { kind: "consumed", request: request("order"), lookup: orderLookup(UNKNOWN) };
 		expect(reportSettlement(settlement)).toEqual({

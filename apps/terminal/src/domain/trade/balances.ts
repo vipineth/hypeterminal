@@ -3,6 +3,7 @@ import { DEFAULT_QUOTE_TOKEN } from "@/config/app";
 import { SMALL_BALANCE_THRESHOLD_USD } from "@/config/trade";
 import { isAmountWithinBalance } from "@/domain/market/calculations";
 import type { Dex, Market, QuoteToken } from "@/domain/market/model";
+import { getOutcomeLabel, type OutcomeInfo, type OutcomeTime, parseOutcomeCoin } from "@/domain/market/outcome-coin";
 import {
 	type AccountMode,
 	type AccountState,
@@ -40,6 +41,7 @@ export function getSpendLimit(account: AccountState, place: SpendPlace, token: s
 export function getSpendableSpotTokens(account: ReadyAccount): string[] {
 	return account.spot.balances
 		.filter((balance) => {
+			if (parseOutcomeCoin(balance.coin)) return false;
 			const available = getSpotAvailable(account, balance.coin);
 			return available !== null && toSafeBig(available).gt(0);
 		})
@@ -61,9 +63,8 @@ export function isWithinSpendLimit(amount: string, limit: TransferLimit): boolea
 
 const MAIN_DEX = "";
 
-export interface BalanceRow {
+interface BalanceRowBase {
 	key: string;
-	type: "perp" | "spot";
 	asset: string;
 	dexLabel: string | null;
 	available: string | null;
@@ -73,6 +74,69 @@ export interface BalanceRow {
 	entryNtl: string;
 	transfer: TransferRoute | null;
 	canSend: boolean;
+}
+
+export type BalanceRow =
+	| (BalanceRowBase & { type: "perp" | "spot" })
+	| (BalanceRowBase & {
+			type: "outcome";
+			label: string;
+			side: string | null;
+			context: string | null;
+			time: OutcomeTime | null;
+			settled: boolean;
+	  });
+
+export type OutcomeInfos = ReadonlyMap<number, OutcomeInfo>;
+
+export interface HeldOutcomes {
+	active: number[];
+	settled: number[];
+}
+
+export interface SettledLookup {
+	outcome: number;
+	enabled: boolean;
+}
+
+export function getHeldOutcomes(account: AccountState): HeldOutcomes {
+	const held: HeldOutcomes = { active: [], settled: [] };
+	if (account.status !== "ready") return held;
+	for (const balance of account.spot.balances) {
+		const coin = parseOutcomeCoin(balance.coin);
+		if (!coin || toSafeBig(balance.total).eq(0)) continue;
+		const list = coin.kind === "settled" ? held.settled : held.active;
+		if (!list.includes(coin.outcome)) list.push(coin.outcome);
+	}
+	return held;
+}
+
+export function getUnlistedOutcomes(held: HeldOutcomes, meta: OutcomeInfos | null): number[] {
+	return meta ? held.active.filter((outcome) => !meta.has(outcome)) : [];
+}
+
+export function getSettledLookups(
+	held: HeldOutcomes,
+	unlisted: readonly number[],
+	checked: readonly boolean[],
+): SettledLookup[] {
+	return [
+		...held.settled.map((outcome) => ({ outcome, enabled: true })),
+		...unlisted.map((outcome, i) => ({ outcome, enabled: checked[i] === true })),
+	];
+}
+
+export function getBalanceDecimals(row: BalanceRow, tokenDecimals: number | undefined): number {
+	switch (row.type) {
+		case "perp":
+			return 2;
+		case "outcome":
+			return 0;
+		case "spot":
+			return tokenDecimals ?? 2;
+		default:
+			return row satisfies never;
+	}
 }
 
 export type Balances =
@@ -118,10 +182,34 @@ function getPerpRows(account: ReadyAccount, dexes: readonly Dex[], dexesLoading:
 	}
 }
 
-function getSpotRows(account: ReadyAccount): BalanceRow[] {
+function getSpotRows(account: ReadyAccount, outcomes: OutcomeInfos = new Map()): BalanceRow[] {
 	const rows: BalanceRow[] = [];
 	for (const balance of account.spot.balances) {
 		if (toSafeBig(balance.total).eq(0)) continue;
+		const outcome = parseOutcomeCoin(balance.coin);
+		if (outcome) {
+			const info = outcomes.get(outcome.outcome);
+			const label = getOutcomeLabel(outcome, info);
+			rows.push({
+				key: `outcome:${balance.coin}`,
+				type: "outcome",
+				asset: balance.coin,
+				label: label?.title ?? balance.coin,
+				side: label?.side ?? null,
+				context: label?.context ?? null,
+				time: label?.time ?? null,
+				settled: outcome.kind === "settled" || info?.settled === true,
+				dexLabel: null,
+				available: getSpotAvailable(account, balance.coin),
+				inOrder: balance.hold,
+				total: balance.total,
+				usdValue: balance.entryNtl,
+				entryNtl: balance.entryNtl,
+				transfer: null,
+				canSend: false,
+			});
+			continue;
+		}
 		const isQuote = balance.coin === DEFAULT_QUOTE_TOKEN;
 		rows.push({
 			key: `spot:${balance.coin}`,
@@ -149,11 +237,12 @@ export function getBalances(
 	dexes: readonly Dex[],
 	dexesLoading: boolean,
 	hideSmall: boolean,
+	outcomes?: OutcomeInfos,
 ): Balances {
 	if (account.status !== "ready") return account;
 	const perp = getPerpRows(account, dexes, dexesLoading);
 	if (!perp) return { status: "loading" };
-	const spot = getSpotRows(account);
+	const spot = getSpotRows(account, outcomes);
 	const totalUsd = [...perp, ...spot].reduce((sum, row) => sum.plus(toSafeBig(row.usdValue)), Big(0)).toFixed();
 	return {
 		status: "ready",

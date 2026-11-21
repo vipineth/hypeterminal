@@ -5,7 +5,7 @@ export type PlacedOutcome = "filled" | "resting" | "triggerSet";
 export type LegState =
 	| { status: "placed"; outcome: PlacedOutcome; filledSz?: string; avgPx?: string }
 	| { status: "rejected"; reason?: string }
-	| { status: "canceled" }
+	| { status: "canceled"; cause?: "marketSettled" }
 	| { status: "missing" };
 
 export type LegFate = "placed" | "rejected" | "unknown";
@@ -32,6 +32,7 @@ export function lookupToLegState(lookup: OrderStatusResponse): LegState {
 		return { status: "placed", outcome: order.isTrigger ? "triggerSet" : "resting" };
 	}
 	if (status === "rejected" || status.endsWith("Rejected")) return { status: "rejected" };
+	if (status === "outcomeSettledCanceled") return { status: "canceled", cause: "marketSettled" };
 	return { status: "canceled" };
 }
 
