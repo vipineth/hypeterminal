@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { useConnection } from "wagmi";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { isPerpLike } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { formatDateTimeShort, formatPercent, formatToken, formatUSD } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
@@ -109,6 +110,7 @@ export function FundingTab() {
 							<TableBody className={positionsPanelTableBodyClass}>
 								{updates.map((update, index) => {
 									const market = markets.getMarket(update.coin);
+									const perpMarket = market && isPerpLike(market) ? market : undefined;
 									const szi = toNumber(update.szi);
 									const rate = toNumber(update.fundingRate);
 									const usdc = toNumber(update.usdc);
@@ -130,7 +132,7 @@ export function FundingTab() {
 												size="dense"
 												className={cn(positionsPanelTableCellClass, "text-right tabular-nums text-fg")}
 											>
-												{formatToken(positionSize, { decimals: market?.szDecimals, symbol: market?.shortName })}
+												{formatToken(positionSize, { decimals: market?.szDecimals, symbol: perpMarket?.shortName })}
 											</TableCell>
 											<TableCell size="dense" className={cn(positionsPanelTableCellClass, "text-right tabular-nums")}>
 												<span className={getValueColorClass(rate)}>

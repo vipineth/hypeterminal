@@ -1,9 +1,11 @@
 import { useInfo } from "@hypeterminal/hl-react";
 import { createContext, type ReactNode, use, useMemo } from "react";
 import { EMPTY_MODEL, type Market, type MarketModel, parseMarkets, type SpotToken } from "@/domain/market/model";
+import { useOutcomesGate } from "@/providers/outcomes-gate";
 
 const META_STALE_TIME_MS = 30 * 60 * 1_000;
 const DEXS_STALE_TIME_MS = 5 * 60 * 1_000;
+const OUTCOME_META_STALE_TIME_MS = 5 * 60 * 1_000;
 
 export interface Markets extends MarketModel {
 	readonly isLoading: boolean;
@@ -57,12 +59,22 @@ export function MarketsProvider({ children }: Props) {
 		error: allMetasError,
 	} = useInfo("allPerpMetas", undefined, { refetchInterval: Infinity, staleTime: META_STALE_TIME_MS, persist: true });
 
+	const gate = useOutcomesGate().status;
+	const { data: outcomeMeta } = useInfo("outcomeMeta", undefined, {
+		enabled: gate !== "off",
+		staleTime: OUTCOME_META_STALE_TIME_MS,
+	});
+	const gatedOutcomeMeta = gate === "allowed" ? outcomeMeta : undefined;
+
 	const isLoading = spotLoading || dexsLoading || allMetasLoading;
 	const error = spotError ?? dexsError ?? allMetasError ?? null;
 
 	const model = useMemo(
-		() => (perpDexs && allPerpMetas ? parseMarkets({ spotMeta, perpDexs, allPerpMetas }) : EMPTY_MODEL),
-		[spotMeta, perpDexs, allPerpMetas],
+		() =>
+			perpDexs && allPerpMetas
+				? parseMarkets({ spotMeta, perpDexs, allPerpMetas, outcomeMeta: gatedOutcomeMeta })
+				: EMPTY_MODEL,
+		[spotMeta, perpDexs, allPerpMetas, gatedOutcomeMeta],
 	);
 	const markets = useMemo(() => createMarkets(model, isLoading, error), [model, isLoading, error]);
 

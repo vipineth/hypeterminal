@@ -6,17 +6,19 @@ import { useState } from "react";
 import { useConnection } from "wagmi";
 import { Spinner } from "@/components/ui/spinner";
 import { FALLBACK_VALUE_PLACEHOLDER, HL_ALL_DEXS } from "@/config/app";
+import { getCoinAssetId, getCoinDecimals } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice, formatToken } from "@/lib/format";
 import { useExchange, useMarkets, useSubscription } from "@/lib/hyperliquid";
 import type { MarketKind } from "@/lib/hyperliquid/markets";
 import {
+	getOrderCancels,
 	getOrderTypeConfig,
-	getSideLabel,
 	isClosePositionOrder,
 	isMarketTriggerOrder,
 	type OpenOrder,
 } from "@/lib/trade/open-orders";
+import { getSideLabel } from "@/lib/trade/side-label";
 import type { Side } from "@/lib/trade/types";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useGlobalSettingsActions } from "@/stores/use-global-settings-store";
@@ -68,14 +70,8 @@ export function MobileOrdersTab({ className }: Props) {
 		const fresh = ordersToCancel.filter((order) => !cancellingOids.has(order.oid));
 		if (fresh.length === 0) return;
 
-		const cancels = fresh.reduce<{ a: number; o: number }[]>((acc, order) => {
-			const assetId = markets.getMarket(order.coin)?.assetId;
-			if (typeof assetId !== "number") return acc;
-			acc.push({ a: assetId, o: order.oid });
-			return acc;
-		}, []);
-
-		if (cancels.length === 0) return;
+		const cancels = getOrderCancels(fresh, markets);
+		if (!cancels) return;
 
 		const oids = fresh.map((order) => order.oid);
 		setCancellingOids((prev) => {
@@ -160,7 +156,7 @@ export function MobileOrdersTab({ className }: Props) {
 						size="sm"
 						className="ml-auto touch-target"
 						onClick={handleCancelAll}
-						disabled={pendingScopes.has("all") || openOrders.length === 0}
+						disabled={pendingScopes.has("all") || openOrders.length === 0 || !getOrderCancels(openOrders, markets)}
 					>
 						{pendingScopes.has("all") ? t`Canceling...` : t`Cancel All`}
 					</Button>
@@ -171,10 +167,11 @@ export function MobileOrdersTab({ className }: Props) {
 						<MobileOrderCard
 							key={order.oid}
 							order={order}
-							szDecimals={markets.getMarket(order.coin)?.szDecimals}
-							priceDecimals={markets.getMarket(order.coin)?.priceDecimals}
+							szDecimals={getCoinDecimals(markets, order.coin)?.szDecimals}
+							priceDecimals={getCoinDecimals(markets, order.coin)?.priceDecimals}
 							kind={markets.getMarket(order.coin)?.kind}
 							isCancelling={cancellingOids.has(order.oid)}
+							canCancel={getCoinAssetId(markets, order.coin) !== undefined}
 							onCancel={handleCancelRow}
 							onSelectMarket={handleSelectMarket}
 						/>
@@ -191,6 +188,7 @@ interface MobileOrderCardProps {
 	priceDecimals: number | undefined;
 	kind: MarketKind | undefined;
 	isCancelling: boolean;
+	canCancel: boolean;
 	onCancel: (orders: OpenOrder[]) => void;
 	onSelectMarket: (marketName: string, side: Side) => void;
 }
@@ -201,29 +199,31 @@ function MobileOrderCard({
 	priceDecimals,
 	kind,
 	isCancelling,
+	canCancel,
 	onCancel,
 	onSelectMarket,
 }: MobileOrderCardProps) {
 	const typeConfig = getOrderTypeConfig(order);
-	const sideLabel = getSideLabel(order.side, kind);
+	const sideLabel = getSideLabel(order.side, order.coin, kind);
 	const isLong = order.side === "B";
 	const side: Side = isLong ? "buy" : "sell";
 
 	return (
 		<div className="rounded-xs border border-stroke-weak bg-surface overflow-hidden">
 			<div className="flex items-center justify-between px-3 py-1.5 border-b border-stroke-weak">
-				<div className="flex items-center gap-2">
+				<div className="flex min-w-0 items-center gap-2">
 					<AssetBadge
 						coin={order.coin}
 						side={side}
 						onClick={() => onSelectMarket(order.coin, side)}
+						className="min-w-0"
 						nameClassName="text-sm"
 					/>
-					<Badge tone={isLong ? "success" : "error"} size="xs">
+					<Badge tone={isLong ? "success" : "error"} size="xs" className="shrink-0">
 						{sideLabel}
 					</Badge>
 				</div>
-				<div className="flex items-center gap-2">
+				<div className="flex shrink-0 items-center gap-2">
 					<span className="inline-flex items-baseline gap-1 text-xs whitespace-nowrap" title={typeConfig.fullLabel}>
 						{typeConfig.triggerLabel ? (
 							<span className={cn("font-medium", typeConfig.triggerClass)}>{typeConfig.triggerLabel}</span>
@@ -260,7 +260,7 @@ function MobileOrderCard({
 					size="sm"
 					className="touch-target"
 					onClick={() => onCancel([order])}
-					disabled={isCancelling}
+					disabled={isCancelling || !canCancel}
 					iconLeft={isCancelling ? <Spinner className="size-3" /> : <XIcon className="size-3.5" />}
 				>
 					{t`Cancel`}

@@ -8,7 +8,7 @@ import {
 	formatPriceForOrder,
 	formatSizeForOrder,
 	formatTriggerPxForOrder,
-	isBelowMinNotional,
+	getMinNotionalError,
 	ORDER_PLAN_ERRORS,
 	OrderBuildError,
 	type OrderPlanError,
@@ -117,7 +117,8 @@ export function assignCloids(orders: ExchangeOrder[], planId: string): CloidOrde
 export function buildOrderPlan(intent: OrderIntent): OrderPlan {
 	try {
 		const { orders, grouping } = buildPlanLegs(intent);
-		if (orders.some(isBelowMinNotional)) return blockedPlan(ORDER_PLAN_ERRORS.belowMinNotional);
+		const minNotionalError = getMinNotionalError(orders, intent.market);
+		if (minNotionalError) return blockedPlan(minNotionalError);
 		return { orders, grouping, errors: [], warnings: [] };
 	} catch (error) {
 		if (error instanceof OrderBuildError) return blockedPlan(error.reason);

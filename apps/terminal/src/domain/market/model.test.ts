@@ -1,26 +1,40 @@
 import { readFileSync } from "node:fs";
-import type { IRequestTransport } from "@nktkas/hyperliquid";
+import { i18n } from "@lingui/core";
+import type { IRequestTransport, OutcomeMetaResponse } from "@nktkas/hyperliquid";
 import { SymbolConverter } from "@nktkas/hyperliquid/utils";
 import Big from "big.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getMarketCapabilities } from "@/domain/market/capabilities";
 import { getPositionDex } from "@/domain/market/dex";
 import {
+	getCoinAssetId,
 	getDefaultLeverage,
 	isPerpLike,
 	type Market,
 	type MetaPayloads,
+	type OutcomeMarket,
 	type ParseIssue,
 	type PerpMarket,
 	parseMarkets,
+	type SpotMarket,
 } from "@/domain/market/model";
 import { formatPrice } from "@/lib/format";
+import { getOutcomeQuestionTitle } from "@/lib/trade/outcome-label";
 
 const snapshot: MetaPayloads & { spotMarkPxs: string[] } = JSON.parse(
 	readFileSync(new URL("../../../fixtures/hl-mainnet-meta.json", import.meta.url), "utf8"),
 );
 const model = parseMarkets(snapshot);
 const tokenByIndex = new Map(snapshot.spotMeta.tokens.map((token) => [token.index, token]));
+
+const outcomeMetas: Record<"mainnet" | "testnet", OutcomeMetaResponse> = {
+	mainnet: JSON.parse(readFileSync(new URL("./__fixtures__/outcome-meta-mainnet.json", import.meta.url), "utf8")),
+	testnet: JSON.parse(readFileSync(new URL("./__fixtures__/outcome-meta-testnet.json", import.meta.url), "utf8")),
+};
+
+function outcomeMarketsOf(markets: readonly Market[]): OutcomeMarket[] {
+	return markets.filter((market): market is OutcomeMarket => market.kind === "outcome");
+}
 
 function copySnapshot(): MetaPayloads {
 	return structuredClone(snapshot);
@@ -132,12 +146,11 @@ describe("parseMarkets on the committed mainnet snapshot", () => {
 	});
 
 	it("lists only the live NVDA listings and keeps the delisted ones by full coin", () => {
-		const nvda = model.markets.filter((market) => market.shortName === "NVDA");
+		const nvda = model.markets.filter((market) => isPerpLike(market) && market.shortName === "NVDA");
 
-		expect(model.listed.filter((market) => market.shortName === "NVDA").map((market) => market.name)).toEqual([
-			"xyz:NVDA",
-			"io:NVDA",
-		]);
+		expect(
+			model.listed.filter((market) => isPerpLike(market) && market.shortName === "NVDA").map((market) => market.name),
+		).toEqual(["xyz:NVDA", "io:NVDA"]);
 		expect(nvda.filter((market) => market.isDelisted).map((market) => market.name)).toEqual(
 			expect.arrayContaining(["flx:NVDA", "km:NVDA", "cash:NVDA", "mkts:NVDA"]),
 		);
@@ -208,7 +221,7 @@ describe("parseMarkets on the committed mainnet snapshot", () => {
 
 		expect(snapshot.spotMeta.tokens[479].name).toBe("SPCXX");
 		expect(movedNvda?.quote.name).toBe("WARS");
-		expect(movedNvda?.kind !== "spot" && movedNvda?.dex.collateralToken.name).toBe("WARS");
+		expect(movedNvda && isPerpLike(movedNvda) && movedNvda.dex.collateralToken.name).toBe("WARS");
 	});
 
 	it("quotes every perp in its dex collateral", () => {
@@ -493,7 +506,7 @@ describe("labels", () => {
 
 describe("price precision", () => {
 	it("shows every positive spot mark as a nonzero price", () => {
-		const zeroed = model.listed.filter((market) => {
+		const zeroed = model.listed.filter((market): market is SpotMarket => {
 			if (market.kind !== "spot") return false;
 			const mark = snapshot.spotMarkPxs[market.ctxIndex];
 			return Big(mark).gt(0) && formatPrice(mark, { decimals: market.priceDecimals }) === "$0";
@@ -537,5 +550,201 @@ describe("leverage", () => {
 		expect(getPositionDex(perp("BTC"))).toBe("");
 		expect(getPositionDex(perp("xyz:NVDA"))).toBe("xyz");
 		expect(getPositionDex(spot("@107"))).toBeUndefined();
+	});
+});
+
+describe("outcome markets", () => {
+	const withOutcomes = parseMarkets({ ...snapshot, outcomeMeta: outcomeMetas.mainnet });
+	const outcomes = outcomeMarketsOf(withOutcomes.markets);
+
+	function outcome(coin: string) {
+		const market = withOutcomes.byName.get(coin);
+		if (market?.kind !== "outcome") throw new Error(`${coin} is not a parsed outcome market`);
+		return market;
+	}
+
+	it("lists one market per side of every mainnet outcome except each question's fallback", () => {
+		const fallbacks = new Set(outcomeMetas.mainnet.questions.map((question) => question.fallbackOutcome));
+
+		expect(outcomeMetas.mainnet.outcomes).toHaveLength(298);
+		expect(fallbacks.size).toBe(26);
+		expect(outcomes).toHaveLength(544);
+		expect(outcomes.filter((market) => fallbacks.has(market.outcome))).toEqual([]);
+		expect(withOutcomes.questions.get(676)?.fallbackOutcome).toBe(42404);
+		expect(withOutcomes.issues).toEqual([]);
+	});
+
+	it("reads every mainnet outcome and question with a known template", () => {
+		const unknown = [
+			...outcomes.map((market) => market.event),
+			...Array.from(withOutcomes.questions.values(), (q) => q.event),
+		].filter((event) => event.kind === "unknown");
+
+		expect(unknown).toEqual([]);
+	});
+
+	it.each(["mainnet", "testnet"] as const)(
+		"names every %s side by its book coin, asset id and whole shares",
+		(network) => {
+			const meta = outcomeMetas[network];
+			const parsed = parseMarkets({ ...snapshot, outcomeMeta: meta });
+			const fallbacks = new Set(meta.questions.map((question) => question.fallbackOutcome));
+			const tradable = meta.outcomes.filter((spec) => !fallbacks.has(spec.outcome));
+			const markets = outcomeMarketsOf(parsed.markets);
+
+			expect(markets).toHaveLength(tradable.reduce((sides, spec) => sides + spec.sideSpecs.length, 0));
+			for (const market of markets) {
+				const encoding = 10 * market.outcome + market.side;
+				expect(market.name).toBe(`#${encoding}`);
+				expect(market.assetId).toBe(100_000_000 + encoding);
+				expect([market.szDecimals, market.priceDecimals]).toEqual([0, 5]);
+				expect(market.sideName).not.toMatch(/^template:|[{}]/);
+				expect(market.sideName).not.toBe("");
+				if (market.question !== null) expect(parsed.questions.get(market.question)?.outcomes).toContain(market.outcome);
+			}
+			expect(parsed.issues).toEqual([]);
+		},
+	);
+
+	it.each(["mainnet", "testnet"] as const)("tells the sides of every %s outcome apart by name", (network) => {
+		const markets = outcomeMarketsOf(parseMarkets({ ...snapshot, outcomeMeta: outcomeMetas[network] }).markets);
+		const sameNameAsSibling = markets.filter((market) =>
+			markets.some(
+				(other) => other.outcome === market.outcome && other.side !== market.side && other.sideName === market.sideName,
+			),
+		);
+
+		expect(sameNameAsSibling).toEqual([]);
+	});
+
+	it.each(["mainnet", "testnet"] as const)("parses every %s outcome without a translation", (network) => {
+		const translate = vi.spyOn(i18n, "_").mockImplementation(() => {
+			throw new Error("parseMarkets translated a string");
+		});
+		try {
+			const parsed = parseMarkets({ ...snapshot, outcomeMeta: outcomeMetas[network] });
+			expect(outcomeMarketsOf(parsed.markets).length).toBeGreaterThan(0);
+		} finally {
+			translate.mockRestore();
+		}
+	});
+
+	it.each(["mainnet", "testnet"] as const)(
+		"resolves every %s outcome asset id from its coin, even with outcomes withheld",
+		(network) => {
+			const markets = outcomeMarketsOf(parseMarkets({ ...snapshot, outcomeMeta: outcomeMetas[network] }).markets);
+
+			expect(markets.filter((market) => getCoinAssetId(model, market.name) !== market.assetId)).toEqual([]);
+			expect(getCoinAssetId(model, "BTC")).toBe(0);
+			expect(getCoinAssetId(model, "@107")).toBe(10_107);
+			expect(getCoinAssetId(model, "+14880")).toBeUndefined();
+		},
+	);
+
+	it.each(["mainnet", "testnet"] as const)("titles every %s question with readable text", (network) => {
+		const parsed = parseMarkets({ ...snapshot, outcomeMeta: outcomeMetas[network] });
+		const titles = Array.from(parsed.questions.values(), getOutcomeQuestionTitle);
+
+		expect(titles).toHaveLength(outcomeMetas[network].questions.length);
+		expect(titles.filter((title) => !title || /^template:|^Question \d+$|[{}]/.test(title))).toEqual([]);
+	});
+
+	it("titles a question with no known template by its own name", () => {
+		const question = parseMarkets({ ...snapshot, outcomeMeta: outcomeMetas.testnet }).questions.get(820);
+
+		expect(question && getOutcomeQuestionTitle(question)).toBe("May CPI year-over-year");
+	});
+
+	it("keeps the perp and spot markets exactly as they parse without outcomes", () => {
+		expect(withOutcomes.markets.filter((market) => market.kind !== "outcome")).toEqual(model.markets);
+		expect(
+			parseMarkets({ ...snapshot, outcomeMeta: outcomeMetas.testnet }).markets.slice(0, model.markets.length),
+		).toEqual(model.markets);
+	});
+
+	it("names a head-to-head side after its team even when the deployer left out the short name", () => {
+		const parsed = parseMarkets({ ...snapshot, outcomeMeta: outcomeMetas.testnet });
+
+		expect(["#125620", "#125621"].map((coin) => parsed.byName.get(coin))).toMatchObject([
+			{ sideName: "Arsenal" },
+			{ sideName: "Chelsea" },
+		]);
+	});
+
+	it("names head-to-head sides after the teams", () => {
+		expect([outcome("#414180").sideName, outcome("#414181").sideName]).toEqual(["IND", "OKC"]);
+		expect([outcome("#14880").sideName, outcome("#14881").sideName]).toEqual(["Yes", "No"]);
+		expect(outcome("#14880").question).toBe(200);
+		expect(outcome("#414180").question).toBeNull();
+	});
+
+	it("gives each named outcome of the BTC daily bucket its threshold range", () => {
+		const bucket = withOutcomes.questions.get(676);
+
+		expect(bucket?.event).toEqual({
+			kind: "priceBucket",
+			underlying: "BTC",
+			thresholds: ["54649", "56880"],
+			expiry: "20261122-0600",
+		});
+		expect(bucket?.outcomes.map((id) => outcome(`#${10 * id}`).event)).toEqual([
+			{ kind: "priceRange", underlying: "BTC", lower: null, upper: "54649", expiry: "20261122-0600" },
+			{ kind: "priceRange", underlying: "BTC", lower: "54649", upper: "56880", expiry: "20261122-0600" },
+			{ kind: "priceRange", underlying: "BTC", lower: "56880", upper: null, expiry: "20261122-0600" },
+		]);
+	});
+
+	it("keeps each open bucket's range after a sibling settles", () => {
+		const meta = structuredClone(outcomeMetas.mainnet);
+		const bucket = meta.questions.find((question) => question.question === 676);
+		if (!bucket) throw new Error("fixture has no BTC daily bucket");
+		const [settled, ...open] = bucket.namedOutcomes;
+		bucket.namedOutcomes = open;
+		bucket.settledNamedOutcomes = [settled];
+		meta.outcomes = meta.outcomes.filter((spec) => spec.outcome !== settled);
+		const parsed = parseMarkets({ ...snapshot, outcomeMeta: meta });
+
+		expect(open.map((id) => parsed.byName.get(`#${10 * id}`))).toMatchObject([
+			{ event: { kind: "priceRange", lower: "54649", upper: "56880" } },
+			{ event: { kind: "priceRange", lower: "56880", upper: null } },
+		]);
+	});
+
+	it("reads a sports question's participants and scheduled start", () => {
+		const question = withOutcomes.questions.get(672);
+
+		expect(question && getOutcomeQuestionTitle(question)).toBe("Racing Santander vs Real Sociedad");
+		expect(question).toEqual({
+			id: 672,
+			outcomes: [38347, 38348, 38349],
+			fallbackOutcome: 38346,
+			settled: [],
+			event: {
+				kind: "contest",
+				competition: "Spanish La Liga",
+				participants: ["Racing Santander", "Real Sociedad"],
+				scheduledStart: "20261122-1515",
+				deadline: "20270222-1515",
+			},
+		});
+	});
+
+	it("trades outcomes without leverage and with a 1 USDC minimum", () => {
+		const capabilities = getMarketCapabilities(outcome("#14880"));
+
+		expect(capabilities).toMatchObject({
+			isLeveraged: false,
+			hasMarginMode: false,
+			hasFunding: false,
+			hasTpSl: false,
+			hasReduceOnly: false,
+			maxLeverage: 1,
+			minOrderValue: 1,
+		});
+		expect(getMarketCapabilities(perp("BTC")).minOrderValue).toBe(10);
+		expect(getMarketCapabilities(spot("@107")).minOrderValue).toBe(10);
+		expect(isPerpLike(outcome("#14880"))).toBe(false);
+		expect(getDefaultLeverage(outcome("#14880"))).toBe(1);
+		expect(getPositionDex(outcome("#14880"))).toBeUndefined();
 	});
 });

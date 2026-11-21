@@ -64,9 +64,9 @@ function HyperliquidBridge({ children }: { children: React.ReactNode }) {
 		<HyperliquidProvider env={env} userAddress={address} builderConfig={DEFAULT_BUILDER_CONFIG} agentName={APP_NAME}>
 			<CollateralReceipts />
 			<PhoneLinkGuard />
-			<MarketsProvider>
-				<OutcomesGateProvider>{children}</OutcomesGateProvider>
-			</MarketsProvider>
+			<OutcomesGateProvider>
+				<MarketsProvider>{children}</MarketsProvider>
+			</OutcomesGateProvider>
 		</HyperliquidProvider>
 	);
 }

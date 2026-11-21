@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import type { OutcomeMetaResponse } from "@nktkas/hyperliquid";
 import { describe, expect, it } from "vitest";
 import {
-	getOutcomeLabel,
 	indexOutcomeMeta,
 	type OutcomeCoin,
 	type OutcomeInfo,
@@ -11,7 +10,7 @@ import {
 	toSettledOutcomeInfo,
 } from "@/domain/market/outcome-coin";
 import { isTemplateName, parseOutcomeDescription } from "@/domain/market/outcome-description";
-import { formatOutcomeName, formatOutcomeSubtitle } from "@/lib/trade/outcome-label";
+import { formatOutcomeName, formatOutcomeSubtitle, getOutcomeLabel } from "@/lib/trade/outcome-label";
 
 type Snapshot = OutcomeMetaResponse;
 type SnapshotOutcome = Snapshot["outcomes"][number];
@@ -205,15 +204,15 @@ describe("getOutcomeLabel", () => {
 		expect(render(active(22499, 0), spread).name).toBe("Pittsburgh Panthers +2.5 · Yes");
 		expect(render({ kind: "settled", outcome: 22499 }, settle(spread))).toEqual({
 			name: "Pittsburgh Panthers +2.5",
-			subtitle: "Settled · Pittsburgh Panthers vs Virginia Tech Hokies · Oct 2, 23:00 UTC",
+			subtitle: "Settled · Oct 2 · Pittsburgh Panthers vs Virginia Tech Hokies · 23:00 UTC",
 		});
 		expect(render(active(22498, 0), total)).toEqual({
 			name: "Total 54.5 · Over",
-			subtitle: "Pittsburgh Panthers vs Virginia Tech Hokies · Oct 2, 23:00 UTC",
+			subtitle: "Oct 2 · Pittsburgh Panthers vs Virginia Tech Hokies · 23:00 UTC",
 		});
 		expect(render({ kind: "settled", outcome: 22498 }, settle(total))).toEqual({
 			name: "Total 54.5",
-			subtitle: "Settled · Pittsburgh Panthers vs Virginia Tech Hokies · Oct 2, 23:00 UTC",
+			subtitle: "Settled · Oct 2 · Pittsburgh Panthers vs Virginia Tech Hokies · 23:00 UTC",
 		});
 		const grouped = info(`${pittVt}|line:54.5`, ["template:Over", "template:Under"], match, "template:sportsTotal");
 		expect(render({ kind: "settled", outcome: 22498 }, settle(grouped)).name).toBe("Total 54.5");
@@ -228,7 +227,7 @@ describe("getOutcomeLabel", () => {
 		);
 		expect(render(active(19821, 0), ipo)).toEqual({
 			name: "Anthropic first-day market cap ≥ 1500B · Yes",
-			subtitle: "Lists by May 1, 03:59 UTC",
+			subtitle: "Lists by May 1 · 03:59 UTC",
 		});
 	});
 

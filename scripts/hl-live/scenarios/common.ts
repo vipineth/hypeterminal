@@ -1,6 +1,7 @@
 import type { FrontendOpenOrdersResponse } from "@nktkas/hyperliquid";
 import { parseMarkets } from "@/domain/market/model";
 import type { OrderPlan } from "@/domain/trade/order-intent";
+import { getOrderCancels } from "@/lib/trade/open-orders";
 import { toSafeBig } from "@/lib/trade/numbers";
 import { type Venue, loadVenue, perpState, venueOrders } from "../account";
 import { depthWithinSlippage, errorMessage, expectPosition, expectStatuses, type OrderStatus, positionSize } from "../assert";
@@ -98,12 +99,8 @@ export async function appMarkets(ctx: ScenarioContext) {
 }
 
 export async function cancelLikeTheApp(ctx: ScenarioContext, orders: { coin: string; oid: number }[]) {
-	const markets = await appMarkets(ctx);
-	const cancels = orders.map((order) => {
-		const assetId = markets.byName.get(order.coin)?.assetId;
-		if (typeof assetId !== "number") throw new Error(`the app finds no asset id for ${order.coin}, so it would skip this cancel`);
-		return { a: assetId, o: order.oid };
-	});
+	const cancels = getOrderCancels(orders, await appMarkets(ctx));
+	if (!cancels) throw new Error(`the app finds no asset id for some of ${JSON.stringify(orders)}, so it would refuse to cancel them`);
 	return ctx.h.agent.cancel({ cancels });
 }
 

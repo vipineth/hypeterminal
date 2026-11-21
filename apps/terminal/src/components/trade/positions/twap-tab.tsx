@@ -6,6 +6,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { TimeTicker } from "@/components/ui/time-ticker";
 import { HL_ALL_DEXS } from "@/config/app";
 import { getAvgPrice } from "@/domain/market";
+import { getCoinAssetId } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatDuration, formatNumber, formatPrice } from "@/lib/format";
 import { useExchange, useMarkets, useSubscription } from "@/lib/hyperliquid";
@@ -186,7 +187,7 @@ export function TwapTab() {
 													aria-label={t`Cancel TWAP order`}
 													disabled={isCancelling}
 													onClick={() => {
-														const assetId = markets.getMarket(state.coin)?.assetId;
+														const assetId = getCoinAssetId(markets, state.coin);
 														if (typeof assetId !== "number") return;
 														cancelTwap({ a: assetId, t: twapId });
 													}}

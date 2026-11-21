@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { useConnection } from "wagmi";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { getCoinDecimals } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice, formatToken } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
@@ -109,7 +110,7 @@ export function OrdersHistoryTab() {
 							<TableBody className={positionsPanelTableBodyClass}>
 								{orders.map((entry, i) => {
 									const { order } = entry;
-									const market = markets.getMarket(order.coin);
+									const decimals = getCoinDecimals(markets, order.coin);
 									const isLong = order.side === "B";
 
 									return (
@@ -142,13 +143,13 @@ export function OrdersHistoryTab() {
 												size="dense"
 												className={cn(positionsPanelTableCellClass, "text-right tabular-nums text-fg")}
 											>
-												{formatPrice(order.limitPx, { decimals: market?.priceDecimals })}
+												{formatPrice(order.limitPx, { decimals: decimals?.priceDecimals })}
 											</TableCell>
 											<TableCell
 												size="dense"
 												className={cn(positionsPanelTableCellClass, "text-right tabular-nums text-fg")}
 											>
-												{formatToken(order.origSz, market?.szDecimals)}
+												{formatToken(order.origSz, decimals?.szDecimals)}
 											</TableCell>
 											<TableCell size="dense" className={cn(positionsPanelTableCellClass, "capitalize text-fg")}>
 												{formatOrderHistoryStatus(entry.status)}

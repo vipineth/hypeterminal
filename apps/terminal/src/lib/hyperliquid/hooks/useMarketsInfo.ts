@@ -152,6 +152,7 @@ export function useMarketsInfoInternal(options: UseMarketsInfoOptions = {}) {
 				spotMarketsInfo.push({ ...market, ...findSpotCtx(spotCtxs, market) });
 				continue;
 			}
+			if (market.kind !== "builderPerp") continue;
 			const marketInfo: BuilderPerpMarketInfo = {
 				...market,
 				...getDexCtxs(allDexsCtxs, market.dex.name)?.[market.ctxIndex],
@@ -175,7 +176,8 @@ export function useMarketsInfoInternal(options: UseMarketsInfoOptions = {}) {
 	);
 
 	function getMarketInfo(name: string): UnifiedMarketInfo | undefined {
-		return marketByName.get(name) ?? markets.byName.get(name);
+		const market = marketByName.get(name) ?? markets.byName.get(name);
+		return market?.kind === "outcome" ? undefined : market;
 	}
 
 	return {

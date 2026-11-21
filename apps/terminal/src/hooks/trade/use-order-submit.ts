@@ -78,6 +78,7 @@ function toTwapIntent(input: OrderSubmitInput): TwapIntent {
 		market: input.market,
 		side: input.side,
 		sizeValue: input.sizeValue,
+		markPx: input.markPx,
 		reduceOnly: input.reduceOnly,
 		minutes: input.twapMinutesNum,
 		randomize: input.twapRandomize,

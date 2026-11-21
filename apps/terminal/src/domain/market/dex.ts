@@ -1,5 +1,5 @@
-import type { Market } from "./model";
+import { isPerpLike, type Market } from "./model";
 
 export function getPositionDex(market: Market): string | undefined {
-	return market.kind === "spot" ? undefined : market.dex.name;
+	return isPerpLike(market) ? market.dex.name : undefined;
 }

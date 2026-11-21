@@ -1,10 +1,17 @@
 import Big from "big.js";
 import { describe, expect, it } from "vitest";
-import { SCALE_LEVELS_MAX, SCALE_LEVELS_MIN } from "@/config/trade";
+import { DEFAULT_MARKET_ORDER_SLIPPAGE_PERCENT, SCALE_LEVELS_MAX, SCALE_LEVELS_MIN } from "@/config/trade";
+import type { ListedMarket } from "@/domain/market/model";
 import { getMarketPrice } from "@/domain/trade/order/price";
 import { buildOrderPlan } from "@/domain/trade/order-intent";
-import { buildOrders, formatPriceForOrder, formatSizeForOrder, ORDER_PLAN_ERRORS } from "@/domain/trade/orders";
-import { perpMarket, spotMarket } from "@/test/markets";
+import {
+	buildOrders,
+	formatPriceForOrder,
+	formatSizeForOrder,
+	ORDER_PLAN_ERRORS,
+	OrderBuildError,
+} from "@/domain/trade/orders";
+import { outcomeMarket, perpMarket, spotMarket } from "@/test/markets";
 
 const ENTRY_BASE = {
 	kind: "entry" as const,
@@ -312,6 +319,109 @@ describe("orders", () => {
 	it("formats order sizes using size decimals", () => {
 		expect(formatSizeForOrder(1.234567, perpMarket(0, 3))).toBe("1.234");
 		expect(formatSizeForOrder(1.2, perpMarket(0, 0))).toBe("1");
+	});
+});
+
+describe("outcome orders", () => {
+	const yes = outcomeMarket(1488, 0);
+	const limitEntry = { ...ENTRY_BASE, market: yes, orderType: "limit" as const };
+
+	it("puts the price on the 0.00001 tick, rounding with the side", () => {
+		expect(formatPriceForOrder("0.012345", yes, "buy", "passive")).toBe("0.01234");
+		expect(formatPriceForOrder("0.012345", yes, "buy", "aggressive")).toBe("0.01235");
+		expect(formatPriceForOrder("0.012345", yes, "sell", "passive")).toBe("0.01235");
+		expect(formatPriceForOrder("0.012345", yes, "sell", "aggressive")).toBe("0.01234");
+		expect(formatPriceForOrder("0.123456", yes, "buy", "passive")).toBe("0.12345");
+		expect(formatPriceForOrder("0.99999", yes, "buy", "aggressive")).toBe("0.99999");
+		expect(formatPriceForOrder("0.00001", yes, "sell", "aggressive")).toBe("0.00001");
+		expect(formatPriceForOrder("0.4", yes, "buy", "passive")).toBe("0.4");
+	});
+
+	it.each([
+		["1", "buy", "passive"],
+		["0", "buy", "passive"],
+		["0.999996", "sell", "passive"],
+		["0.000004", "buy", "passive"],
+		["1.2", "sell", "aggressive"],
+		["0", "sell", "aggressive"],
+	] as const)("rejects %s, which is not strictly between 0 and 1 on the tick", (price, side, rounding) => {
+		expect(() => formatPriceForOrder(price, yes, side, rounding)).toThrow(OrderBuildError);
+	});
+
+	it("caps a slippage limit at the last legal tick on the side it can only help", () => {
+		expect(formatPriceForOrder("1.01475", yes, "buy", "aggressive")).toBe("0.99999");
+		expect(formatPriceForOrder("0.999996", yes, "buy", "aggressive")).toBe("0.99999");
+		expect(formatPriceForOrder("0.000004", yes, "sell", "aggressive")).toBe("0.00001");
+	});
+
+	it("market-buys a 99 cent side and market-sells a 0.001 cent side with the default slippage", () => {
+		const market = {
+			...ENTRY_BASE,
+			market: yes,
+			sizeValue: "20",
+			slippageBps: DEFAULT_MARKET_ORDER_SLIPPAGE_PERCENT * 100,
+		};
+		const buy = buildOrderPlan({ ...market, markPx: "0.99" });
+		const sell = buildOrderPlan({ ...market, side: "sell", sizeValue: "200000", markPx: "0.00001" });
+
+		expect([buy.errors, sell.errors]).toEqual([[], []]);
+		expect([buy.orders[0].p, sell.orders[0].p]).toEqual(["0.99999", "0.00001"]);
+	});
+
+	it("sizes in whole shares", () => {
+		expect(formatSizeForOrder("300.12", yes)).toBe("300");
+		expect(formatSizeForOrder("300.123456", yes)).toBe("300");
+		expect(() => formatSizeForOrder("0.4", yes)).toThrow(OrderBuildError);
+	});
+
+	it("blocks an order under 1 USDC and lets one under the perp minimum through", () => {
+		const under = buildOrderPlan({ ...limitEntry, sizeValue: "4", limitPriceInput: "0.2" });
+		const over = buildOrderPlan({ ...limitEntry, sizeValue: "10.7", limitPriceInput: "0.250004" });
+
+		expect(under).toMatchObject({ orders: [], errors: [ORDER_PLAN_ERRORS.belowOutcomeMinNotional] });
+		expect(over.errors).toEqual([]);
+		expect(over.orders).toEqual([
+			{ a: 100_014_880, b: true, p: "0.25", s: "10", r: false, t: { limit: { tif: "Gtc" } } },
+		]);
+	});
+
+	it.each([
+		{ label: "reduce-only limit", orderType: "limit", reduceOnly: true },
+		{ label: "stop limit", orderType: "stopLimit", reduceOnly: false },
+		{ label: "stop market", orderType: "stopMarket", reduceOnly: false },
+	] as const)("blocks a $label order under 1 USDC, since outcomes have no reduce-only", ({ orderType, reduceOnly }) => {
+		const plan = buildOrderPlan({
+			...limitEntry,
+			side: "sell",
+			orderType,
+			reduceOnly,
+			sizeValue: "4",
+			limitPriceInput: "0.2",
+			triggerPriceInput: "0.2",
+		});
+
+		expect(plan).toMatchObject({ orders: [], errors: [ORDER_PLAN_ERRORS.belowOutcomeMinNotional] });
+	});
+
+	it("names the minimum that blocked the order", () => {
+		const under = (market: ListedMarket) =>
+			buildOrderPlan({ ...ENTRY_BASE, market, orderType: "limit", sizeValue: "4", limitPriceInput: "0.2" }).errors;
+
+		expect(under(perpMarket(0, 0))).toEqual(["Each order must be worth at least 10"]);
+		expect(under(spotMarket(10001, 0))).toEqual(["Each order must be worth at least 10"]);
+		expect(under(yes)).toEqual(["Each outcome order must be worth at least 1 USDC"]);
+	});
+
+	it("prices a market buy with its slippage on the tick", () => {
+		const plan = buildOrderPlan({ ...ENTRY_BASE, market: yes, sizeValue: "20", markPx: "0.3", slippageBps: 800 });
+
+		expect(plan.errors).toEqual([]);
+		expect(plan.orders[0]).toMatchObject({
+			a: 100_014_880,
+			p: "0.324",
+			s: "20",
+			t: { limit: { tif: "FrontendMarket" } },
+		});
 	});
 });
 
