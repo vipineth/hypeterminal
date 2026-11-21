@@ -36,6 +36,10 @@ pnpm dev        # http://localhost:3000
 | `pnpm lint` / `format` / `check` / `fix` | Biome |
 | `pnpm i18n:extract` / `i18n:compile` | Lingui catalogs |
 
+## Deploying
+
+Outcome market (HIP-4) features are off by default. Setting `VITE_OUTCOMES=true` turns on the outcomes gate and the outcome features built on it. The gate opens on testnet, and on mainnet only when Hyperliquid's `legalCheck`, called from the user's browser, reports no restriction. The check is the frontend's diligence, not a guarantee, because Hyperliquid's L1 accepts outcome orders that the check would hide. If you deploy with the flag on, you are responsible for whether outcome markets are legal where your users are.
+
 ## License
 
 [MIT](LICENSE)
