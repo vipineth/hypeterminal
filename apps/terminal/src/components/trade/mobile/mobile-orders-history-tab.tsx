@@ -4,11 +4,12 @@ import { Skeleton } from "boneyard-js/react";
 import { useConnection } from "wagmi";
 import { FALLBACK_VALUE_PLACEHOLDER } from "@/config/app";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { getCoinDecimals } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice, formatToken } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
-import { getSideLabel } from "@/lib/trade/open-orders";
 import { formatOrderHistoryStatus, isCanceledOrderHistoryStatus } from "@/lib/trade/order-history-status";
+import { getSideLabel } from "@/lib/trade/side-label";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useMarketActions } from "@/stores/use-market-store";
 import { AssetBadge } from "../components/asset-badge";
@@ -80,6 +81,7 @@ export function MobileOrdersHistoryTab({ className }: Props) {
 					{orders.map((entry) => {
 						const { order } = entry;
 						const market = markets.getMarket(order.coin);
+						const decimals = getCoinDecimals(markets, order.coin);
 						const isLong = order.side === "B";
 
 						return (
@@ -88,18 +90,26 @@ export function MobileOrdersHistoryTab({ className }: Props) {
 								className="rounded-xs border border-stroke-weak bg-surface overflow-hidden"
 							>
 								<div className="flex items-center justify-between px-3 py-1.5 border-b border-stroke-weak">
-									<div className="flex items-center gap-2">
+									<div className="flex min-w-0 items-center gap-2">
 										<AssetBadge
 											coin={order.coin}
 											side={isLong ? "buy" : "sell"}
 											onClick={() => setSelectedMarket(scope, order.coin)}
+											className="min-w-0"
 											nameClassName="text-sm"
 										/>
-										<span className={cn("text-2xs font-medium uppercase", isLong ? "text-success" : "text-error")}>
-											{getSideLabel(order.side, market?.kind)}
+										<span
+											className={cn("shrink-0 text-2xs font-medium uppercase", isLong ? "text-success" : "text-error")}
+										>
+											{getSideLabel(order.side, order.coin, market?.kind)}
 										</span>
 									</div>
-									<span className={cn("text-xs px-1.5 py-0.5 rounded-8 capitalize", getStatusBadgeClass(entry.status))}>
+									<span
+										className={cn(
+											"shrink-0 text-xs px-1.5 py-0.5 rounded-8 capitalize",
+											getStatusBadgeClass(entry.status),
+										)}
+									>
 										{formatOrderHistoryStatus(entry.status)}
 									</span>
 								</div>
@@ -108,9 +118,9 @@ export function MobileOrdersHistoryTab({ className }: Props) {
 									<MetricCell label={t`Type`} value={order.orderType} />
 									<MetricCell
 										label={t`Price`}
-										value={formatPrice(order.limitPx, { decimals: market?.priceDecimals })}
+										value={formatPrice(order.limitPx, { decimals: decimals?.priceDecimals })}
 									/>
-									<MetricCell label={t`Size`} value={formatToken(order.origSz, market?.szDecimals)} />
+									<MetricCell label={t`Size`} value={formatToken(order.origSz, decimals?.szDecimals)} />
 								</div>
 
 								<div className="flex items-center justify-between px-3 py-1.5">

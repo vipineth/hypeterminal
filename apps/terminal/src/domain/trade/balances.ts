@@ -2,8 +2,8 @@ import Big from "big.js";
 import { DEFAULT_QUOTE_TOKEN } from "@/config/app";
 import { SMALL_BALANCE_THRESHOLD_USD } from "@/config/trade";
 import { isAmountWithinBalance } from "@/domain/market/calculations";
-import type { Dex, Market, QuoteToken } from "@/domain/market/model";
-import { getOutcomeLabel, type OutcomeInfo, type OutcomeTime, parseOutcomeCoin } from "@/domain/market/outcome-coin";
+import { type Dex, isPerpLike, type Market, type QuoteToken } from "@/domain/market/model";
+import { type OutcomeInfo, type OutcomeTime, parseOutcomeCoin } from "@/domain/market/outcome-coin";
 import {
 	type AccountMode,
 	type AccountState,
@@ -18,6 +18,7 @@ import {
 import { dexVenue, MAIN_PERP, SPOT, type TransferRoute } from "@/domain/trade/dex-transfer";
 import type { UnifiedMarketInfo } from "@/lib/hyperliquid/hooks/useMarketsInfo";
 import { toSafeBig } from "@/lib/trade/numbers";
+import { getOutcomeLabel } from "@/lib/trade/outcome-label";
 
 export function getMarketQuoteToken(market: UnifiedMarketInfo | undefined): string {
 	return market?.quote.name ?? DEFAULT_QUOTE_TOKEN;
@@ -358,7 +359,7 @@ function getSpotOverview(
 
 function getPerpsOverview(account: ReadyAccount, market: Market | undefined): PerpsOverview {
 	const notice = getNotice(account.mode);
-	const perpMarket = market?.kind === "spot" ? undefined : market;
+	const perpMarket = market && isPerpLike(market) ? market : undefined;
 	switch (account.ledger) {
 		case "spotOnly":
 			return getSpotOverview(

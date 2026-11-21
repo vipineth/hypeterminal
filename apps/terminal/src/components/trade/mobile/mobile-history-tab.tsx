@@ -4,6 +4,7 @@ import { Skeleton } from "boneyard-js/react";
 import { useConnection } from "wagmi";
 import { FALLBACK_VALUE_PLACEHOLDER } from "@/config/app";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { getCoinDecimals } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { getExplorerTxUrl } from "@/lib/explorer";
 import { formatDateTimeShort, formatNumber, formatPrice, formatToken, formatUSD } from "@/lib/format";
@@ -70,7 +71,7 @@ export function MobileHistoryTab({ className }: Props) {
 				</div>
 				<div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-2">
 					{fills.map((fill) => {
-						const market = markets.getMarket(fill.coin);
+						const decimals = getCoinDecimals(markets, fill.coin);
 						const fee = toNumber(fill.fee);
 						const closedPnl = toNumber(fill.closedPnl);
 						const showPnl = closedPnl !== null && closedPnl !== 0;
@@ -84,16 +85,17 @@ export function MobileHistoryTab({ className }: Props) {
 								className="rounded-xs border border-stroke-weak bg-surface overflow-hidden"
 							>
 								<div className="flex items-center justify-between px-3 py-1.5 border-b border-stroke-weak">
-									<div className="flex items-center gap-2">
+									<div className="flex min-w-0 items-center gap-2">
 										<AssetBadge
 											coin={fill.coin}
 											side={isBuy ? "buy" : "sell"}
 											onClick={() => setSelectedMarket(scope, fill.coin)}
+											className="min-w-0"
 											nameClassName="text-sm"
 										/>
 										<span
 											className={cn(
-												"text-2xs font-medium uppercase",
+												"shrink-0 text-2xs font-medium uppercase",
 												isLiquidation ? "text-error" : isBuy ? "text-success" : "text-error",
 											)}
 										>
@@ -101,15 +103,15 @@ export function MobileHistoryTab({ className }: Props) {
 										</span>
 									</div>
 									{showPnl && (
-										<div className={cn("text-xs font-medium tabular-nums", getValueColorClass(closedPnl))}>
+										<div className={cn("shrink-0 text-xs font-medium tabular-nums", getValueColorClass(closedPnl))}>
 											{formatUSD(closedPnl, { signDisplay: "exceptZero" })}
 										</div>
 									)}
 								</div>
 
 								<div className="grid grid-cols-3 divide-x divide-stroke-weak">
-									<MetricCell label={t`Price`} value={formatPrice(fill.px, { decimals: market?.priceDecimals })} />
-									<MetricCell label={t`Size`} value={formatNumber(fill.sz, market?.szDecimals)} />
+									<MetricCell label={t`Price`} value={formatPrice(fill.px, { decimals: decimals?.priceDecimals })} />
+									<MetricCell label={t`Size`} value={formatNumber(fill.sz, decimals?.szDecimals)} />
 									<MetricCell
 										label={t`Fee`}
 										value={formatToken(fill.fee, { symbol: fill.feeToken })}

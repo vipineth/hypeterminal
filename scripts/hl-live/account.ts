@@ -5,7 +5,7 @@ import type { InfoClient } from "@nktkas/hyperliquid";
 import { formatPrice, formatSize } from "@nktkas/hyperliquid/utils";
 import { DEFAULT_QUOTE_TOKEN, HL_ALL_DEXS } from "@/config/app";
 import { BUILDER_DEX_SEPARATOR } from "@/domain/market/display";
-import { isListed, parseMarkets } from "@/domain/market/model";
+import { isListed, isPerpLike, parseMarkets } from "@/domain/market/model";
 import { toSafeBig } from "@/lib/trade/numbers";
 import { formatTokenId } from "@/lib/trade/token-id";
 import { errorMessage, positionSize } from "./assert";
@@ -45,7 +45,7 @@ export async function loadVenue(info: InfoClient, spec: VenueSpec): Promise<Venu
 		info.metaAndAssetCtxs({ dex: spec.dex }),
 	]);
 	const market = parseMarkets({ perpDexs, allPerpMetas }).byName.get(spec.coin);
-	if (!market || !isListed(market) || market.kind === "spot") {
+	if (!market || !isListed(market) || !isPerpLike(market)) {
 		throw new Error(`${spec.coin} is not listed on ${spec.dex || "the main dex"}`);
 	}
 	const { assetId, szDecimals, kind } = market;

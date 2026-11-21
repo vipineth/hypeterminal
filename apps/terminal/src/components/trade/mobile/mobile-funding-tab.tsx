@@ -4,6 +4,7 @@ import { Skeleton } from "boneyard-js/react";
 import { useConnection } from "wagmi";
 import { FALLBACK_VALUE_PLACEHOLDER } from "@/config/app";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { isPerpLike } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { formatDateTimeShort, formatPercent, formatToken, formatUSD } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
@@ -73,6 +74,7 @@ export function MobileFundingTab({ className }: Props) {
 				<div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-2">
 					{updates.map((update) => {
 						const market = markets.getMarket(update.coin);
+						const perpMarket = market && isPerpLike(market) ? market : undefined;
 						const szi = toNumber(update.szi);
 						const rate = toNumber(update.fundingRate);
 						const usdc = toNumber(update.usdc);
@@ -98,7 +100,7 @@ export function MobileFundingTab({ className }: Props) {
 								<div className="grid grid-cols-3 divide-x divide-stroke-weak">
 									<MetricCell
 										label={t`Position`}
-										value={formatToken(positionSize, { decimals: market?.szDecimals, symbol: market?.shortName })}
+										value={formatToken(positionSize, { decimals: market?.szDecimals, symbol: perpMarket?.shortName })}
 									/>
 									<MetricCell
 										label={t`Rate`}

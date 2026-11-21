@@ -23,13 +23,13 @@ msgstr ""
 msgid "{0}. It will not be sent again. Check open orders."
 msgstr ""
 
-#: src/domain/market/outcome-coin.ts:126
-#: src/domain/market/outcome-coin.ts:130
-#: src/domain/market/outcome-coin.ts:135
+#: src/lib/trade/outcome-label.ts:69
+#: src/lib/trade/outcome-label.ts:73
+#: src/lib/trade/outcome-label.ts:78
 msgid "{a} vs {b}"
 msgstr ""
 
-#: src/domain/market/outcome-coin.ts:156
+#: src/lib/trade/outcome-label.ts:99
 msgid "{company} first-day market cap ≥ {thresholdB}B"
 msgstr ""
 
@@ -106,7 +106,7 @@ msgstr ""
 msgid "{TWAP_SUBORDER_INTERVAL_SECONDS} seconds"
 msgstr ""
 
-#: src/domain/market/outcome-coin.ts:117
+#: src/lib/trade/outcome-label.ts:60
 msgid "{underlying} touches {target}"
 msgstr ""
 
@@ -214,13 +214,13 @@ msgstr ""
 #~ msgstr ""
 
 #: src/components/trade/positions/balances-tab.tsx:248
-#: src/components/trade/positions/orders-tab.tsx:278
+#: src/components/trade/positions/orders-tab.tsx:276
 #: src/components/trade/positions/positions-tab.tsx:215
-#: src/components/trade/positions/twap-tab.tsx:114
+#: src/components/trade/positions/twap-tab.tsx:115
 msgid "Actions"
 msgstr "Acciones"
 
-#: src/components/trade/positions/twap-tab.tsx:52
+#: src/components/trade/positions/twap-tab.tsx:53
 msgid "active"
 msgstr "activo"
 
@@ -338,12 +338,12 @@ msgid "Approve in wallet..."
 msgstr ""
 
 #: src/components/trade/positions/balances-tab.tsx:213
-#: src/components/trade/positions/funding-tab.tsx:77
-#: src/components/trade/positions/history-tab.tsx:79
-#: src/components/trade/positions/orders-history-tab.tsx:78
-#: src/components/trade/positions/orders-tab.tsx:251
+#: src/components/trade/positions/funding-tab.tsx:78
+#: src/components/trade/positions/history-tab.tsx:80
+#: src/components/trade/positions/orders-history-tab.tsx:79
+#: src/components/trade/positions/orders-tab.tsx:249
 #: src/components/trade/positions/positions-tab.tsx:168
-#: src/components/trade/positions/twap-tab.tsx:77
+#: src/components/trade/positions/twap-tab.tsx:78
 msgid "Asset"
 msgstr "Activo"
 
@@ -373,8 +373,8 @@ msgstr "Disponible"
 #~ msgid "Available:"
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-twap-tab.tsx:124
-#: src/components/trade/positions/twap-tab.tsx:98
+#: src/components/trade/mobile/mobile-twap-tab.tsx:128
+#: src/components/trade/positions/twap-tab.tsx:99
 msgid "Avg Price"
 msgstr "Precio prom."
 
@@ -491,7 +491,9 @@ msgstr ""
 #~ msgid "buy"
 #~ msgstr "compra"
 
-#: src/components/trade/mobile/mobile-twap-tab.tsx:91
+#: src/components/trade/components/asset-badge.tsx:62
+#: src/components/trade/mobile/mobile-twap-tab.tsx:95
+#: src/lib/trade/side-label.ts:7
 msgid "Buy"
 msgstr "Comprar"
 
@@ -521,11 +523,11 @@ msgstr ""
 
 #: src/components/trade/mobile/mobile-orders-tab.tsx:266
 #: src/components/trade/mobile/mobile-position-card.tsx:184
-#: src/components/trade/mobile/mobile-twap-tab.tsx:111
-#: src/components/trade/positions/orders-tab.tsx:402
+#: src/components/trade/mobile/mobile-twap-tab.tsx:115
+#: src/components/trade/positions/orders-tab.tsx:404
 #: src/components/trade/positions/position-limit-close-modal.tsx:198
 #: src/components/trade/positions/position-tpsl-modal.tsx:170
-#: src/components/trade/positions/twap-tab.tsx:194
+#: src/components/trade/positions/twap-tab.tsx:195
 #: src/components/trade/tradebox/deposit-modal.tsx:145
 #: src/components/trade/tradebox/deposit-modal.tsx:200
 #: src/components/trade/tradebox/margin-mode-modal.tsx:216
@@ -534,31 +536,31 @@ msgstr ""
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/components/trade/positions/orders-tab.tsx:224
+#: src/components/trade/positions/orders-tab.tsx:222
 msgid "Cancel all"
 msgstr "Cancelar todo"
 
-#: src/components/trade/mobile/mobile-orders-tab.tsx:165
+#: src/components/trade/mobile/mobile-orders-tab.tsx:161
 msgid "Cancel All"
 msgstr ""
 
-#: src/components/trade/positions/orders-tab.tsx:220
+#: src/components/trade/positions/orders-tab.tsx:218
 msgid "Cancel all orders"
 msgstr "Cancelar todas las órdenes"
 
-#: src/components/trade/positions/orders-tab.tsx:398
+#: src/components/trade/positions/orders-tab.tsx:400
 msgid "Cancel order"
 msgstr "Cancelar orden"
 
-#: src/components/trade/positions/orders-tab.tsx:215
+#: src/components/trade/positions/orders-tab.tsx:213
 msgid "Cancel selected"
 msgstr "Cancelar seleccionadas"
 
-#: src/components/trade/positions/orders-tab.tsx:211
+#: src/components/trade/positions/orders-tab.tsx:209
 msgid "Cancel selected orders"
 msgstr "Cancelar órdenes seleccionadas"
 
-#: src/components/trade/positions/twap-tab.tsx:186
+#: src/components/trade/positions/twap-tab.tsx:187
 msgid "Cancel TWAP order"
 msgstr "Cancelar orden TWAP"
 
@@ -578,10 +580,10 @@ msgstr ""
 msgid "Canceled. The TWAP did not start."
 msgstr ""
 
-#: src/components/trade/mobile/mobile-orders-tab.tsx:165
-#: src/components/trade/positions/orders-tab.tsx:215
-#: src/components/trade/positions/orders-tab.tsx:224
-#: src/components/trade/positions/orders-tab.tsx:402
+#: src/components/trade/mobile/mobile-orders-tab.tsx:161
+#: src/components/trade/positions/orders-tab.tsx:213
+#: src/components/trade/positions/orders-tab.tsx:222
+#: src/components/trade/positions/orders-tab.tsx:404
 msgid "Canceling..."
 msgstr "Cancelando..."
 
@@ -649,7 +651,7 @@ msgstr "Cerrar"
 #~ msgstr "Cerrar posición"
 
 #: src/components/trade/mobile/mobile-orders-tab.tsx:246
-#: src/components/trade/positions/orders-tab.tsx:379
+#: src/components/trade/positions/orders-tab.tsx:381
 msgid "Close Position"
 msgstr ""
 
@@ -770,18 +772,18 @@ msgstr ""
 msgid "Connect your wallet to view balances."
 msgstr "Conecta tu billetera para ver saldos."
 
-#: src/components/trade/mobile/mobile-funding-tab.tsx:43
-#: src/components/trade/positions/funding-tab.tsx:46
+#: src/components/trade/mobile/mobile-funding-tab.tsx:44
+#: src/components/trade/positions/funding-tab.tsx:47
 msgid "Connect your wallet to view funding payments."
 msgstr "Conecta tu billetera para ver pagos de financiamiento."
 
-#: src/components/trade/mobile/mobile-orders-tab.tsx:125
-#: src/components/trade/positions/orders-tab.tsx:179
+#: src/components/trade/mobile/mobile-orders-tab.tsx:121
+#: src/components/trade/positions/orders-tab.tsx:177
 msgid "Connect your wallet to view open orders."
 msgstr "Conecta tu billetera para ver órdenes abiertas."
 
-#: src/components/trade/mobile/mobile-orders-history-tab.tsx:49
-#: src/components/trade/positions/orders-history-tab.tsx:47
+#: src/components/trade/mobile/mobile-orders-history-tab.tsx:50
+#: src/components/trade/positions/orders-history-tab.tsx:48
 msgid "Connect your wallet to view order history."
 msgstr ""
 
@@ -790,13 +792,13 @@ msgstr ""
 msgid "Connect your wallet to view positions."
 msgstr "Conecta tu billetera para ver posiciones."
 
-#: src/components/trade/mobile/mobile-history-tab.tsx:43
-#: src/components/trade/positions/history-tab.tsx:51
+#: src/components/trade/mobile/mobile-history-tab.tsx:44
+#: src/components/trade/positions/history-tab.tsx:52
 msgid "Connect your wallet to view trade history."
 msgstr "Conecta tu billetera para ver historial de operaciones."
 
-#: src/components/trade/mobile/mobile-twap-tab.tsx:48
-#: src/components/trade/positions/twap-tab.tsx:57
+#: src/components/trade/mobile/mobile-twap-tab.tsx:49
+#: src/components/trade/positions/twap-tab.tsx:58
 msgid "Connect your wallet to view TWAP orders."
 msgstr "Conecta tu billetera para ver órdenes TWAP."
 
@@ -925,7 +927,7 @@ msgstr ""
 #~ msgid "Create secure phone access for trading from this account."
 #~ msgstr ""
 
-#: src/components/trade/positions/twap-tab.tsx:107
+#: src/components/trade/positions/twap-tab.tsx:108
 msgid "Created"
 msgstr ""
 
@@ -1107,7 +1109,7 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
-#: src/domain/market/outcome-coin.ts:146
+#: src/lib/trade/outcome-label.ts:89
 msgid "Draw"
 msgstr ""
 
@@ -1238,8 +1240,8 @@ msgstr ""
 msgid "Exceeds max size"
 msgstr "Excede tamaño máximo"
 
-#: src/components/trade/mobile/mobile-twap-tab.tsx:119
-#: src/components/trade/positions/twap-tab.tsx:91
+#: src/components/trade/mobile/mobile-twap-tab.tsx:123
+#: src/components/trade/positions/twap-tab.tsx:92
 msgid "Executed"
 msgstr "Ejecutado"
 
@@ -1259,7 +1261,7 @@ msgstr "Ejecutado"
 #~ msgid "Expires {expiresAtLabel}."
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-history-tab.tsx:129
+#: src/components/trade/mobile/mobile-history-tab.tsx:131
 msgid "Explorer"
 msgstr ""
 
@@ -1297,13 +1299,13 @@ msgstr ""
 msgid "Failed to load balances."
 msgstr "Error al cargar saldos."
 
-#: src/components/trade/mobile/mobile-funding-tab.tsx:51
-#: src/components/trade/positions/funding-tab.tsx:52
+#: src/components/trade/mobile/mobile-funding-tab.tsx:52
+#: src/components/trade/positions/funding-tab.tsx:53
 msgid "Failed to load funding history."
 msgstr "Error al cargar historial de financiamiento."
 
-#: src/components/trade/mobile/mobile-orders-tab.tsx:133
-#: src/components/trade/positions/orders-tab.tsx:184
+#: src/components/trade/mobile/mobile-orders-tab.tsx:129
+#: src/components/trade/positions/orders-tab.tsx:182
 msgid "Failed to load open orders."
 msgstr "Error al cargar órdenes abiertas."
 
@@ -1311,8 +1313,8 @@ msgstr "Error al cargar órdenes abiertas."
 msgid "Failed to load order book."
 msgstr "Error al cargar libro de órdenes."
 
-#: src/components/trade/mobile/mobile-orders-history-tab.tsx:57
-#: src/components/trade/positions/orders-history-tab.tsx:52
+#: src/components/trade/mobile/mobile-orders-history-tab.tsx:58
+#: src/components/trade/positions/orders-history-tab.tsx:53
 msgid "Failed to load order history."
 msgstr ""
 
@@ -1321,8 +1323,8 @@ msgstr ""
 msgid "Failed to load positions."
 msgstr "Error al cargar posiciones."
 
-#: src/components/trade/mobile/mobile-history-tab.tsx:51
-#: src/components/trade/positions/history-tab.tsx:56
+#: src/components/trade/mobile/mobile-history-tab.tsx:52
+#: src/components/trade/positions/history-tab.tsx:57
 msgid "Failed to load trade history."
 msgstr "Error al cargar historial de operaciones."
 
@@ -1354,8 +1356,8 @@ msgstr ""
 msgid "Failed to update TP/SL orders"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-history-tab.tsx:114
-#: src/components/trade/positions/history-tab.tsx:103
+#: src/components/trade/mobile/mobile-history-tab.tsx:116
+#: src/components/trade/positions/history-tab.tsx:104
 msgid "Fee"
 msgstr "Comisión"
 
@@ -1434,7 +1436,7 @@ msgstr ""
 msgid "Funding / 1h"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-funding-tab.tsx:70
+#: src/components/trade/mobile/mobile-funding-tab.tsx:71
 msgid "Funding History"
 msgstr ""
 
@@ -1728,12 +1730,12 @@ msgstr "Liq"
 msgid "Liq. Price"
 msgstr "Precio liq."
 
-#: src/components/trade/mobile/mobile-history-tab.tsx:100
-#: src/components/trade/positions/history-tab.tsx:149
+#: src/components/trade/mobile/mobile-history-tab.tsx:102
+#: src/components/trade/positions/history-tab.tsx:150
 msgid "Liquidated"
 msgstr ""
 
-#: src/lib/trade/outcome-label.ts:26
+#: src/lib/trade/outcome-label.ts:145
 msgid "Lists by {date}"
 msgstr ""
 
@@ -1754,7 +1756,7 @@ msgstr ""
 msgid "Loading balances..."
 msgstr "Cargando saldos..."
 
-#: src/components/trade/positions/funding-tab.tsx:48
+#: src/components/trade/positions/funding-tab.tsx:49
 msgid "Loading funding history..."
 msgstr "Cargando historial de financiamiento..."
 
@@ -1762,11 +1764,11 @@ msgstr "Cargando historial de financiamiento..."
 msgid "Loading markets..."
 msgstr "Cargando mercados..."
 
-#: src/components/trade/positions/orders-tab.tsx:180
+#: src/components/trade/positions/orders-tab.tsx:178
 msgid "Loading open orders..."
 msgstr "Cargando órdenes abiertas..."
 
-#: src/components/trade/positions/orders-history-tab.tsx:48
+#: src/components/trade/positions/orders-history-tab.tsx:49
 msgid "Loading order history..."
 msgstr ""
 
@@ -1774,11 +1776,11 @@ msgstr ""
 msgid "Loading positions..."
 msgstr "Cargando posiciones..."
 
-#: src/components/trade/positions/history-tab.tsx:52
+#: src/components/trade/positions/history-tab.tsx:53
 msgid "Loading trade history..."
 msgstr "Cargando historial de operaciones..."
 
-#: src/components/trade/positions/twap-tab.tsx:58
+#: src/components/trade/positions/twap-tab.tsx:59
 msgid "Loading TWAP orders..."
 msgstr "Cargando órdenes TWAP..."
 
@@ -1792,6 +1794,7 @@ msgid "Loading..."
 msgstr "Cargando..."
 
 #: src/components/trade/mobile/mobile-position-card.tsx:135
+#: src/lib/trade/side-label.ts:8
 msgid "Long"
 msgstr "Largo"
 
@@ -1911,7 +1914,7 @@ msgstr ""
 #: src/components/trade/chart/token-selector-content.tsx:177
 #: src/components/trade/mobile/mobile-orders-tab.tsx:240
 #: src/components/trade/mobile/mobile-trade-ticket-body.tsx:81
-#: src/components/trade/positions/orders-tab.tsx:374
+#: src/components/trade/positions/orders-tab.tsx:376
 #: src/components/trade/tradebox/trade-header.tsx:43
 #: src/components/trade/tradebox/trade-header.tsx:48
 msgid "Market"
@@ -2089,7 +2092,7 @@ msgstr ""
 #~ msgid "Next"
 #~ msgstr "Siguiente"
 
-#: src/components/trade/positions/twap-tab.tsx:168
+#: src/components/trade/positions/twap-tab.tsx:169
 msgid "No"
 msgstr ""
 
@@ -2110,8 +2113,8 @@ msgstr ""
 msgid "No active positions."
 msgstr "Sin posiciones activas."
 
-#: src/components/trade/mobile/mobile-twap-tab.tsx:56
-#: src/components/trade/positions/twap-tab.tsx:59
+#: src/components/trade/mobile/mobile-twap-tab.tsx:57
+#: src/components/trade/positions/twap-tab.tsx:60
 msgid "No active TWAP orders."
 msgstr ""
 
@@ -2140,13 +2143,13 @@ msgstr ""
 msgid "No camera was found on this device."
 msgstr ""
 
-#: src/components/trade/mobile/mobile-history-tab.tsx:59
-#: src/components/trade/positions/history-tab.tsx:61
+#: src/components/trade/mobile/mobile-history-tab.tsx:60
+#: src/components/trade/positions/history-tab.tsx:62
 msgid "No fills found."
 msgstr "No se encontraron ejecuciones."
 
-#: src/components/trade/mobile/mobile-funding-tab.tsx:60
-#: src/components/trade/positions/funding-tab.tsx:57
+#: src/components/trade/mobile/mobile-funding-tab.tsx:61
+#: src/components/trade/positions/funding-tab.tsx:58
 msgid "No funding payments found."
 msgstr "No se encontraron pagos de financiamiento."
 
@@ -2170,17 +2173,17 @@ msgstr ""
 #~ msgid "No mobile link found."
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-orders-tab.tsx:145
-#: src/components/trade/positions/orders-tab.tsx:189
+#: src/components/trade/mobile/mobile-orders-tab.tsx:141
+#: src/components/trade/positions/orders-tab.tsx:187
 msgid "No open orders."
 msgstr "Sin órdenes abiertas."
 
-#: src/components/trade/mobile/mobile-orders-history-tab.tsx:66
-#: src/components/trade/positions/orders-history-tab.tsx:57
+#: src/components/trade/mobile/mobile-orders-history-tab.tsx:67
+#: src/components/trade/positions/orders-history-tab.tsx:58
 msgid "No order history found."
 msgstr ""
 
-#: src/domain/market/outcome-coin.ts:105
+#: src/lib/trade/outcome-label.ts:48
 msgid "No rate change"
 msgstr ""
 
@@ -2232,7 +2235,7 @@ msgstr "No se encontraron billeteras"
 msgid "none"
 msgstr ""
 
-#: src/domain/market/outcome-coin.ts:150
+#: src/lib/trade/outcome-label.ts:93
 msgid "None of these"
 msgstr ""
 
@@ -2436,7 +2439,7 @@ msgstr ""
 msgid "Open Interest"
 msgstr "Interés abierto"
 
-#: src/components/trade/mobile/mobile-orders-tab.tsx:155
+#: src/components/trade/mobile/mobile-orders-tab.tsx:151
 msgid "Open Orders"
 msgstr "Órdenes abiertas"
 
@@ -2498,7 +2501,7 @@ msgstr ""
 msgid "Order filled"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-orders-history-tab.tsx:76
+#: src/components/trade/mobile/mobile-orders-history-tab.tsx:77
 msgid "Order History"
 msgstr ""
 
@@ -2539,8 +2542,8 @@ msgstr ""
 msgid "Order will rest until filled or canceled."
 msgstr ""
 
-#: src/components/trade/positions/orders-history-tab.tsx:44
-#: src/components/trade/positions/orders-tab.tsx:200
+#: src/components/trade/positions/orders-history-tab.tsx:45
+#: src/components/trade/positions/orders-tab.tsx:198
 msgid "orders"
 msgstr ""
 
@@ -2549,7 +2552,7 @@ msgstr ""
 #~ msgstr ""
 
 #: src/components/trade/tradebox/trade-header.tsx:41
-#: src/domain/market/outcome-coin.ts:148
+#: src/lib/trade/outcome-label.ts:91
 msgid "Other"
 msgstr ""
 
@@ -2557,13 +2560,12 @@ msgstr ""
 #~ msgid "Other Options"
 #~ msgstr ""
 
-#: src/lib/trade/outcome-label.ts:31
+#: src/lib/trade/outcome-label.ts:162
 msgid "Outcome"
 msgstr ""
 
-#. placeholder {0}: coin.outcome
-#: src/domain/market/outcome-coin.ts:197
-msgid "Outcome {0}"
+#: src/lib/trade/outcome-label.ts:124
+msgid "Outcome {outcome}"
 msgstr ""
 
 #: src/routes/mobile-agent-sync.tsx:614
@@ -2621,7 +2623,7 @@ msgstr ""
 #~ msgid "Paste WalletConnect URI"
 #~ msgstr ""
 
-#: src/components/trade/positions/funding-tab.tsx:98
+#: src/components/trade/positions/funding-tab.tsx:99
 msgid "Payment"
 msgstr "Pago"
 
@@ -2723,7 +2725,7 @@ msgid "Please enter an address"
 msgstr ""
 
 #: src/components/trade/positions/balances-tab.tsx:241
-#: src/components/trade/positions/history-tab.tsx:110
+#: src/components/trade/positions/history-tab.tsx:111
 #: src/components/trade/positions/positions-tab.tsx:201
 msgid "PNL"
 msgstr "PNL"
@@ -2741,8 +2743,8 @@ msgstr "PNL"
 msgid "Portfolio"
 msgstr "Portafolio"
 
-#: src/components/trade/mobile/mobile-funding-tab.tsx:100
-#: src/components/trade/positions/funding-tab.tsx:84
+#: src/components/trade/mobile/mobile-funding-tab.tsx:102
+#: src/components/trade/positions/funding-tab.tsx:85
 #: src/components/trade/tradebox/trade-form-fields.tsx:158
 msgid "Position"
 msgstr "Posición"
@@ -2791,14 +2793,14 @@ msgstr ""
 
 #: src/components/trade/chart/token-selector-columns.ts:66
 #: src/components/trade/chart/token-selector-content.tsx:14
-#: src/components/trade/mobile/mobile-history-tab.tsx:111
-#: src/components/trade/mobile/mobile-orders-history-tab.tsx:110
+#: src/components/trade/mobile/mobile-history-tab.tsx:113
+#: src/components/trade/mobile/mobile-orders-history-tab.tsx:120
 #: src/components/trade/mobile/mobile-orders-tab.tsx:239
 #: src/components/trade/orderbook/orderbook-panel.tsx:104
 #: src/components/trade/orderbook/trades-panel.tsx:72
-#: src/components/trade/positions/history-tab.tsx:89
-#: src/components/trade/positions/orders-history-tab.tsx:88
-#: src/components/trade/positions/orders-tab.tsx:261
+#: src/components/trade/positions/history-tab.tsx:90
+#: src/components/trade/positions/orders-history-tab.tsx:89
+#: src/components/trade/positions/orders-tab.tsx:259
 #: src/components/trade/tradebox/price-input-with-percent.tsx:57
 msgid "Price"
 msgstr "Precio"
@@ -2845,21 +2847,25 @@ msgstr ""
 #~ msgid "QR visible"
 #~ msgstr ""
 
+#: src/lib/trade/outcome-label.ts:136
+msgid "Question {id}"
+msgstr ""
+
 #: src/components/trade/tradebox/trade-form-twap.tsx:80
 msgid "Randomize timing"
 msgstr ""
 
 #: src/components/trade/components/spot-swap-modal.tsx:260
-#: src/components/trade/mobile/mobile-funding-tab.tsx:104
-#: src/components/trade/positions/funding-tab.tsx:91
+#: src/components/trade/mobile/mobile-funding-tab.tsx:106
+#: src/components/trade/positions/funding-tab.tsx:92
 msgid "Rate"
 msgstr "Tasa"
 
-#: src/domain/market/outcome-coin.ts:103
+#: src/lib/trade/outcome-label.ts:46
 msgid "Rate cut"
 msgstr ""
 
-#: src/domain/market/outcome-coin.ts:101
+#: src/lib/trade/outcome-label.ts:44
 msgid "Rate hike"
 msgstr ""
 
@@ -2887,7 +2893,7 @@ msgstr "Operaciones recientes"
 msgid "Reduce only"
 msgstr ""
 
-#: src/components/trade/positions/twap-tab.tsx:104
+#: src/components/trade/positions/twap-tab.tsx:105
 #: src/components/trade/tradebox/trade-form-fields.tsx:292
 #: src/components/trade/tradebox/trade-form-fields.tsx:296
 msgid "Reduce Only"
@@ -2974,7 +2980,7 @@ msgid "Risk/Reward"
 msgstr ""
 
 #: src/components/trade/mobile/mobile-orders-tab.tsx:233
-#: src/components/trade/mobile/mobile-twap-tab.tsx:97
+#: src/components/trade/mobile/mobile-twap-tab.tsx:101
 msgid "RO"
 msgstr ""
 
@@ -3069,7 +3075,7 @@ msgstr "Buscar mercados..."
 msgid "Select {displayName} market"
 msgstr ""
 
-#: src/components/trade/positions/orders-tab.tsx:243
+#: src/components/trade/positions/orders-tab.tsx:241
 msgid "Select all orders"
 msgstr "Seleccionar todas las órdenes"
 
@@ -3093,7 +3099,7 @@ msgstr "Seleccionar mercados favoritos"
 msgid "Select market"
 msgstr ""
 
-#: src/components/trade/positions/orders-tab.tsx:341
+#: src/components/trade/positions/orders-tab.tsx:343
 msgid "Select order"
 msgstr "Seleccionar orden"
 
@@ -3114,7 +3120,7 @@ msgstr "Seleccionar token"
 msgid "Select tokens to swap"
 msgstr ""
 
-#: src/components/trade/positions/orders-tab.tsx:205
+#: src/components/trade/positions/orders-tab.tsx:203
 msgid "selected"
 msgstr ""
 
@@ -3122,7 +3128,9 @@ msgstr ""
 #~ msgid "sell"
 #~ msgstr "venta"
 
-#: src/components/trade/mobile/mobile-twap-tab.tsx:91
+#: src/components/trade/components/asset-badge.tsx:62
+#: src/components/trade/mobile/mobile-twap-tab.tsx:95
+#: src/lib/trade/side-label.ts:7
 msgid "Sell"
 msgstr "Vender"
 
@@ -3193,7 +3201,7 @@ msgstr ""
 msgid "Settings"
 msgstr "Configuración"
 
-#: src/lib/trade/outcome-label.ts:31
+#: src/lib/trade/outcome-label.ts:162
 msgid "Settled"
 msgstr ""
 
@@ -3202,6 +3210,7 @@ msgid "Several matching TWAPs are in your history."
 msgstr ""
 
 #: src/components/trade/mobile/mobile-position-card.tsx:135
+#: src/lib/trade/side-label.ts:8
 msgid "Short"
 msgstr "Corto"
 
@@ -3281,22 +3290,22 @@ msgstr "Firmante no listo"
 #~ msgid "Signing..."
 #~ msgstr "Firmando..."
 
-#: src/components/trade/mobile/mobile-history-tab.tsx:112
-#: src/components/trade/mobile/mobile-orders-history-tab.tsx:113
+#: src/components/trade/mobile/mobile-history-tab.tsx:114
+#: src/components/trade/mobile/mobile-orders-history-tab.tsx:123
 #: src/components/trade/mobile/mobile-orders-tab.tsx:243
 #: src/components/trade/mobile/mobile-position-card.tsx:146
 #: src/components/trade/mobile/mobile-trade-ticket-body.tsx:128
-#: src/components/trade/mobile/mobile-twap-tab.tsx:117
+#: src/components/trade/mobile/mobile-twap-tab.tsx:121
 #: src/components/trade/orderbook/orderbook-panel.tsx:124
 #: src/components/trade/orderbook/trades-panel.tsx:78
-#: src/components/trade/positions/history-tab.tsx:96
-#: src/components/trade/positions/orders-history-tab.tsx:95
-#: src/components/trade/positions/orders-tab.tsx:268
+#: src/components/trade/positions/history-tab.tsx:97
+#: src/components/trade/positions/orders-history-tab.tsx:96
+#: src/components/trade/positions/orders-tab.tsx:266
 #: src/components/trade/positions/position-limit-close-modal.tsx:112
 #: src/components/trade/positions/position-limit-close-modal.tsx:158
 #: src/components/trade/positions/position-tpsl-modal.tsx:115
 #: src/components/trade/positions/positions-tab.tsx:175
-#: src/components/trade/positions/twap-tab.tsx:84
+#: src/components/trade/positions/twap-tab.tsx:85
 #: src/components/trade/tradebox/order-toast.tsx:154
 #: src/components/trade/tradebox/trade-form-fields.tsx:215
 msgid "Size"
@@ -3431,7 +3440,7 @@ msgstr ""
 #~ msgid "Start Price (USDC)"
 #~ msgstr ""
 
-#: src/components/trade/positions/orders-history-tab.tsx:98
+#: src/components/trade/positions/orders-history-tab.tsx:99
 msgid "Status"
 msgstr "Estado"
 
@@ -3517,31 +3526,31 @@ msgstr ""
 
 #. placeholder {0}: fill.coin
 #. placeholder {0}: update.coin
-#: src/components/trade/mobile/mobile-funding-tab.tsx:90
-#: src/components/trade/positions/funding-tab.tsx:126
-#: src/components/trade/positions/history-tab.tsx:139
+#: src/components/trade/mobile/mobile-funding-tab.tsx:92
+#: src/components/trade/positions/funding-tab.tsx:128
+#: src/components/trade/positions/history-tab.tsx:140
 msgid "Switch to {0} market"
 msgstr ""
 
 #. placeholder {0}: state.coin
-#: src/components/trade/positions/twap-tab.tsx:141
+#: src/components/trade/positions/twap-tab.tsx:142
 msgid "Switch to {0} market, buy TWAP"
 msgstr ""
 
 #. placeholder {0}: order.coin
-#: src/components/trade/positions/orders-history-tab.tsx:133
-#: src/components/trade/positions/orders-tab.tsx:357
+#: src/components/trade/positions/orders-history-tab.tsx:134
+#: src/components/trade/positions/orders-tab.tsx:359
 msgid "Switch to {0} market, long order"
 msgstr ""
 
 #. placeholder {0}: state.coin
-#: src/components/trade/positions/twap-tab.tsx:142
+#: src/components/trade/positions/twap-tab.tsx:143
 msgid "Switch to {0} market, sell TWAP"
 msgstr ""
 
 #. placeholder {0}: order.coin
-#: src/components/trade/positions/orders-history-tab.tsx:134
-#: src/components/trade/positions/orders-tab.tsx:357
+#: src/components/trade/positions/orders-history-tab.tsx:135
+#: src/components/trade/positions/orders-tab.tsx:359
 msgid "Switch to {0} market, short order"
 msgstr ""
 
@@ -3785,16 +3794,16 @@ msgstr ""
 msgid "TIF"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-funding-tab.tsx:108
+#: src/components/trade/mobile/mobile-funding-tab.tsx:110
 #: src/components/trade/orderbook/trades-panel.tsx:71
-#: src/components/trade/positions/funding-tab.tsx:105
-#: src/components/trade/positions/history-tab.tsx:117
-#: src/components/trade/positions/orders-history-tab.tsx:75
-#: src/components/trade/positions/orders-tab.tsx:248
+#: src/components/trade/positions/funding-tab.tsx:106
+#: src/components/trade/positions/history-tab.tsx:118
+#: src/components/trade/positions/orders-history-tab.tsx:76
+#: src/components/trade/positions/orders-tab.tsx:246
 msgid "Time"
 msgstr "Hora"
 
-#: src/components/trade/positions/twap-tab.tsx:101
+#: src/components/trade/positions/twap-tab.tsx:102
 msgid "Time / Total"
 msgstr ""
 
@@ -3847,7 +3856,7 @@ msgstr ""
 msgid "Total"
 msgstr "Total"
 
-#: src/domain/market/outcome-coin.ts:135
+#: src/lib/trade/outcome-label.ts:78
 msgid "Total {line}"
 msgstr ""
 
@@ -3923,7 +3932,7 @@ msgstr ""
 #~ msgid "Trade ClockCounterClockwise"
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-history-tab.tsx:68
+#: src/components/trade/mobile/mobile-history-tab.tsx:69
 msgid "Trade History"
 msgstr "Historial de operaciones"
 
@@ -3936,7 +3945,7 @@ msgstr ""
 msgid "Trade via {0} spot market"
 msgstr ""
 
-#: src/components/trade/positions/history-tab.tsx:48
+#: src/components/trade/positions/history-tab.tsx:49
 msgid "trades"
 msgstr ""
 
@@ -4002,7 +4011,7 @@ msgid "Transferring..."
 msgstr ""
 
 #: src/components/trade/mobile/mobile-orders-tab.tsx:250
-#: src/components/trade/positions/orders-tab.tsx:271
+#: src/components/trade/positions/orders-tab.tsx:269
 msgid "Trigger"
 msgstr ""
 
@@ -4042,7 +4051,7 @@ msgstr ""
 msgid "TWAP order value too small. Min is ${min}, which is ${TWAP_MIN_NOTIONAL_PER_MINUTE_USD} per minute."
 msgstr ""
 
-#: src/components/trade/mobile/mobile-twap-tab.tsx:66
+#: src/components/trade/mobile/mobile-twap-tab.tsx:67
 msgid "TWAP Orders"
 msgstr "Órdenes TWAP"
 
@@ -4074,10 +4083,10 @@ msgstr ""
 msgid "TWAP, Scale & more"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-orders-history-tab.tsx:108
-#: src/components/trade/positions/history-tab.tsx:82
-#: src/components/trade/positions/orders-history-tab.tsx:81
-#: src/components/trade/positions/orders-tab.tsx:254
+#: src/components/trade/mobile/mobile-orders-history-tab.tsx:118
+#: src/components/trade/positions/history-tab.tsx:83
+#: src/components/trade/positions/orders-history-tab.tsx:82
+#: src/components/trade/positions/orders-tab.tsx:252
 msgid "Type"
 msgstr "Tipo"
 
@@ -4144,8 +4153,8 @@ msgstr "Resolución no soportada: {0}"
 msgid "Update failed"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-orders-history-tab.tsx:121
-#: src/components/trade/positions/orders-history-tab.tsx:105
+#: src/components/trade/mobile/mobile-orders-history-tab.tsx:131
+#: src/components/trade/positions/orders-history-tab.tsx:106
 #: src/components/trade/tradebox/margin-mode-modal.tsx:228
 msgid "Updated"
 msgstr ""
@@ -4295,7 +4304,7 @@ msgstr ""
 #~ msgid "Wrong QR type"
 #~ msgstr ""
 
-#: src/components/trade/positions/twap-tab.tsx:168
+#: src/components/trade/positions/twap-tab.tsx:169
 msgid "Yes"
 msgstr ""
 

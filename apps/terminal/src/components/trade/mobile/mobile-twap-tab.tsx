@@ -7,6 +7,7 @@ import { useConnection } from "wagmi";
 import { TimeTicker } from "@/components/ui/time-ticker";
 import { FALLBACK_VALUE_PLACEHOLDER, HL_ALL_DEXS } from "@/config/app";
 import { getAvgPrice } from "@/domain/market";
+import { getCoinAssetId } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatDuration, formatNumber, formatPrice } from "@/lib/format";
 import { useExchange, useMarkets, useSubscription } from "@/lib/hyperliquid";
@@ -80,18 +81,21 @@ export function MobileTwapTab({ className }: Props) {
 						return (
 							<div key={twapId} className="rounded-xs border border-stroke-weak bg-surface overflow-hidden">
 								<div className="flex items-center justify-between px-3 py-1.5 border-b border-stroke-weak">
-									<div className="flex items-center gap-2">
+									<div className="flex min-w-0 items-center gap-2">
 										<AssetBadge
 											coin={state.coin}
 											side={isBuy ? "buy" : "sell"}
 											onClick={() => setSelectedMarket(scope, state.coin)}
+											className="min-w-0"
 											nameClassName="text-sm"
 										/>
-										<span className={cn("text-2xs font-medium uppercase", isBuy ? "text-success" : "text-error")}>
+										<span
+											className={cn("shrink-0 text-2xs font-medium uppercase", isBuy ? "text-success" : "text-error")}
+										>
 											{isBuy ? t`Buy` : t`Sell`}
 										</span>
 									</div>
-									<div className="flex items-center gap-2">
+									<div className="flex shrink-0 items-center gap-2">
 										{state.reduceOnly && (
 											<span className="text-xs px-1.5 py-0.5 rounded-xs bg-brand-soft text-brand uppercase">
 												{t`RO`}
@@ -103,7 +107,7 @@ export function MobileTwapTab({ className }: Props) {
 											size="sm"
 											disabled={isCancelling}
 											onClick={() => {
-												const assetId = markets.getMarket(state.coin)?.assetId;
+												const assetId = getCoinAssetId(markets, state.coin);
 												if (typeof assetId !== "number") return;
 												cancelTwap({ a: assetId, t: twapId });
 											}}

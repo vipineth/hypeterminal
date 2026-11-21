@@ -1,4 +1,5 @@
 import type { LimitTif } from "@/config/trade";
+import { getCoinAssetId } from "@/domain/market/model";
 import { toSafeBig } from "@/lib/trade/numbers";
 import { activeTwapIds, perpState, venueOrders } from "../account";
 import { errorMessage, expectPosition, expectStatuses, priceStep, priceWithin } from "../assert";
@@ -144,7 +145,7 @@ export const orderScenarios: Scenario[] = [
 			};
 			const expected = { coin: venue.coin, side: "B", sz: toSafeBig(size).toFixed(), minutes: TWAP_MINUTES, reduceOnly: false, randomize: false };
 			if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`twap state is ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
-			const assetId = (await appMarkets(ctx)).byName.get(venue.coin)?.assetId;
+			const assetId = getCoinAssetId(await appMarkets(ctx), venue.coin);
 			if (typeof assetId !== "number") throw new Error(`the app finds no asset id for ${venue.coin}`);
 			const cancelError = await ctx.h.agent
 				.twapCancel({ a: assetId, t: twapId })

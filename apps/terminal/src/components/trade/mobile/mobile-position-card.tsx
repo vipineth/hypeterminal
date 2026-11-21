@@ -48,8 +48,8 @@ export function MobilePositionCard({
 	const isLong = size > 0;
 	const absSize = Math.abs(size);
 	const market = markets.getMarket(p.coin);
-	const displayName = market?.pairName ?? p.coin;
 	const perpMarket = market && isPerpLike(market) ? market : undefined;
+	const displayName = perpMarket?.pairName ?? p.coin;
 	const szDecimals = market?.szDecimals;
 	const priceDecimals = market?.priceDecimals;
 	const markPx = toBig(markPxRaw)?.toNumber() ?? Number.NaN;

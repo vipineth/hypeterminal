@@ -1,11 +1,5 @@
-import { t } from "@lingui/core/macro";
 import type { OutcomeMetaResponse, SettledOutcomeResponse } from "@nktkas/hyperliquid";
-import {
-	isTemplateName,
-	type OutcomeEvent,
-	parseOutcomeDescription,
-	parseOutcomeEvent,
-} from "@/domain/market/outcome-description";
+import { type OutcomeEvent, parseOutcomeDescription, parseOutcomeEvent } from "@/domain/market/outcome-description";
 
 export type OutcomeCoin =
 	| { kind: "active"; encoding: number; outcome: number; side: number }
@@ -34,18 +28,11 @@ export interface OutcomeTime {
 	role: "event" | "listingDeadline";
 }
 
-export interface OutcomeLabel {
-	title: string;
-	side: string | null;
-	context: string | null;
-	time: OutcomeTime | null;
-}
-
-interface EventSummary {
-	name: string | null;
-	context: string | null;
-	time: string | null;
-	timeRole?: OutcomeTime["role"];
+export interface OutcomeLabelParts {
+	outcome: number;
+	event: OutcomeEvent;
+	questionEvent: OutcomeEvent | null;
+	sideName: string | null;
 }
 
 const OUTCOME_COIN = /^([+#o])(\d+)$/;
@@ -88,96 +75,13 @@ export function parseOutcomeTime(value: string | null): number | null {
 	return Date.UTC(year, month - 1, day, hour, minute);
 }
 
-function getRangeName(underlying: string, lower: string | null, upper: string | null): string {
-	if (lower && lower === upper) return `${underlying} ${lower}`;
-	if (lower && upper) return `${underlying} ${lower}–${upper}`;
-	if (lower) return `${underlying} ≥ ${lower}`;
-	return `${underlying} < ${upper}`;
-}
-
-function getRateMoveName(move: Extract<OutcomeEvent, { kind: "rateMove" }>["move"]): string {
-	switch (move) {
-		case "increase":
-			return t`Rate hike`;
-		case "decrease":
-			return t`Rate cut`;
-		case "noChange":
-			return t`No rate change`;
-	}
-}
-
-function joinPresent(parts: readonly (string | null)[], separator = " "): string | null {
-	return parts.filter(Boolean).join(separator) || null;
-}
-
-function summarizeEvent(event: OutcomeEvent): EventSummary {
-	switch (event.kind) {
-		case "price": {
-			const { underlying, target, expiry } = event;
-			const name = event.condition === "touch" ? t`${underlying} touches ${target}` : `${underlying} ≥ ${target}`;
-			return { name, context: null, time: expiry };
-		}
-		case "priceBucket":
-			return { name: event.underlying, context: null, time: event.expiry };
-		case "priceRange":
-			return { name: getRangeName(event.underlying, event.lower, event.upper), context: null, time: event.expiry };
-		case "contest": {
-			const [a, b] = event.participants;
-			return { name: t`${a} vs ${b}`, context: event.competition, time: event.scheduledStart };
-		}
-		case "spread": {
-			const [a, b] = event.participants;
-			return { name: `${a} ${event.spread}`, context: t`${a} vs ${b}`, time: event.scheduledStart };
-		}
-		case "total": {
-			const [a, b] = event.participants;
-			const { line } = event;
-			return { name: t`Total ${line}`, context: t`${a} vs ${b}`, time: event.scheduledStart };
-		}
-		case "scalar":
-			return {
-				name: getRangeName(event.subject, event.low, event.high),
-				context: null,
-				time: event.scheduledStart,
-			};
-		case "participant":
-			return { name: event.participant, context: null, time: null };
-		case "draw":
-			return { name: t`Draw`, context: null, time: null };
-		case "other":
-			return { name: t`Other`, context: null, time: null };
-		case "fallback":
-			return { name: t`None of these`, context: null, time: null };
-		case "tournament":
-			return { name: joinPresent([event.competition, event.season]), context: null, time: event.deadline };
-		case "ipoMarketCap": {
-			const { company, thresholdB } = event;
-			return {
-				name: t`${company} first-day market cap ≥ ${thresholdB}B`,
-				context: null,
-				time: event.deadline,
-				timeRole: "listingDeadline",
-			};
-		}
-		case "rateDecision":
-			return { name: `${event.institution}, ${event.label}`, context: null, time: event.scheduled };
-		case "rateMove":
-			return { name: getRateMoveName(event.move), context: null, time: null };
-		case "executive":
-			return { name: `${event.company} ${event.role}`, context: null, time: event.deadline };
-		case "award":
-			return { name: joinPresent([event.award, event.period]), context: null, time: event.deadline };
-		case "unknown":
-			return { name: isTemplateName(event.name) ? null : event.name, context: null, time: null };
-	}
-}
-
-function getSideName(spec: OutcomeSpec, event: OutcomeEvent, side: number): string | null {
+export function getOutcomeSideName(spec: OutcomeSpec, event: OutcomeEvent, side: number): string | null {
 	const raw = spec.sideSpecs[side]?.name;
 	if (!raw) return null;
 	const name = raw.startsWith(TEMPLATE_PREFIX) ? raw.slice(TEMPLATE_PREFIX.length) : raw;
-	const fields = parseOutcomeDescription(spec.description);
 	const keys = Array.from(name.matchAll(PLACEHOLDER), ([, key]) => key);
+	if (keys.length === 0) return name;
+	const fields = parseOutcomeDescription(spec.description);
 	if (keys.every((key) => fields.has(key))) {
 		return name.replace(PLACEHOLDER, (_, key: string) => fields.get(key) ?? "");
 	}
@@ -185,18 +89,13 @@ function getSideName(spec: OutcomeSpec, event: OutcomeEvent, side: number): stri
 	return (hasParticipants ? event.participants[side] : undefined) ?? null;
 }
 
-export function getOutcomeLabel(coin: OutcomeCoin, info: OutcomeInfo | undefined): OutcomeLabel | null {
-	if (!info) return null;
-	const questionEvent = info.question ? parseOutcomeEvent(info.question) : undefined;
-	const event = parseOutcomeEvent(info.spec, questionEvent);
-	const own = summarizeEvent(event);
-	const question = questionEvent && summarizeEvent(questionEvent);
-	const timed = own.time ? own : question;
-	const at = parseOutcomeTime(timed?.time ?? null);
+export function getOutcomeLabelParts(coin: OutcomeCoin, info: OutcomeInfo): OutcomeLabelParts {
+	const questionEvent = info.question ? parseOutcomeEvent(info.question) : null;
+	const event = parseOutcomeEvent(info.spec, questionEvent ?? undefined);
 	return {
-		title: own.name ?? t`Outcome ${coin.outcome}`,
-		side: coin.kind === "settled" ? null : getSideName(info.spec, event, coin.side),
-		context: question ? joinPresent([question.name, question.context], ", ") : own.context,
-		time: at === null ? null : { at, role: timed?.timeRole ?? "event" },
+		outcome: coin.outcome,
+		event,
+		questionEvent,
+		sideName: coin.kind === "settled" ? null : getOutcomeSideName(info.spec, event, coin.side),
 	};
 }

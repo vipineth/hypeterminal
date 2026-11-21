@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ORDER_PLAN_ERRORS } from "@/domain/trade/orders";
 import { buildTwapPlan } from "@/domain/trade/twap";
-import { perpMarket } from "@/test/markets";
+import { outcomeMarket, perpMarket } from "@/test/markets";
 
 const TWAP_BASE = {
 	market: perpMarket(173, 0),
 	side: "buy" as const,
 	sizeValue: "100",
+	markPx: "1.5",
 	reduceOnly: false,
 	minutes: 30,
 	randomize: false,
@@ -35,5 +36,21 @@ describe("buildTwapPlan", () => {
 			action: null,
 			errors: [ORDER_PLAN_ERRORS.invalidSize],
 		});
+	});
+
+	it("blocks an outcome TWAP worth less than 1 USDC at the mark, reduce-only or not", () => {
+		const outcome = { ...TWAP_BASE, market: outcomeMarket(1488, 0), minutes: 5 };
+		const blocked = { action: null, errors: [ORDER_PLAN_ERRORS.belowOutcomeMinNotional] };
+
+		expect(buildTwapPlan({ ...outcome, sizeValue: "1", markPx: "0.99999" })).toEqual(blocked);
+		expect(buildTwapPlan({ ...outcome, sizeValue: "6", markPx: "0.143" })).toEqual(blocked);
+		expect(buildTwapPlan({ ...outcome, sizeValue: "6", markPx: "0.143", reduceOnly: true })).toEqual(blocked);
+		expect(buildTwapPlan({ ...outcome, sizeValue: "7", markPx: "0.143" }).action).toEqual({
+			twap: { a: 100_014_880, b: true, s: "7", r: false, m: 5, t: false },
+		});
+	});
+
+	it("leaves perp TWAP minimums to the ticket", () => {
+		expect(buildTwapPlan({ ...TWAP_BASE, sizeValue: "1", markPx: "0.5" }).errors).toEqual([]);
 	});
 });
