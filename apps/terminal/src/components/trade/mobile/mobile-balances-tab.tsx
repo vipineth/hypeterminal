@@ -5,7 +5,7 @@ import { Skeleton } from "boneyard-js/react";
 import { useState } from "react";
 import { useConnection } from "wagmi";
 import { DEFAULT_QUOTE_TOKEN, HL_ALL_DEXS } from "@/config/app";
-import type { BalanceRow } from "@/domain/trade/balances";
+import { type BalanceRow, getBalanceDecimals } from "@/domain/trade/balances";
 import { MAIN_PERP, SPOT, type TransferRoute } from "@/domain/trade/dex-transfer";
 import { useBalances } from "@/hooks/trade/use-balances";
 import { cn } from "@/lib/cn";
@@ -16,6 +16,7 @@ import { toNumberOrZero, toSafeBig } from "@/lib/trade/numbers";
 import { useSwapModalActions } from "@/stores/use-global-modal-store";
 import { useGlobalSettingsActions, useHideSmallBalances } from "@/stores/use-global-settings-store";
 import { AssetDisplay } from "../components/asset-display";
+import { OutcomeAssetDisplay } from "../components/outcome-asset-display";
 import { SendModal } from "../positions/send-modal";
 import { TransferModal } from "../positions/transfer-modal";
 import { MetricCell } from "./metric-cell";
@@ -65,7 +66,7 @@ export function MobileBalancesTab({ className }: Props) {
 	}
 
 	function handleSendClick(row: BalanceRow) {
-		setSendState({ open: true, asset: row.asset, accountType: row.type });
+		setSendState({ open: true, asset: row.asset, accountType: row.type === "perp" ? "perp" : "spot" });
 	}
 
 	if (!isConnected) {
@@ -94,7 +95,7 @@ export function MobileBalancesTab({ className }: Props) {
 
 	function renderBalanceCard(row: BalanceRow) {
 		const token = getToken(row.asset);
-		const decimals = row.type === "perp" ? 2 : (token?.szDecimals ?? 2);
+		const decimals = getBalanceDecimals(row, token?.szDecimals);
 		const hasAvailable = toSafeBig(row.available).gt(0);
 		const transfer = hasAvailable ? row.transfer : null;
 		const canSwap = row.type === "spot" && hasAvailable;
@@ -103,14 +104,26 @@ export function MobileBalancesTab({ className }: Props) {
 
 		return (
 			<div key={row.key} className="rounded-xs border border-stroke-weak bg-surface overflow-hidden">
-				<div className="flex items-center justify-between px-3 py-1.5 border-b border-stroke-weak">
-					<AssetDisplay
-						coin={row.asset}
-						nameClassName="text-sm font-semibold"
-						subtitle={row.dexLabel ?? undefined}
-						subtitleClassName="text-xs text-fg-muted"
-					/>
-					<div className="text-right">
+				<div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-stroke-weak">
+					{row.type === "outcome" ? (
+						<OutcomeAssetDisplay
+							label={row.label}
+							side={row.side}
+							context={row.context}
+							time={row.time}
+							settled={row.settled}
+							nameClassName="text-sm font-semibold"
+							subtitleClassName="text-xs text-fg-muted"
+						/>
+					) : (
+						<AssetDisplay
+							coin={row.asset}
+							nameClassName="text-sm font-semibold"
+							subtitle={row.dexLabel ?? undefined}
+							subtitleClassName="text-xs text-fg-muted"
+						/>
+					)}
+					<div className="shrink-0 text-right">
 						<div className="text-sm font-semibold tabular-nums text-fg">
 							{formatUSD(row.usdValue, { compact: true })}
 						</div>

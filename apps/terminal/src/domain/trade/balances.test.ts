@@ -1,13 +1,18 @@
 import { readFileSync } from "node:fs";
+import type { OutcomeMetaResponse, SettledOutcomeResponse, SpotClearinghouseStateResponse } from "@nktkas/hyperliquid";
 import { describe, expect, it } from "vitest";
 import { type Market, type MetaPayloads, parseMarkets } from "@/domain/market/model";
+import { indexOutcomeMeta, toSettledOutcomeInfo } from "@/domain/market/outcome-coin";
 import { type AccountMode, buildAccountState, getTransferLimit, type ReadyAccount } from "@/domain/trade/account-mode";
 import {
 	type AccountSummary,
 	getAccountSummary,
 	getBalances,
+	getHeldOutcomes,
+	getSettledLookups,
 	getSpendableSpotTokens,
 	getSpendLimit,
+	getUnlistedOutcomes,
 	isWithinSpendLimit,
 } from "@/domain/trade/balances";
 import { toWireDex } from "@/domain/trade/dex-transfer";
@@ -424,5 +429,191 @@ describe("account summary", () => {
 
 	it("stays pending while the account loads", () => {
 		expect(getAccountSummary({ status: "loading" }, market("BTC"))).toEqual({ status: "pending" });
+	});
+});
+
+describe("outcome balance rows", () => {
+	interface OutcomeFixture {
+		user: string;
+		spot: SpotClearinghouseStateResponse;
+		outcomeMeta: OutcomeMetaResponse;
+		settledOutcomes: NonNullable<SettledOutcomeResponse>[];
+	}
+	const captured: OutcomeFixture = JSON.parse(
+		readFileSync(new URL("./__fixtures__/outcomes/mainnet-0x3bf3.json", import.meta.url), "utf8"),
+	);
+	const handWrittenSettledBalances = [
+		{ coin: "o23693", total: "40.0", hold: "0.0", entryNtl: "12.5" },
+		{ coin: "+199930", total: "8.0", hold: "0.0", entryNtl: "3.2" },
+	] as const;
+	const account = buildAccountState({
+		user: captured.user,
+		mode: STANDARD,
+		spotCurrent: true,
+		perpCurrent: true,
+		clearinghouseStates: [["", clearinghouse("0.0")]],
+		spot: { balances: [...captured.spot.balances, ...handWrittenSettledBalances] },
+	});
+	const outcomes = new Map([
+		...indexOutcomeMeta(captured.outcomeMeta),
+		...captured.settledOutcomes.map((settled) => [settled.spec.outcome, toSettledOutcomeInfo(settled)] as const),
+	]);
+
+	function outcomeRows(infos = outcomes) {
+		const balances = getBalances(account, dexes, false, false, infos);
+		if (balances.status !== "ready") throw new Error("expected ready balances");
+		return balances.spot.flatMap((row) =>
+			row.type === "outcome"
+				? [
+						{
+							asset: row.asset,
+							label: row.label,
+							side: row.side,
+							context: row.context,
+							time: row.time,
+							settled: row.settled,
+							canSend: row.canSend,
+							transfer: row.transfer,
+						},
+					]
+				: [],
+		);
+	}
+
+	it("labels each held outcome by its description or its question, and offers no send or transfer", () => {
+		const unsendable = { canSend: false, transfer: null };
+		expect(outcomeRows()).toEqual([
+			{
+				asset: "+373130",
+				label: "Draw",
+				side: "Yes",
+				context: "Liverpool vs Manchester United, English Premier League",
+				time: { at: Date.UTC(2026, 10, 22, 16, 30), role: "event" },
+				settled: false,
+				...unsendable,
+			},
+			{
+				asset: "+393890",
+				label: "Chicago Bears vs New Orleans Saints",
+				side: "CHI",
+				context: "NFL",
+				time: { at: Date.UTC(2026, 10, 22, 18, 0), role: "event" },
+				settled: false,
+				...unsendable,
+			},
+			{
+				asset: "+14880",
+				label: "Buffalo Bills",
+				side: "Yes",
+				context: "USA National Football League (NFL) 2027",
+				time: { at: Date.UTC(2027, 1, 21, 12, 0), role: "event" },
+				settled: false,
+				...unsendable,
+			},
+			{
+				asset: "+199900",
+				label: "Rate hike",
+				side: "Yes",
+				context: "Federal Open Market Committee, December 2026",
+				time: { at: Date.UTC(2026, 11, 9, 19, 0), role: "event" },
+				settled: false,
+				...unsendable,
+			},
+			{
+				asset: "o23693",
+				label: "ETH ≥ 2251.2",
+				side: null,
+				context: null,
+				time: { at: Date.UTC(2026, 10, 2, 20, 15), role: "event" },
+				settled: true,
+				...unsendable,
+			},
+			{
+				asset: "+199930",
+				label: "HYPE ≥ 79.26",
+				side: "Yes",
+				context: null,
+				time: { at: Date.UTC(2026, 9, 29, 9, 30), role: "event" },
+				settled: true,
+				...unsendable,
+			},
+		]);
+	});
+
+	it("shows the raw coin while outcome labels load", () => {
+		expect(outcomeRows(new Map()).map((row) => row.label)).toEqual([
+			"+373130",
+			"+393890",
+			"+14880",
+			"+199900",
+			"o23693",
+			"+199930",
+		]);
+	});
+
+	it("values outcome rows at entry notional so they sort among spot tokens", () => {
+		const balances = getBalances(account, dexes, false, false, outcomes);
+		if (balances.status !== "ready") throw new Error("expected ready balances");
+		expect(balances.spot.map((row) => [row.asset, row.usdValue])).toEqual([
+			["USDC", "1781.41206631"],
+			["+373130", "134.34584897"],
+			["+393890", "92.6387"],
+			["HYPE", "91.24678414"],
+			["+14880", "49.29275"],
+			["+199900", "47.61251552"],
+			["o23693", "12.5"],
+			["+199930", "3.2"],
+		]);
+	});
+
+	it("never offers an outcome coin as a spendable spot token", () => {
+		expect(getSpendableSpotTokens(account)).toEqual(["USDC", "HYPE"]);
+	});
+
+	function holding(balances: { coin: string; total: string }[]) {
+		return getHeldOutcomes(
+			buildAccountState({
+				user: captured.user,
+				mode: STANDARD,
+				spotCurrent: true,
+				perpCurrent: true,
+				clearinghouseStates: [["", clearinghouse("0.0")]],
+				spot: { balances: balances.map((balance) => ({ ...balance, token: 0, hold: "0.0", entryNtl: "0.0" })) },
+			}),
+		);
+	}
+
+	it("asks for outcome labels only for outcomes the account holds a nonzero balance of", () => {
+		expect(
+			holding([
+				{ coin: "USDC", total: "5.0" },
+				{ coin: "+14880", total: "0.0" },
+				{ coin: "o23693", total: "0.0" },
+			]),
+		).toEqual({ active: [], settled: [] });
+		expect(
+			holding([
+				{ coin: "+14880", total: "3.0" },
+				{ coin: "+14881", total: "2.0" },
+				{ coin: "o23693", total: "1.0" },
+			]),
+		).toEqual({ active: [1488], settled: [23693] });
+	});
+
+	it("rechecks outcome meta for a held outcome it lacks before asking settledOutcome", () => {
+		const held = holding([
+			{ coin: "+14880", total: "3.0" },
+			{ coin: "+424070", total: "1.0" },
+			{ coin: "o23693", total: "1.0" },
+		]);
+		const loaded = indexOutcomeMeta(captured.outcomeMeta);
+		expect(getUnlistedOutcomes(held, null)).toEqual([]);
+		const unlisted = getUnlistedOutcomes(held, loaded);
+		expect(unlisted).toEqual([42407]);
+
+		const settledOnly = { outcome: 23693, enabled: true };
+		expect(getSettledLookups(held, unlisted, [])).toEqual([settledOnly, { outcome: 42407, enabled: false }]);
+		expect(getSettledLookups(held, unlisted, [false])).toEqual([settledOnly, { outcome: 42407, enabled: false }]);
+		expect(getSettledLookups(held, unlisted, [true])).toEqual([settledOnly, { outcome: 42407, enabled: true }]);
 	});
 });
