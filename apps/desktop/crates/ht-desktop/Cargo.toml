@@ -12,11 +12,18 @@ path = "src/main.rs"
 driver = ["gpui-kit/driver"]
 
 [dependencies]
-ht-core.workspace = true
+dirs = "6"
 gpui-kit.workspace = true
+ht-core.workspace = true
+ht-hl = { path = "../ht-hl" }
+rust_decimal = { version = "1.43", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [lints]
 workspace = true

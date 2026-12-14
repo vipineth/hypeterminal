@@ -1,0 +1,142 @@
+//! Settings kept across launches, as one small JSON file in the app's data dir.
+
+use std::path::{Path, PathBuf};
+
+use gpui_kit::{Context, SharedString};
+use ht_hl::Network;
+use serde::{Deserialize, Serialize};
+
+/// The web's `DEFAULT_MARKET_NAME`.
+pub const DEFAULT_MARKET: &str = "BTC";
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    pub selected_market: Option<String>,
+    /// `"mainnet"` (the default) or `"testnet"`.
+    pub network: Option<String>,
+}
+
+impl Settings {
+    pub fn network(&self) -> Network {
+        match self.network.as_deref() {
+            Some("testnet") => Network::Testnet,
+            _ => Network::Mainnet,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Store {
+    path: PathBuf,
+}
+
+impl Store {
+    pub fn in_dir(dir: &Path) -> Self {
+        Self {
+            path: dir.join("settings.json"),
+        }
+    }
+
+    /// A missing or unreadable file is a fresh install.
+    pub fn load(&self) -> Settings {
+        std::fs::read(&self.path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, settings: &Settings) {
+        let write = || -> std::io::Result<()> {
+            if let Some(dir) = self.path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            let json = serde_json::to_vec_pretty(settings).map_err(std::io::Error::other)?;
+            let partial = self.path.with_extension("json.partial");
+            std::fs::write(&partial, json)?;
+            std::fs::rename(partial, &self.path)
+        };
+        if let Err(error) = write() {
+            eprintln!("saving {}: {error}", self.path.display());
+        }
+    }
+}
+
+/// The market every panel shows. Writes through to the settings file.
+pub struct SelectedMarket {
+    name: SharedString,
+    store: Store,
+}
+
+impl SelectedMarket {
+    pub fn new(store: Store) -> Self {
+        let name = store
+            .load()
+            .selected_market
+            .unwrap_or_else(|| DEFAULT_MARKET.into());
+        Self {
+            name: name.into(),
+            store,
+        }
+    }
+
+    pub fn name(&self) -> &SharedString {
+        &self.name
+    }
+
+    pub fn select(&mut self, name: &str, cx: &mut Context<Self>) {
+        if self.name == name {
+            return;
+        }
+        self.name = SharedString::from(name.to_owned());
+        let mut settings = self.store.load();
+        settings.selected_market = Some(name.to_owned());
+        self.store.save(&settings);
+        cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_kit::{AppContext as _, TestAppContext};
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("ht-desktop-{name}-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        dir
+    }
+
+    #[gpui_kit::test]
+    fn the_selected_market_survives_a_relaunch(cx: &mut TestAppContext) {
+        let dir = temp_dir("relaunch");
+        let first = cx.new(|_| SelectedMarket::new(Store::in_dir(&dir)));
+        first.read_with(cx, |selected, _| {
+            assert_eq!(selected.name(), DEFAULT_MARKET)
+        });
+        first.update(cx, |selected, cx| selected.select("ETH", cx));
+
+        let second = cx.new(|_| SelectedMarket::new(Store::in_dir(&dir)));
+        second.read_with(cx, |selected, _| assert_eq!(selected.name(), "ETH"));
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn network_defaults_to_mainnet() {
+        assert_eq!(Settings::default().network(), Network::Mainnet);
+        let testnet = Settings {
+            network: Some("testnet".into()),
+            ..Settings::default()
+        };
+        assert_eq!(testnet.network(), Network::Testnet);
+    }
+
+    #[test]
+    fn a_corrupt_file_reads_as_defaults() {
+        let dir = temp_dir("corrupt");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("settings.json"), "{not json").unwrap();
+        assert_eq!(Store::in_dir(&dir).load(), Settings::default());
+        std::fs::remove_dir_all(dir).ok();
+    }
+}

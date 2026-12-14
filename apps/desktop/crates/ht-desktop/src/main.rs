@@ -1,42 +1,50 @@
+mod format;
+mod hl;
+mod markets;
+mod shell;
+mod store;
 mod theme;
 
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::label::Label;
-use gpui_kit::component::*;
+use std::path::PathBuf;
+
 use gpui_kit::*;
 
-struct Shell;
+use crate::hl::{Connection, Hyperliquid};
+use crate::markets::Markets;
+use crate::shell::Shell;
+use crate::store::{SelectedMarket, Store};
 
-impl Render for Shell {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme();
-        div()
-            .v_flex()
-            .size_full()
-            .items_center()
-            .justify_center()
-            .gap_3()
-            .bg(theme.background)
-            .text_color(theme.foreground)
-            .child(div().text_2xl().child(ht_core::APP_NAME))
-            .child(
-                Button::new("specimen-primary")
-                    .primary()
-                    .label("Place order"),
-            )
-            .child(Label::new("Muted label").text_color(theme.muted_foreground))
-            .child(Label::new("+2.45% success").text_color(theme.success))
-            .child(Label::new("-1.10% error").text_color(theme.danger))
+/// `HT_DATA_DIR` wins. The `verify` profile (set by `scripts/drive.sh`) starts from a fresh dir on
+/// every launch so scenarios do not inherit each other's picks.
+fn data_dir() -> PathBuf {
+    if let Some(dir) = std::env::var_os("HT_DATA_DIR") {
+        return dir.into();
+    }
+    match std::env::var("HT_PROFILE").as_deref() {
+        Ok("verify") => {
+            std::env::temp_dir().join(format!("hypeterminal-verify-{}", std::process::id()))
+        }
+        _ => dirs::data_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .join(ht_core::APP_NAME),
     }
 }
 
 fn main() {
+    let store = Store::in_dir(&data_dir());
+    let hyperliquid = Hyperliquid::start(store.load().network());
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
-        .run(|cx| {
+        .run(move |cx| {
             gpui_kit::init(cx);
             theme::init(cx);
-            gpui_kit::open_window(WindowOptions::default(), cx, |_, cx| cx.new(|_| Shell))
-                .detach_and_log_err(cx);
+            let markets = cx.new(|cx| Markets::new(hyperliquid.market_updates(), cx));
+            let connection = cx.new(|cx| Connection::new(hyperliquid.ws.watch_state(), cx));
+            let selected = cx.new(|_| SelectedMarket::new(store));
+            cx.set_global(hyperliquid);
+            gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+                cx.new(|cx| Shell::new(markets, selected, connection, window, cx))
+            })
+            .detach_and_log_err(cx);
         });
 }
