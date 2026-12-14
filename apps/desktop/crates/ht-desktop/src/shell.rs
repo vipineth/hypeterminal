@@ -11,6 +11,7 @@ use gpui_kit::*;
 use ht_core::market::Market;
 use ht_hl::ws::ConnectionState;
 
+use crate::book;
 use crate::format;
 use crate::hl::Connection;
 use crate::markets::{Load, Markets, pair_name};
@@ -58,11 +59,12 @@ impl Shell {
             cx.observe(&selected, |_, _, cx| cx.notify()),
             cx.observe(&connection, |_, _, cx| cx.notify()),
         ];
+        let dock = trading_layout(&markets, &selected, window, cx);
         let shell = Self {
             markets,
             selected,
             connection,
-            dock: trading_layout(window, cx),
+            dock,
             focus,
             selector: None,
             _observers: observers,
@@ -278,12 +280,18 @@ impl Render for Shell {
 
 /// The web terminal's desktop layout: chart beside the book and trades, account tables under
 /// them, order entry on the right.
-fn trading_layout(window: &mut Window, cx: &mut App) -> Entity<DockArea> {
+fn trading_layout(
+    markets: &Entity<Markets>,
+    selected: &Entity<SelectedMarket>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<DockArea> {
     let (area, _) = DockSkin::dock_area("trading", None, window, cx);
+    let draft = cx.new(|_| book::OrderEntryDraft::default());
+    let (book, trades) = book::panels(markets, selected, &draft, cx);
+    let (book, trades) = (panel_handle(book), panel_handle(trades));
     let mut panel = |id, title| panel_handle(cx.new(|cx| Placeholder::new(id, title, cx)));
     let chart = panel("chart", "Chart");
-    let book = panel("order-book", "Order book");
-    let trades = panel("trades", "Trades");
     let positions = panel("positions", "Positions");
     let orders = panel("open-orders", "Open orders");
     let order_entry = panel("order-entry", "Order entry");

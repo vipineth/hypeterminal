@@ -12,6 +12,7 @@ path = "src/main.rs"
 driver = ["gpui-kit/driver"]
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 dirs = "6"
 gpui-kit.workspace = true
 ht-core.workspace = true

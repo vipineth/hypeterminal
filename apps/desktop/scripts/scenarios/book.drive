@@ -1,0 +1,34 @@
+# Live mainnet: the BTC book and trades tape fill from the websocket, update, and a new price
+# grouping resubscribes. Compare book-1 with book-2 and book-3, and trades-1 with trades-2.
+windows
+wait 8000
+move id:book-bid-0
+move id:book-ask-0
+move id:book-spread
+screenshot $OUT/book-1.png
+wait 3000
+screenshot $OUT/book-2.png
+# l2Book frames come about every 18 s on mainnet, so a 3 s pair is often identical; this one
+# spans a frame.
+wait 17000
+move id:book-spread
+screenshot $OUT/book-3.png
+# The tape only renders once its tab is active.
+click id:tab-trades
+wait 500
+move id:trade-row-0
+screenshot $OUT/trades-1.png
+wait 3000
+move id:trade-row-0
+screenshot $OUT/trades-2.png
+click id:tab-order-book
+wait 300
+click id:book-grouping
+wait 300
+move id:book-grouping-option-5
+screenshot $OUT/book-grouping-menu.png
+click id:book-grouping-option-3
+wait 3000
+move id:book-bid-0
+screenshot $OUT/book-grouped.png
+quit
