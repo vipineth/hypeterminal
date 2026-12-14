@@ -5,6 +5,7 @@ pub mod display;
 mod js;
 pub mod market;
 pub mod order_format;
+pub mod order_plan;
 pub mod signing;
 pub mod wire;
 

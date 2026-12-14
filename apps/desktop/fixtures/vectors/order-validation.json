@@ -1,0 +1,932 @@
+{
+	"key": "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+	"l1": [
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"order\",\"orders\":[{\"a\":0,\"b\":true,\"p\":\"95000\",\"s\":\"0.001\",\"r\":false,\"t\":{\"limit\":{\"tif\":\"Gtc\"}}}],\"grouping\":\"na\"},\"signature\":{\"r\":\"0x4ea1fcf653290c340f93f0165a4552b1da620d4f46f2cfd9d2261258c21b7168\",\"s\":\"0x3afba4ddffab01782bc3c383f1dacf17bcecd4d6e0ce0637187d38fbb5610fcc\",\"v\":28},\"nonce\":1766000000000}",
+			"expiresAfter": null,
+			"nonce": 1766000000000,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000001,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "0",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"path": "orders.0.p",
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000002,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "0.000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"path": "orders.0.p",
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000003,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"path": "orders.0.p",
+			"type": "order"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"order\",\"orders\":[{\"a\":0,\"b\":true,\"p\":\"0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001\",\"s\":\"0.001\",\"r\":false,\"t\":{\"limit\":{\"tif\":\"Gtc\"}}}],\"grouping\":\"na\"},\"signature\":{\"r\":\"0x2003aaa25ab80109246a0344c8565f49866d12498db87bb084de0a2d0518683f\",\"s\":\"0x26fe4a6ea8ee95a36897ea0e3017c8ac306e3061f5b3c4bc7b441e6264198c14\",\"v\":27},\"nonce\":1766000000004}",
+			"expiresAfter": null,
+			"nonce": 1766000000004,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"type": "order"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"order\",\"orders\":[{\"a\":0,\"b\":true,\"p\":\"95000\",\"s\":\"0\",\"r\":false,\"t\":{\"limit\":{\"tif\":\"Gtc\"}}}],\"grouping\":\"na\"},\"signature\":{\"r\":\"0x22c3f1b65e895546f9fa8b569260d770774a0bebc6fdf600a2fd4b2114723341\",\"s\":\"0x672dc505737793e7ce3dc9cdc4fad65966441de324473aa17999f136ec84fa72\",\"v\":28},\"nonce\":1766000000005}",
+			"expiresAfter": null,
+			"nonce": 1766000000005,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000006,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"trigger": {
+								"isMarket": true,
+								"tpsl": "sl",
+								"triggerPx": "0"
+							}
+						}
+					}
+				]
+			},
+			"path": "orders.0.t.trigger.triggerPx",
+			"type": "order"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"order\",\"orders\":[{\"a\":0,\"b\":true,\"p\":\"95000\",\"s\":\"0.001\",\"r\":false,\"t\":{\"trigger\":{\"isMarket\":true,\"triggerPx\":\"1\",\"tpsl\":\"sl\"}}}],\"grouping\":\"na\"},\"signature\":{\"r\":\"0x8bcb33adb0a28007f6169fc0b50c6e71d444470ad8a6b8ea29ba6791762a3c87\",\"s\":\"0x0b45ba45917fdc42e07c68581b8bfa8e53ac92f0666c19847f1206da47d4d79a\",\"v\":27},\"nonce\":1766000000007}",
+			"expiresAfter": null,
+			"nonce": 1766000000007,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"trigger": {
+								"isMarket": true,
+								"tpsl": "sl",
+								"triggerPx": "1"
+							}
+						}
+					}
+				]
+			},
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000008,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					},
+					{
+						"a": 0,
+						"b": true,
+						"p": "0",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"path": "orders.1.p",
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000009,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "0",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"trigger": {
+								"isMarket": true,
+								"tpsl": "sl",
+								"triggerPx": "0"
+							}
+						}
+					}
+				]
+			},
+			"path": "orders.0.p",
+			"type": "order"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"order\",\"orders\":[{\"a\":9007199254740991,\"b\":true,\"p\":\"95000\",\"s\":\"0.001\",\"r\":false,\"t\":{\"limit\":{\"tif\":\"Gtc\"}}}],\"grouping\":\"na\"},\"signature\":{\"r\":\"0xf6cafa0d93fb75d5dfb5306378d9a4c0d20be8e4224cb466557b3671b4dbd20c\",\"s\":\"0x623a3686175a1077c579ed1cf6ae53692caca23e2afc65288a9c6cd25f0381ae\",\"v\":28},\"nonce\":1766000000010}",
+			"expiresAfter": null,
+			"nonce": 1766000000010,
+			"params": {
+				"orders": [
+					{
+						"a": 9007199254740991,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000011,
+			"params": {
+				"orders": [
+					{
+						"a": 9007199254740992,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"path": "orders.0.a",
+			"type": "order"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"order\",\"orders\":[{\"a\":0,\"b\":true,\"p\":\"95000\",\"s\":\"0.001\",\"r\":false,\"t\":{\"limit\":{\"tif\":\"Gtc\"}}}],\"grouping\":\"na\",\"builder\":{\"b\":\"0x744e2f0b69456b42278b3e797a58ff57e5180a7e\",\"f\":1000}},\"signature\":{\"r\":\"0xd6ef3983e4897a5bdd508daa31ef94956bf58c15cbde0bde64e085d659d3125c\",\"s\":\"0x718d80f5efb1a31571f0eba7350abd34a98205b3d377da32333dc382ea6ffd0f\",\"v\":27},\"nonce\":1766000000012}",
+			"expiresAfter": null,
+			"nonce": 1766000000012,
+			"params": {
+				"builder": {
+					"b": "0x744e2f0b69456B42278B3e797a58Ff57e5180A7E",
+					"f": 1000
+				},
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000013,
+			"params": {
+				"builder": {
+					"b": "0x744e2f0b69456B42278B3e797a58Ff57e5180A7E",
+					"f": 1001
+				},
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"path": "builder.f",
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000014,
+			"params": {
+				"builder": {
+					"b": "0x744e2f0b69456B42278B3e797a58Ff57e5180A7E",
+					"f": 1001
+				},
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "0",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"path": "orders.0.p",
+			"type": "order"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"order\",\"orders\":[{\"a\":0,\"b\":true,\"p\":\"95000\",\"s\":\"0.001\",\"r\":false,\"t\":{\"limit\":{\"tif\":\"Gtc\"}}}],\"grouping\":\"na\"},\"signature\":{\"r\":\"0xd156be97a153d3ddffaf9036d4600fc75b167cef2eb826a19e0a98e1ed7c4f66\",\"s\":\"0x6840f5cbe59d0e737be102078224f9c4b8accf182329b7c510b9228e4d5e2979\",\"v\":27},\"nonce\":1766000000015,\"expiresAfter\":9007199254740991}",
+			"expiresAfter": 9007199254740991,
+			"nonce": 1766000000015,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"type": "order"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": 9007199254740992,
+			"nonce": 1766000000016,
+			"params": {
+				"orders": [
+					{
+						"a": 0,
+						"b": true,
+						"p": "95000",
+						"r": false,
+						"s": "0.001",
+						"t": {
+							"limit": {
+								"tif": "Gtc"
+							}
+						}
+					}
+				]
+			},
+			"path": "",
+			"type": "order"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"modify\",\"oid\":9007199254740991,\"order\":{\"a\":0,\"b\":true,\"p\":\"95000\",\"s\":\"0.001\",\"r\":false,\"t\":{\"limit\":{\"tif\":\"Gtc\"}}}},\"signature\":{\"r\":\"0x291d4440e3148585c1e6e649ad3b2977eb6a76746e2d5891bbd87b81be32397d\",\"s\":\"0x49dfae9e114432137ac672626c4bcb69e5208b7c79a85614e8c2c606a5d25687\",\"v\":28},\"nonce\":1766000000017}",
+			"expiresAfter": null,
+			"nonce": 1766000000017,
+			"params": {
+				"oid": 9007199254740991,
+				"order": {
+					"a": 0,
+					"b": true,
+					"p": "95000",
+					"r": false,
+					"s": "0.001",
+					"t": {
+						"limit": {
+							"tif": "Gtc"
+						}
+					}
+				}
+			},
+			"type": "modify"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000018,
+			"params": {
+				"oid": 9007199254740992,
+				"order": {
+					"a": 0,
+					"b": true,
+					"p": "95000",
+					"r": false,
+					"s": "0.001",
+					"t": {
+						"limit": {
+							"tif": "Gtc"
+						}
+					}
+				}
+			},
+			"path": "oid",
+			"type": "modify"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000019,
+			"params": {
+				"oid": 1,
+				"order": {
+					"a": 0,
+					"b": true,
+					"p": "0",
+					"r": false,
+					"s": "0.001",
+					"t": {
+						"limit": {
+							"tif": "Gtc"
+						}
+					}
+				}
+			},
+			"path": "order.p",
+			"type": "modify"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000020,
+			"params": {
+				"modifies": [
+					{
+						"oid": 1,
+						"order": {
+							"a": 0,
+							"b": true,
+							"p": "95000",
+							"r": false,
+							"s": "0.001",
+							"t": {
+								"limit": {
+									"tif": "Gtc"
+								}
+							}
+						}
+					},
+					{
+						"oid": 2,
+						"order": {
+							"a": 0,
+							"b": true,
+							"p": "95000",
+							"r": false,
+							"s": "0.001",
+							"t": {
+								"trigger": {
+									"isMarket": true,
+									"tpsl": "sl",
+									"triggerPx": "0.0"
+								}
+							}
+						}
+					}
+				]
+			},
+			"path": "modifies.1.order.t.trigger.triggerPx",
+			"type": "batchModify"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"cancel\",\"cancels\":[{\"a\":0,\"o\":9007199254740991}]},\"signature\":{\"r\":\"0xc1834bdd21b3cb8bc084157a2b51518c97bceda479678de77f986d1551046850\",\"s\":\"0x6a603b1c02194ee9dea25ae8f09c4799b25b2e403eaba47b919ff1426d73cd6b\",\"v\":27},\"nonce\":1766000000021}",
+			"expiresAfter": null,
+			"nonce": 1766000000021,
+			"params": {
+				"cancels": [
+					{
+						"a": 0,
+						"o": 9007199254740991
+					}
+				]
+			},
+			"type": "cancel"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000022,
+			"params": {
+				"cancels": [
+					{
+						"a": 0,
+						"o": 9007199254740992
+					}
+				]
+			},
+			"path": "cancels.0.o",
+			"type": "cancel"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000023,
+			"params": {
+				"cancels": [
+					{
+						"a": 9007199254740992,
+						"o": 1
+					}
+				]
+			},
+			"path": "cancels.0.a",
+			"type": "cancel"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000024,
+			"params": {
+				"cancels": [
+					{
+						"asset": 9007199254740992,
+						"cloid": "0x00000000000000000000000000000abc"
+					}
+				]
+			},
+			"path": "cancels.0.asset",
+			"type": "cancelByCloid"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000025,
+			"params": {
+				"time": 9007199254740992
+			},
+			"path": "time",
+			"type": "scheduleCancel"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000026,
+			"params": {
+				"asset": 0,
+				"isCross": true,
+				"leverage": 0
+			},
+			"path": "leverage",
+			"type": "updateLeverage"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"updateLeverage\",\"asset\":0,\"isCross\":true,\"leverage\":1},\"signature\":{\"r\":\"0xa973cf40ef00ed810dbb226f62ced8475a8e7de2e879140936bb6800e264c45c\",\"s\":\"0x570a5422203fe57eaf54d51db2e0caf379e7caaad18ebb6837d6d95e3329d143\",\"v\":27},\"nonce\":1766000000027}",
+			"expiresAfter": null,
+			"nonce": 1766000000027,
+			"params": {
+				"asset": 0,
+				"isCross": true,
+				"leverage": 1
+			},
+			"type": "updateLeverage"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000028,
+			"params": {
+				"asset": 9007199254740992,
+				"isCross": false,
+				"leverage": 0
+			},
+			"path": "asset",
+			"type": "updateLeverage"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"updateIsolatedMargin\",\"asset\":0,\"isBuy\":true,\"ntli\":-9007199254740991},\"signature\":{\"r\":\"0x5ce0e67e71cdd4180302f87b374c0b13a8f559bd94f8650b4a003cbecbc8a54f\",\"s\":\"0x018d224f8f1134710b2fc8d44142aea7db5a91cb93ec76deac429b8b08a0642f\",\"v\":27},\"nonce\":1766000000029}",
+			"expiresAfter": null,
+			"nonce": 1766000000029,
+			"params": {
+				"asset": 0,
+				"isBuy": true,
+				"ntli": -9007199254740991
+			},
+			"type": "updateIsolatedMargin"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000030,
+			"params": {
+				"asset": 0,
+				"isBuy": true,
+				"ntli": -9007199254740992
+			},
+			"path": "ntli",
+			"type": "updateIsolatedMargin"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000031,
+			"params": {
+				"asset": 0,
+				"isBuy": true,
+				"ntli": 9007199254740992
+			},
+			"path": "ntli",
+			"type": "updateIsolatedMargin"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000032,
+			"params": {
+				"twap": {
+					"a": 0,
+					"b": true,
+					"m": 0,
+					"r": false,
+					"s": "1",
+					"t": false
+				}
+			},
+			"path": "twap.m",
+			"type": "twapOrder"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000033,
+			"params": {
+				"twap": {
+					"a": 0,
+					"b": true,
+					"m": 4,
+					"r": false,
+					"s": "1",
+					"t": false
+				}
+			},
+			"path": "twap.m",
+			"type": "twapOrder"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"twapOrder\",\"twap\":{\"a\":0,\"b\":true,\"s\":\"1\",\"r\":false,\"m\":5,\"t\":false}},\"signature\":{\"r\":\"0xd5964bd359976b6920b906d593ddca361a097f3c97a70b8a68710d2e600a4677\",\"s\":\"0x443f42d0560391302faec512a104ee3828bf2fec8901b01bdce3bfb5b1223097\",\"v\":28},\"nonce\":1766000000034}",
+			"expiresAfter": null,
+			"nonce": 1766000000034,
+			"params": {
+				"twap": {
+					"a": 0,
+					"b": true,
+					"m": 5,
+					"r": false,
+					"s": "1",
+					"t": false
+				}
+			},
+			"type": "twapOrder"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"twapOrder\",\"twap\":{\"a\":0,\"b\":true,\"s\":\"1\",\"r\":false,\"m\":1440,\"t\":false}},\"signature\":{\"r\":\"0x8f65d78169c412ce880fab032623891c4f567ae2cc65c37ae68a0d8a71834731\",\"s\":\"0x3bbb189ac461775bae3f652fdda0b0691b7a48d0edaaae9b2d5d9967e487c134\",\"v\":28},\"nonce\":1766000000035}",
+			"expiresAfter": null,
+			"nonce": 1766000000035,
+			"params": {
+				"twap": {
+					"a": 0,
+					"b": true,
+					"m": 1440,
+					"r": false,
+					"s": "1",
+					"t": false
+				}
+			},
+			"type": "twapOrder"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000036,
+			"params": {
+				"twap": {
+					"a": 0,
+					"b": true,
+					"m": 1441,
+					"r": false,
+					"s": "1",
+					"t": false
+				}
+			},
+			"path": "twap.m",
+			"type": "twapOrder"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000037,
+			"params": {
+				"twap": {
+					"a": 0,
+					"b": true,
+					"m": 100000,
+					"r": false,
+					"s": "1",
+					"t": false
+				}
+			},
+			"path": "twap.m",
+			"type": "twapOrder"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000038,
+			"params": {
+				"twap": {
+					"a": 9007199254740992,
+					"b": true,
+					"m": 1,
+					"r": false,
+					"s": "1",
+					"t": false
+				}
+			},
+			"path": "twap.a",
+			"type": "twapOrder"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000039,
+			"params": {
+				"a": 0,
+				"t": 9007199254740992
+			},
+			"path": "t",
+			"type": "twapCancel"
+		},
+		{
+			"accepted": false,
+			"expiresAfter": null,
+			"nonce": 1766000000040,
+			"params": {
+				"a": 9007199254740992,
+				"t": 1
+			},
+			"path": "a",
+			"type": "twapCancel"
+		}
+	],
+	"signatureChainId": "0x66eee",
+	"source": "@nktkas/hyperliquid exchange methods: accepted (signed body) or the first validation issue's path",
+	"userSigned": [
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"approveAgent\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Mainnet\",\"agentAddress\":\"0xdddddddddddddddddddddddddddddddddddddddd\",\"agentName\":\"\",\"nonce\":1766000000000},\"signature\":{\"r\":\"0x2ad94b2ec55fd29477693b71c3938ec8551208bbc98218bcc6e2913786dcbe8e\",\"s\":\"0x3fc3109fd89e1effbab330add2de70b7199399af915cfa83f79f07450a4a2de8\",\"v\":28},\"nonce\":1766000000000}",
+			"nonce": 1766000000000,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": ""
+			},
+			"type": "approveAgent"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"approveAgent\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Mainnet\",\"agentAddress\":\"0xdddddddddddddddddddddddddddddddddddddddd\",\"agentName\":\"desktop\",\"nonce\":1766000000001},\"signature\":{\"r\":\"0x4f37896cc8bcad2fcc21ddd504f34513e23c98c250b3eca8fac23c936492157c\",\"s\":\"0x61a6d99f5881fa6ee50b5a0ec1dfda8d009ebb8397a50ebd1fb131af8f17306b\",\"v\":28},\"nonce\":1766000000001}",
+			"nonce": 1766000000001,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "desktop"
+			},
+			"type": "approveAgent"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"approveAgent\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Mainnet\",\"agentAddress\":\"0xdddddddddddddddddddddddddddddddddddddddd\",\"agentName\":\"aaaaaaaaaaaaaaaa\",\"nonce\":1766000000002},\"signature\":{\"r\":\"0xbbe3098624db40293be406938b8b0deb9c737942adf7ac59f00f33311599a6d6\",\"s\":\"0x6fa6aa1ed9cf90649fb03dea2701e3effaafda4044c2f525f5d9341c9c682219\",\"v\":27},\"nonce\":1766000000002}",
+			"nonce": 1766000000002,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "aaaaaaaaaaaaaaaa"
+			},
+			"type": "approveAgent"
+		},
+		{
+			"accepted": false,
+			"nonce": 1766000000003,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "aaaaaaaaaaaaaaaaa"
+			},
+			"path": "agentName",
+			"type": "approveAgent"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"approveAgent\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Mainnet\",\"agentAddress\":\"0xdddddddddddddddddddddddddddddddddddddddd\",\"agentName\":\"aaaaaaaaaaaaaaaa valid_until 1766000000000\",\"nonce\":1766000000004},\"signature\":{\"r\":\"0x9ecd55eaa15a71335bf96b9e96b43dafc7b2029f72d227fad8cadf1de3642fc4\",\"s\":\"0x6f48dbf08668c2a384390304c9d448d77e470974bab3ffc64ce4c4f3ace03dee\",\"v\":28},\"nonce\":1766000000004}",
+			"nonce": 1766000000004,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "aaaaaaaaaaaaaaaa valid_until 1766000000000"
+			},
+			"type": "approveAgent"
+		},
+		{
+			"accepted": false,
+			"nonce": 1766000000005,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "aaaaaaaaaaaaaaaaa valid_until 1766000000000"
+			},
+			"path": "agentName",
+			"type": "approveAgent"
+		},
+		{
+			"accepted": false,
+			"nonce": 1766000000006,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "aaaaaaaaaaaaaaaa valid_until "
+			},
+			"path": "agentName",
+			"type": "approveAgent"
+		},
+		{
+			"accepted": false,
+			"nonce": 1766000000007,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "aaaaaaaaaa valid_until 12x"
+			},
+			"path": "agentName",
+			"type": "approveAgent"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"approveAgent\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Mainnet\",\"agentAddress\":\"0xdddddddddddddddddddddddddddddddddddddddd\",\"agentName\":\"🙂🙂🙂🙂🙂🙂🙂🙂\",\"nonce\":1766000000008},\"signature\":{\"r\":\"0xe3628e142ee9437c14cdc465f2db3637727b121c228428fab1e2074051149766\",\"s\":\"0x5ada225ef74c65dcc8460d3ae8298af0ae4800370440d3205e2f81b76d79e6da\",\"v\":27},\"nonce\":1766000000008}",
+			"nonce": 1766000000008,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "🙂🙂🙂🙂🙂🙂🙂🙂"
+			},
+			"type": "approveAgent"
+		},
+		{
+			"accepted": false,
+			"nonce": 1766000000009,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "🙂🙂🙂🙂🙂🙂🙂🙂a"
+			},
+			"path": "agentName",
+			"type": "approveAgent"
+		},
+		{
+			"accepted": true,
+			"body": "{\"action\":{\"type\":\"approveAgent\",\"signatureChainId\":\"0x66eee\",\"hyperliquidChain\":\"Mainnet\",\"agentAddress\":\"0xdddddddddddddddddddddddddddddddddddddddd\",\"agentName\":\"éééééééééééééééé\",\"nonce\":1766000000010},\"signature\":{\"r\":\"0xa401e6a3e6429bfb52046343690e6c6b6bc569cc466298fa3f9e173db62999d8\",\"s\":\"0x75e60bc06626e08f3f49337e6c52c83a9f501a588749d15ed3cfdcc08d9608bf\",\"v\":28},\"nonce\":1766000000010}",
+			"nonce": 1766000000010,
+			"params": {
+				"agentAddress": "0xDdDdDDdDDdDDdddDDdDdddDDdDdDDddDdDDdDDdD",
+				"agentName": "éééééééééééééééé"
+			},
+			"type": "approveAgent"
+		}
+	]
+}
