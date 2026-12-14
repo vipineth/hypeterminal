@@ -89,7 +89,7 @@ impl Column {
     fn key(self, ctx: &AssetCtx) -> Option<f64> {
         let number = |value: Option<&str>| value?.parse::<f64>().ok();
         match self {
-            Column::Price => number(ctx.price()),
+            Column::Price => number(ctx.mark_px.as_deref()),
             Column::Change => ctx.change_24h(),
             Column::OpenInterest => ctx.oi_usd(),
             Column::Volume => number(ctx.day_ntl_vlm.as_deref()),
@@ -390,7 +390,10 @@ impl MarketSelector {
                                         .child(kind)
                                 })),
                         )
-                        .child(cell(ctx.price().unwrap_or(format::EMPTY).into(), price_w))
+                        .child(cell(
+                            format::price(ctx.mark_px.as_deref(), market.price_decimals()),
+                            price_w,
+                        ))
                         .child(cell(format::change(change), change_w).text_color(change_color))
                         .child(cell(format::usd_compact(ctx.oi_usd()), oi_w))
                         .child(cell(format::usd_compact(volume), volume_w))

@@ -8,6 +8,7 @@ use gpui_kit::component::dock::{
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use ht_core::market::Market;
 use ht_hl::ws::ConnectionState;
 
 use crate::format;
@@ -122,11 +123,11 @@ impl Shell {
             .map_or(name.to_string(), |market| pair_name(market).to_owned())
             .into();
         let ctx = markets.ctx(&name);
-        let price: SharedString = ctx
-            .and_then(|ctx| ctx.price())
-            .unwrap_or(format::EMPTY)
-            .to_owned()
-            .into();
+        let price: SharedString = format::price(
+            ctx.and_then(|ctx| ctx.mark_px.as_deref()),
+            market.map_or(2, Market::price_decimals),
+        )
+        .into();
         let change = ctx.and_then(|ctx| ctx.change_24h());
         let change_color = match change {
             Some(points) if points < 0.0 => tokens.market_down.hsla(),
@@ -463,12 +464,29 @@ mod tests {
         cx.update_window(window, |_, window, cx| {
             window.render_frame(cx);
             assert_eq!(header(window), "BTC-USDC");
-            assert_eq!(window.find("market-price").label(), Some("100000"));
+            assert_eq!(window.find("market-price").label(), Some("$100,000"));
             assert_eq!(window.find("market-change").label(), Some("+5.26%"));
             assert_eq!(window.find("market-oi").label(), Some("$1.00M"));
             assert_eq!(window.find("market-volume").label(), Some("$900.00"));
             assert_eq!(window.find("market-funding").label(), Some("+0.0013%"));
             assert_eq!(window.find("connection-status").label(), Some("Live"));
+        })
+        .unwrap();
+    }
+
+    #[gpui_kit::test]
+    async fn the_header_shows_the_mark_not_the_mid(cx: &mut TestAppContext) {
+        let (window, feed) = open_shell_with(cx, "mark", None);
+        feed.send(MarketsUpdate::Mids(
+            [("BTC".to_string(), "100500".to_string())].into(),
+        ))
+        .unwrap();
+        cx.executor().advance_clock(crate::markets::FRAME);
+        cx.run_until_parked();
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            assert_eq!(window.find("market-price").label(), Some("$100,000"));
+            assert_eq!(window.find("market-change").label(), Some("+5.26%"));
         })
         .unwrap();
     }
