@@ -9,7 +9,8 @@ cd "$(dirname "$0")/.."
 out="$PWD/target/verify"
 mkdir -p "$out"
 bin=target/debug/hypeterminal
-[[ -x "$bin" ]] || cargo build --features ht-desktop/driver --quiet
+# Always rebuild with the driver: a plain `cargo test` can leave a driver-less binary behind.
+cargo build --features ht-desktop/driver --quiet
 
 if (($#)); then
 	scenarios=()
