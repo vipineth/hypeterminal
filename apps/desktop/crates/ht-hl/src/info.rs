@@ -4,6 +4,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::Network;
+use crate::ws::types::Candle;
 
 /// Same default as the web SDK's `HttpTransport`.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
@@ -25,6 +26,21 @@ pub enum InfoRequest {
     PerpDexs,
     AllPerpMetas,
     OutcomeMeta,
+    /// Answers with `Vec<Candle>`, oldest first, at most 5000 per request.
+    CandleSnapshot {
+        req: CandleRange,
+    },
+}
+
+/// The candles of one coin and interval that open within `[start_time, end_time]`, in ms.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CandleRange {
+    pub coin: String,
+    /// `"1m"` through `"1M"`, as the candle websocket names them.
+    pub interval: String,
+    pub start_time: u64,
+    pub end_time: u64,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -73,5 +89,99 @@ impl InfoClient {
             });
         }
         Ok(serde_json::from_slice(&body)?)
+    }
+
+    pub async fn candle_snapshot(&self, range: CandleRange) -> Result<Vec<Candle>, InfoError> {
+        self.request(&InfoRequest::CandleSnapshot { req: range })
+            .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn btc_1h(start_time: u64, end_time: u64) -> CandleRange {
+        CandleRange {
+            coin: "BTC".into(),
+            interval: "1h".into(),
+            start_time,
+            end_time,
+        }
+    }
+
+    #[test]
+    fn candle_snapshot_nests_the_range_under_req() {
+        let body = serde_json::to_value(InfoRequest::CandleSnapshot { req: btc_1h(1, 2) }).unwrap();
+        assert_eq!(
+            body,
+            json!({
+                "type": "candleSnapshot",
+                "req": {"coin": "BTC", "interval": "1h", "startTime": 1, "endTime": 2},
+            })
+        );
+    }
+
+    #[test]
+    fn candle_snapshot_response_decodes() {
+        // Two mainnet BTC 1h candles, as sent.
+        let body = r#"[
+            {"t":1797278400000,"T":1797281999999,"s":"BTC","i":"1h","o":"46789.0","c":"46492.0","h":"46860.0","l":"46481.0","v":"1554.26527","n":12129},
+            {"t":1797282000000,"T":1797285599999,"s":"BTC","i":"1h","o":"46501.0","c":"46378.0","h":"46525.0","l":"46123.0","v":"3528.44043","n":25100}
+        ]"#;
+        let candles: Vec<Candle> = serde_json::from_str(body).unwrap();
+        assert_eq!(candles.len(), 2);
+        let first = &candles[0];
+        assert_eq!(first.open_time, 1_797_278_400_000);
+        assert_eq!(first.close_time, 1_797_281_999_999);
+        assert_eq!(
+            (first.coin.as_str(), first.interval.as_str()),
+            ("BTC", "1h")
+        );
+        assert_eq!(
+            [
+                &first.open,
+                &first.high,
+                &first.low,
+                &first.close,
+                &first.volume
+            ],
+            ["46789.0", "46860.0", "46481.0", "46492.0", "1554.26527"]
+        );
+        assert_eq!(first.trades, 12129);
+    }
+
+    /// Read-only mainnet check. Run with `cargo test -- --ignored live_`.
+    #[tokio::test]
+    #[ignore]
+    async fn live_candle_snapshot_returns_the_last_day_of_btc_hours() {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        let hour = 3_600_000;
+        let candles = InfoClient::new(Network::Mainnet)
+            .candle_snapshot(btc_1h(now - 24 * hour, now))
+            .await
+            .unwrap();
+        assert!(
+            (24..=25).contains(&candles.len()),
+            "{} candles",
+            candles.len()
+        );
+        assert!(
+            candles
+                .windows(2)
+                .all(|w| w[1].open_time - w[0].open_time == hour)
+        );
+        assert!(
+            candles
+                .iter()
+                .all(|c| c.coin == "BTC" && c.interval == "1h")
+        );
+        let last = candles.last().unwrap();
+        assert!(now - last.open_time < hour, "the open candle is included");
     }
 }

@@ -12,6 +12,7 @@ use ht_core::market::Market;
 use ht_hl::ws::ConnectionState;
 
 use crate::book;
+use crate::chart::Chart;
 use crate::format;
 use crate::hl::Connection;
 use crate::markets::{Load, Markets, pair_name};
@@ -290,8 +291,8 @@ fn trading_layout(
     let draft = cx.new(|_| book::OrderEntryDraft::default());
     let (book, trades) = book::panels(markets, selected, &draft, cx);
     let (book, trades) = (panel_handle(book), panel_handle(trades));
+    let chart = panel_handle(cx.new(|cx| Chart::new(markets.clone(), selected.clone(), cx)));
     let mut panel = |id, title| panel_handle(cx.new(|cx| Placeholder::new(id, title, cx)));
-    let chart = panel("chart", "Chart");
     let positions = panel("positions", "Positions");
     let orders = panel("open-orders", "Open orders");
     let order_entry = panel("order-entry", "Order entry");

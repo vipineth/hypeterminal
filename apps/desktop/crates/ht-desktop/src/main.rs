@@ -1,4 +1,5 @@
 mod book;
+mod chart;
 mod feeds;
 mod format;
 mod hl;
@@ -46,6 +47,7 @@ fn main() {
             let markets = cx.new(|cx| Markets::new(hyperliquid.market_updates(), cx));
             let connection = cx.new(|cx| Connection::new(hyperliquid.ws.watch_state(), cx));
             let selected = cx.new(|_| SelectedMarket::new(store));
+            cx.set_global(chart::CandleSource::network(&hyperliquid));
             cx.set_global(hyperliquid);
             gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
                 cx.new(|cx| Shell::new(markets, selected, connection, window, cx))
