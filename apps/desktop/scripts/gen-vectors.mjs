@@ -19,7 +19,18 @@ const server = await createServer({
 	appType: "custom",
 	server: { middlewareMode: true, hmr: false, ws: false },
 	resolve: { alias: { "@": resolve(terminal, "src") } },
-	plugins: [lingui({ macroTransform: true, configPath: resolve(terminal, "lingui.config.ts") })],
+	plugins: [
+		lingui({ macroTransform: true, configPath: resolve(terminal, "lingui.config.ts") }),
+		{
+			// Bare imports in these scripts (the SDK, viem) resolve to the exact copies the terminal uses.
+			name: "resolve-like-the-terminal",
+			enforce: "pre",
+			resolveId(source, importer, options) {
+				if (!importer?.startsWith(scripts) || /^[./]|^@\/|^node:/.test(source)) return null;
+				return this.resolve(source, resolve(terminal, "package.json"), { ...options, skipSelf: true });
+			},
+		},
+	],
 });
 try {
 	const runner = createServerModuleRunner(server.environments.ssr, { hmr: false });
