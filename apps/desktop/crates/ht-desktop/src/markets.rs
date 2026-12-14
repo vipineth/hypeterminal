@@ -20,8 +20,9 @@ pub const FRAME: Duration = Duration::from_millis(16);
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetCtx {
+    /// The price every view shows, as on the web.
     pub mark_px: Option<String>,
-    /// Refreshed by `allMids` between context snapshots.
+    /// Refreshed by `allMids` between context snapshots. Not shown: the web shows the mark.
     pub mid_px: Option<String>,
     pub prev_day_px: Option<String>,
     pub day_ntl_vlm: Option<String>,
@@ -30,13 +31,8 @@ pub struct AssetCtx {
 }
 
 impl AssetCtx {
-    /// The freshest price: the live mid, else the snapshot's mark.
-    pub fn price(&self) -> Option<&str> {
-        self.mid_px.as_deref().or(self.mark_px.as_deref())
-    }
-
     pub fn change_24h(&self) -> Option<f64> {
-        change_24h(self.prev_day_px.as_deref()?, self.price()?)
+        change_24h(self.prev_day_px.as_deref()?, self.mark_px.as_deref()?)
     }
 
     pub fn oi_usd(&self) -> Option<f64> {
@@ -250,16 +246,11 @@ pub mod tests {
     }
 
     #[test]
-    fn price_prefers_the_live_mid() {
-        let mut ctx = ctx("100", "90", "1");
-        assert_eq!(ctx.price(), Some("100"));
-        ctx.mid_px = Some("101".into());
-        assert_eq!(ctx.price(), Some("101"));
-        assert_eq!(
-            ctx.oi_usd(),
-            Some(1000.0),
-            "open interest values at the mark"
-        );
+    fn derived_numbers_use_the_mark_not_the_mid() {
+        let mut ctx = ctx("100", "80", "1");
+        ctx.mid_px = Some("120".into());
+        assert_eq!(ctx.change_24h(), Some(25.0));
+        assert_eq!(ctx.oi_usd(), Some(1000.0));
     }
 
     #[test]
@@ -278,9 +269,8 @@ pub mod tests {
             ctx("4", "4", "4"),
         )]));
         assert_eq!(batch.mids, HashMap::from([("BTC".into(), "2".into())]));
-        assert_eq!(
-            batch.ctxs["ETH"].price(),
-            Some("4"),
+        assert!(
+            !batch.mids.contains_key("ETH"),
             "a newer snapshot replaces an older mid"
         );
     }
@@ -309,8 +299,8 @@ pub mod tests {
 
         markets.read_with(cx, |markets, _| {
             assert_eq!(markets.load(), &Load::Ready);
-            assert_eq!(markets.ctx("BTC").unwrap().price(), Some("149"));
-            assert_eq!(markets.ctx("BTC").unwrap().change_24h(), Some(86.25));
+            assert_eq!(markets.ctx("BTC").unwrap().mid_px.as_deref(), Some("149"));
+            assert_eq!(markets.ctx("BTC").unwrap().change_24h(), Some(25.0));
             assert_eq!(markets.tradable().count(), 6);
         });
         assert_eq!(notified.get(), 1, "52 updates in one frame notify once");
@@ -326,7 +316,7 @@ pub mod tests {
         cx.run_until_parked();
         assert_eq!(notified.get(), 2);
         markets.read_with(cx, |markets, _| {
-            assert_eq!(markets.ctx("BTC").unwrap().price(), Some("7"));
+            assert_eq!(markets.ctx("BTC").unwrap().mid_px.as_deref(), Some("7"));
         });
     }
 

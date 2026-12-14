@@ -1,6 +1,17 @@
 //! Display strings for derived numbers. API prices are shown as sent.
 
+use ht_core::display::{self, Locale, NumberOpts, PriceOpts};
+
 pub const EMPTY: &str = "-";
+
+/// The web's `formatPrice(markPx, { decimals: priceDecimals })`: `$97,123`.
+pub fn price(mark_px: Option<&str>, price_decimals: u32) -> String {
+    let opts = PriceOpts {
+        number: NumberOpts::decimals(price_decimals.try_into().unwrap_or(u8::MAX)),
+        trim_zeros: None,
+    };
+    display::format_price(Locale::EnUs, mark_px.into(), opts)
+}
 
 /// `+1.23%` from percentage points.
 pub fn change(points: Option<f64>) -> String {
@@ -44,5 +55,8 @@ mod tests {
         assert_eq!(funding(Some("-0.0001")), "-0.0100%");
         assert_eq!(funding(Some("0.0")), "0.0000%");
         assert_eq!(funding(None), "-");
+        assert_eq!(price(Some("97123.5"), 1), "$97,123.5");
+        assert_eq!(price(Some("3000.10"), 2), "$3,000.1");
+        assert_eq!(price(None, 2), "-");
     }
 }
