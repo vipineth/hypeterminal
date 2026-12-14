@@ -11,6 +11,16 @@ import {
 	parseMarkets,
 	type QuoteToken,
 } from "@/domain/market/model";
+import {
+	formatPriceForOrder,
+	formatSizeForOrder,
+	formatTriggerPxForOrder,
+	ORDER_PLAN_ERRORS,
+	OrderBuildError,
+	type PriceRounding,
+	type TpSl,
+} from "@/domain/trade/orders";
+import type { Side } from "@/lib/trade/types";
 
 const terminal = resolve(import.meta.dirname, "../../terminal");
 const repo = resolve(terminal, "../..");
@@ -352,6 +362,171 @@ function marketModelVectors() {
 	};
 }
 
+// Order number inputs: strings as a user or a feed would hand them over, plus null.
+const ORDER_NUMBER_INPUTS: (string | null)[] = [
+	"97123.456789",
+	"97123.5",
+	"99999.5",
+	"99999.9999",
+	"100000.4",
+	"123456.789",
+	"1",
+	"1.0",
+	"10",
+	"100",
+	"1234567",
+	"0.1",
+	"0.5",
+	"1.5",
+	"0.123456789",
+	"1.23456789",
+	"12.3456789",
+	"0.00012345678",
+	"0.000012345",
+	"0.0000123456789",
+	"0.00000001",
+	"0.000000015",
+	"0.000000001",
+	"0.99999",
+	"0.999995",
+	"0.99999999",
+	"0.00001",
+	"0.000005",
+	"0.000015",
+	"0.50001",
+	"0.123455",
+	"1.00001",
+	" 42.5 ",
+	"4.2e3",
+	"4.2E-3",
+	".5",
+	"5.",
+	"000123.4500",
+	"1e15",
+	"123456789012.123456",
+	"99999999999999.99",
+	"9999999999999999",
+	"0.1234567890123456789012345678901234",
+	"1e-30",
+	"1e-7",
+	"9.99999999",
+	"999999.5",
+	"99999.99999999999999999999",
+	"0.0000099999",
+	"99999999999999999.5",
+	"12345678901234567.123456789",
+	"123456789012345678901234567890",
+	"123456789012345678901234567890.5",
+	"1.23456789e25",
+	"1e40",
+	"1e100",
+	"",
+	"   ",
+	null,
+	"abc",
+	"-1",
+	"-0.5",
+	"0",
+	"-0",
+	"0.0",
+	"+5",
+	"1e",
+	"e5",
+	"1_000",
+	"0x10",
+	"NaN",
+	"Infinity",
+	"1,5",
+	"--1",
+	"1.2.3",
+];
+
+interface PricedMarket {
+	kind: Market["kind"];
+	szDecimals: number;
+}
+
+const ERROR_KEYS = new Map(Object.entries(ORDER_PLAN_ERRORS).map(([key, reason]) => [reason, key]));
+
+function outcomeOf(format: () => string) {
+	try {
+		return { out: format() };
+	} catch (error) {
+		if (error instanceof OrderBuildError) return { error: ERROR_KEYS.get(error.reason) };
+		throw error;
+	}
+}
+
+// Every (kind, szDecimals) pair the mainnet fixture actually lists.
+function pricedMarkets(): PricedMarket[] {
+	const { fetchedAt: _, ...snapshot } = readJson<MetaPayloads & { fetchedAt: string }>(FIXTURES.meta);
+	const model = parseMarkets({ ...snapshot, outcomeMeta: readJson<OutcomeMetaResponse>(FIXTURES.outcomeMainnet) });
+	const seen = new Map<string, PricedMarket>();
+	for (const { kind, szDecimals } of model.markets) seen.set(`${kind}:${szDecimals}`, { kind, szDecimals });
+	// Edges no listed market hits yet: no price decimals left on spot, and szDecimals past perp's 6.
+	for (const extra of [
+		{ kind: "spot", szDecimals: 8 },
+		{ kind: "perp", szDecimals: 6 },
+		{ kind: "perp", szDecimals: 7 },
+	] as const) {
+		seen.set(`${extra.kind}:${extra.szDecimals}`, extra);
+	}
+	const order = ["perp", "builderPerp", "spot", "outcome"];
+	return [...seen.values()].sort(
+		(a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.szDecimals - b.szDecimals,
+	);
+}
+
+const SIDES: Side[] = ["buy", "sell"];
+
+function orderPriceVectors(markets: readonly PricedMarket[]) {
+	const groups = [];
+	for (const market of markets) {
+		for (const side of SIDES) {
+			for (const rounding of ["passive", "aggressive"] as PriceRounding[]) {
+				groups.push({
+					fn: "formatPriceForOrder",
+					market,
+					side,
+					rounding,
+					cases: ORDER_NUMBER_INPUTS.map((price) => ({
+						in: price,
+						...outcomeOf(() => formatPriceForOrder(price, market as Market, side, rounding)),
+					})),
+				});
+			}
+			for (const tpsl of ["tp", "sl"] as TpSl[]) {
+				groups.push({
+					fn: "formatTriggerPxForOrder",
+					market,
+					side,
+					tpsl,
+					cases: ORDER_NUMBER_INPUTS.map((price) => ({
+						in: price,
+						...outcomeOf(() => formatTriggerPxForOrder(price, market as Market, side, tpsl)),
+					})),
+				});
+			}
+		}
+	}
+	return { source: "apps/terminal/src/domain/trade/orders.ts formatPriceForOrder, formatTriggerPxForOrder", groups };
+}
+
+function orderSizeVectors(markets: readonly PricedMarket[]) {
+	const groups = markets.map((market) => ({
+		fn: "formatSizeForOrder",
+		market,
+		cases: ORDER_NUMBER_INPUTS.map((size) => ({
+			in: size,
+			...outcomeOf(() => formatSizeForOrder(size, market as Market)),
+		})),
+	}));
+	return { source: "apps/terminal/src/domain/trade/orders.ts formatSizeForOrder", groups };
+}
+
 export async function main(out: string) {
 	write(out, "market-model.json", marketModelVectors());
+	const markets = pricedMarkets();
+	write(out, "order-price.json", orderPriceVectors(markets));
+	write(out, "order-size.json", orderSizeVectors(markets));
 }

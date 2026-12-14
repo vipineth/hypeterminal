@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use super::js;
+use crate::js;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(
