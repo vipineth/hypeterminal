@@ -1,0 +1,22 @@
+[package]
+name = "ht-desktop"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "hypeterminal"
+path = "src/main.rs"
+
+[features]
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+ht-core.workspace = true
+gpui-kit.workspace = true
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,5 @@
+# The app opens a window and renders its first frame.
+windows
+wait 1500
+screenshot $OUT/boot.png
+quit

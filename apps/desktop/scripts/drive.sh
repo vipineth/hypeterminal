@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Launch the real app under the gpui-kit driver and run scenario files.
+# Each scenario in scripts/scenarios/*.drive is one driver command per line ('#' comments allowed).
+# $OUT in a scenario expands to target/verify. Every reply must be {"ok":true...}.
+#   drive.sh                 run every scenario
+#   drive.sh shell market    run named scenarios
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out="$PWD/target/verify"
+mkdir -p "$out"
+bin=target/debug/hypeterminal
+[[ -x "$bin" ]] || cargo build --features ht-desktop/driver --quiet
+
+if (($#)); then
+	scenarios=()
+	for name in "$@"; do scenarios+=("scripts/scenarios/$name.drive"); done
+else
+	scenarios=(scripts/scenarios/*.drive)
+fi
+
+fail=0
+for file in "${scenarios[@]}"; do
+	name=$(basename "$file" .drive)
+	commands=$(grep -v '^\s*#' "$file" | grep -v '^\s*$' | sed "s#\$OUT#$out#g")
+	expected=$(printf '%s\n' "$commands" | wc -l | tr -d ' ')
+	replies=$(printf '%s\n' "$commands" |
+		GPUI_KIT_DRIVER=stdin GPUI_KIT_DRIVER_SIZE="${HT_DRIVE_SIZE:-1440x900}" HT_PROFILE="${HT_PROFILE:-verify}" \
+			perl -e 'alarm shift; exec @ARGV' "${HT_DRIVE_TIMEOUT:-120}" "$bin" 2>"$out/$name.stderr" | grep '^{' || true)
+	printf '%s\n' "$replies" >"$out/$name.replies"
+	got=$(printf '%s\n' "$replies" | grep -c '"ok":true' || true)
+	if [[ "$got" == "$expected" ]]; then
+		echo "drive $name: $got/$expected ok"
+	else
+		echo "drive $name: FAIL $got/$expected ok (see $out/$name.replies, $out/$name.stderr)" >&2
+		fail=1
+	fi
+done
+exit $fail
