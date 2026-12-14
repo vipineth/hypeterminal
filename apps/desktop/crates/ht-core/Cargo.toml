@@ -5,6 +5,11 @@ version.workspace = true
 publish.workspace = true
 
 [dependencies]
+rust_decimal = { version = "1.43", default-features = false, features = ["std", "serde-with-float"] }
+serde = { version = "1.0.230", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1.0.157"
 
 [lints]
 workspace = true
