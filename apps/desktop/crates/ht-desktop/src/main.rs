@@ -1,3 +1,5 @@
+mod book;
+mod feeds;
 mod format;
 mod hl;
 mod markets;
@@ -5,6 +7,7 @@ mod selector;
 mod shell;
 mod store;
 mod theme;
+mod trades;
 
 use std::path::PathBuf;
 
