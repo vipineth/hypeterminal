@@ -1,21 +1,41 @@
-//! The window: a header with the selected market and connection.
+//! The window: a header with the selected market and connection, over the trading panels.
 
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::Button;
+use gpui_kit::component::dock::{
+    BasePanel, DockArea, DockLayout, DockSkin, Panel, PanelEvent, panel_handle,
+};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use ht_hl::ws::ConnectionState;
 
 use crate::format;
 use crate::hl::Connection;
 use crate::markets::{Load, Markets, pair_name};
+use crate::selector::{self, MarketSelector, SelectorEvent};
 use crate::store::{DEFAULT_MARKET, SelectedMarket};
 use crate::theme;
+
+actions!(shell, [ToggleMarketSelector]);
+
+pub fn bind_keys(cx: &mut App) {
+    let toggle = if cfg!(target_os = "macos") {
+        "cmd-k"
+    } else {
+        "ctrl-k"
+    };
+    cx.bind_keys([KeyBinding::new(toggle, ToggleMarketSelector, None)]);
+    selector::bind_keys(cx);
+}
 
 pub struct Shell {
     markets: Entity<Markets>,
     selected: Entity<SelectedMarket>,
     connection: Entity<Connection>,
+    dock: Entity<DockArea>,
+    focus: FocusHandle,
+    selector: Option<(Entity<MarketSelector>, Subscription)>,
     _observers: Vec<Subscription>,
 }
 
@@ -24,9 +44,11 @@ impl Shell {
         markets: Entity<Markets>,
         selected: Entity<SelectedMarket>,
         connection: Entity<Connection>,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let focus = cx.focus_handle();
+        focus.focus(window, cx);
         let observers = vec![
             cx.observe(&markets, |this, markets, cx| {
                 this.fall_back_from_a_missing_market(&markets, cx);
@@ -39,6 +61,9 @@ impl Shell {
             markets,
             selected,
             connection,
+            dock: trading_layout(window, cx),
+            focus,
+            selector: None,
             _observers: observers,
         };
         shell.fall_back_from_a_missing_market(&shell.markets, cx);
@@ -52,6 +77,38 @@ impl Shell {
         if *markets.load() == Load::Ready && markets.market(name).is_none() {
             self.selected
                 .update(cx, |selected, cx| selected.select(DEFAULT_MARKET, cx));
+        }
+    }
+
+    pub fn open_selector(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.selector.is_some() {
+            return;
+        }
+        let (markets, selected) = (self.markets.clone(), self.selected.clone());
+        let selector = cx.new(|cx| MarketSelector::new(markets, selected, window, cx));
+        let dismissed = cx.subscribe_in(
+            &selector,
+            window,
+            |this, _, event, window, cx| match event {
+                SelectorEvent::Dismissed => this.close_selector(window, cx),
+            },
+        );
+        self.selector = Some((selector, dismissed));
+        cx.notify();
+    }
+
+    fn close_selector(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.selector.take().is_some() {
+            self.focus.focus(window, cx);
+            cx.notify();
+        }
+    }
+
+    fn toggle_selector(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.selector.is_some() {
+            self.close_selector(window, cx);
+        } else {
+            self.open_selector(window, cx);
         }
     }
 
@@ -119,7 +176,9 @@ impl Shell {
                     .small()
                     .dropdown_caret(true)
                     .label(title.clone())
-                    .accessibility_label(title),
+                    .accessibility_label(title)
+                    .tooltip("Markets (⌘K)")
+                    .on_click(cx.listener(|this, _, window, cx| this.open_selector(window, cx))),
             )
             .child(
                 div()
@@ -187,11 +246,130 @@ fn connection_status(state: ConnectionState, cx: &App) -> (SharedString, Hsla) {
 
 impl Render for Shell {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let selector = self.selector.as_ref().map(|(selector, _)| selector.clone());
         v_flex()
+            .id("shell")
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &ToggleMarketSelector, window, cx| {
+                this.toggle_selector(window, cx)
+            }))
             .size_full()
+            .relative()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
             .child(self.header(cx))
+            .child(div().flex_1().min_h_0().child(self.dock.clone()))
+            .when_some(selector, |shell, selector| {
+                shell.child(deferred(
+                    div()
+                        .absolute()
+                        .top(px(40.))
+                        .left(px(120.))
+                        .occlude()
+                        .on_mouse_down_out(
+                            cx.listener(|this, _, window, cx| this.close_selector(window, cx)),
+                        )
+                        .child(selector),
+                ))
+            })
+    }
+}
+
+/// The web terminal's desktop layout: chart beside the book and trades, account tables under
+/// them, order entry on the right.
+fn trading_layout(window: &mut Window, cx: &mut App) -> Entity<DockArea> {
+    let (area, _) = DockSkin::dock_area("trading", None, window, cx);
+    let mut panel = |id, title| panel_handle(cx.new(|cx| Placeholder::new(id, title, cx)));
+    let chart = panel("chart", "Chart");
+    let book = panel("order-book", "Order book");
+    let trades = panel("trades", "Trades");
+    let positions = panel("positions", "Positions");
+    let orders = panel("open-orders", "Open orders");
+    let order_entry = panel("order-entry", "Order entry");
+    let layout = DockLayout::h_split()
+        .child(
+            DockLayout::v_split()
+                .child(
+                    DockLayout::h_split()
+                        .child(DockLayout::tabs().panel_view(chart, cx), None)
+                        .child(
+                            DockLayout::tabs()
+                                .panel_view(book, cx)
+                                .panel_view(trades, cx),
+                            Some(px(300.)),
+                        ),
+                    None,
+                )
+                .child(
+                    DockLayout::tabs()
+                        .panel_view(positions, cx)
+                        .panel_view(orders, cx),
+                    Some(px(240.)),
+                ),
+            None,
+        )
+        .child(
+            DockLayout::tabs().panel_view(order_entry, cx),
+            Some(px(320.)),
+        );
+    area.update(cx, |area, cx| area.set_center(layout, window, cx));
+    area
+}
+
+/// A labeled stand-in until each panel's module lands.
+struct Placeholder {
+    id: &'static str,
+    title: &'static str,
+    focus: FocusHandle,
+}
+
+impl Placeholder {
+    fn new(id: &'static str, title: &'static str, cx: &mut Context<Self>) -> Self {
+        Self {
+            id,
+            title,
+            focus: cx.focus_handle(),
+        }
+    }
+}
+
+impl BasePanel for Placeholder {
+    fn panel_name(&self) -> &'static str {
+        self.id
+    }
+
+    fn closable(&self, _: &App) -> bool {
+        false
+    }
+}
+
+impl Panel for Placeholder {
+    fn title(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        self.title
+    }
+}
+
+impl EventEmitter<PanelEvent> for Placeholder {}
+
+impl Focusable for Placeholder {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+impl Render for Placeholder {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .id(self.id)
+            .test_support()
+            .track_focus(&self.focus)
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_sm()
+            .text_color(cx.theme().muted_foreground)
+            .child(self.title)
     }
 }
 
@@ -200,12 +378,12 @@ mod tests {
     use std::time::Duration;
 
     use gpui_kit::base::Root;
-    use gpui_kit::test::{TestAppContextExt as _, TestWindowExt as _};
+    use gpui_kit::test::{TestAppContextExt as _, TestQueryExt as _, TestWindowExt as _};
     use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext, Window, px, size};
     use ht_hl::ws::ConnectionState;
     use tokio::sync::{mpsc, watch};
 
-    use super::Shell;
+    use super::{Shell, bind_keys};
     use crate::hl::Connection;
     use crate::markets::tests::{ctx, fake_model};
     use crate::markets::{Markets, MarketsUpdate};
@@ -216,17 +394,19 @@ mod tests {
 
     /// The real shell over a fake market list; no network.
     fn open_shell(cx: &mut TestAppContext, name: &str) -> AnyWindowHandle {
-        open_shell_with(cx, name, None)
+        open_shell_with(cx, name, None).0
     }
 
+    /// Also returns the fake feed, for live updates.
     fn open_shell_with(
         cx: &mut TestAppContext,
         name: &str,
         saved: Option<&str>,
-    ) -> AnyWindowHandle {
+    ) -> (AnyWindowHandle, mpsc::UnboundedSender<MarketsUpdate>) {
         cx.update(|cx| {
             gpui_kit::init(cx);
             theme::init(cx);
+            bind_keys(cx);
         });
         let (tx, rx) = mpsc::unbounded_channel();
         tx.send(MarketsUpdate::Model(fake_model())).unwrap();
@@ -256,11 +436,25 @@ mod tests {
             let shell = cx.new(|cx| Shell::new(markets, selected, connection, window, cx));
             Root::new(shell, window, cx)
         });
-        window.into()
+        (window.into(), tx)
     }
 
     fn header(window: &Window) -> String {
         window.find("market-button").label().unwrap().to_owned()
+    }
+
+    fn row_labels(window: &Window) -> Vec<String> {
+        window
+            .elements()
+            .into_iter()
+            .filter(|element| {
+                element
+                    .path()
+                    .last()
+                    .is_some_and(|id| id.to_string().starts_with("market-row-"))
+            })
+            .map(|element| element.label().unwrap().to_owned())
+            .collect()
     }
 
     #[gpui_kit::test]
@@ -280,8 +474,142 @@ mod tests {
     }
 
     #[gpui_kit::test]
+    async fn search_then_enter_selects_a_market(cx: &mut TestAppContext) {
+        let window = open_shell(cx, "search");
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            assert_eq!(header(window), "BTC-USDC");
+            window.press("cmd-k", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            window.try_find("market-search").is_some()
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| {
+            assert_eq!(
+                row_labels(window).len(),
+                6,
+                "every tradable market, outcomes excluded"
+            );
+            window.input("eth", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| row_labels(window).len() == 3)
+            .await;
+        cx.update_window(window, |_, window, cx| {
+            assert_eq!(row_labels(window), ["ETH-USDC", "ETHX-USDC", "UETH/USDC"]);
+            window.press("enter", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            window.try_find("market-selector").is_none() && header(window) == "ETH-USDC"
+        })
+        .await;
+    }
+
+    #[gpui_kit::test]
+    async fn arrows_move_the_highlight_and_escape_closes(cx: &mut TestAppContext) {
+        let window = open_shell(cx, "escape");
+        cx.update_window(window, |_, window, cx| {
+            window.click("market-button", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            window.try_find("market-search").is_some()
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| {
+            window.press("down", cx);
+            window.press("escape", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            window.try_find("market-selector").is_none()
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| {
+            assert_eq!(header(window), "BTC-USDC", "escape selects nothing");
+            window.press("cmd-k", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            window.try_find("market-search").is_some()
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| {
+            window.press("down", cx);
+            window.press("enter", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| header(window) == "SOL-USDC")
+            .await;
+    }
+
+    #[gpui_kit::test]
+    async fn the_highlight_follows_its_market_through_live_resorts(cx: &mut TestAppContext) {
+        let (window, feed) = open_shell_with(cx, "resort", None);
+        cx.update_window(window, |_, window, cx| {
+            window.press("cmd-k", cx);
+            window.press("down", cx);
+        })
+        .unwrap();
+        // SOL (second by volume) is highlighted; a volume spike moves it to the top.
+        feed.send(MarketsUpdate::Ctxs(vec![(
+            "SOL".into(),
+            ctx("150", "150", "5000"),
+        )]))
+        .unwrap();
+        cx.executor().advance_clock(crate::markets::FRAME);
+        cx.wait_for(window, WAIT, |window, _| {
+            row_labels(window).first().map(String::as_str) == Some("SOL-USDC")
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| window.press("enter", cx))
+            .unwrap();
+        cx.wait_for(window, WAIT, |window, _| header(window) == "SOL-USDC")
+            .await;
+    }
+
+    #[gpui_kit::test]
+    async fn scope_tabs_filter_by_kind(cx: &mut TestAppContext) {
+        let window = open_shell(cx, "tabs");
+        cx.update_window(window, |_, window, cx| window.click("market-button", cx))
+            .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            window.try_find("scope-spot").is_some()
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| {
+            window.click("scope-spot", cx);
+            window.render_frame(cx);
+            assert_eq!(row_labels(window), ["UETH/USDC", "PURR/USDC"]);
+            window.click("scope-builders-perp", cx);
+            window.render_frame(cx);
+            assert_eq!(row_labels(window), ["ETHX-USDC"]);
+            window.click("scope-perp", cx);
+            window.render_frame(cx);
+            assert_eq!(row_labels(window), ["BTC-USDC", "SOL-USDC", "ETH-USDC"]);
+            assert_eq!(window.find("scope-perp").selected(), Some(true));
+        })
+        .unwrap();
+    }
+
+    #[gpui_kit::test]
+    async fn the_dock_shows_every_panel(cx: &mut TestAppContext) {
+        let window = open_shell(cx, "dock");
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            for panel in ["chart", "order-book", "order-entry", "positions"] {
+                assert!(window.find(panel).visible(), "{panel}");
+            }
+        })
+        .unwrap();
+    }
+
+    #[gpui_kit::test]
     async fn a_saved_market_is_restored(cx: &mut TestAppContext) {
-        let window = open_shell_with(cx, "saved", Some("SOL"));
+        let (window, _) = open_shell_with(cx, "saved", Some("SOL"));
         cx.update_window(window, |_, window, cx| {
             window.render_frame(cx);
             assert_eq!(header(window), "SOL-USDC");
@@ -291,7 +619,7 @@ mod tests {
 
     #[gpui_kit::test]
     async fn a_missing_saved_market_falls_back_to_btc(cx: &mut TestAppContext) {
-        let window = open_shell_with(cx, "missing", Some("DELISTED"));
+        let (window, _) = open_shell_with(cx, "missing", Some("DELISTED"));
         cx.wait_for(window, WAIT, |window, _| header(window) == "BTC-USDC")
             .await;
     }

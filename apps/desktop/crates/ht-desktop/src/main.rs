@@ -1,6 +1,7 @@
 mod format;
 mod hl;
 mod markets;
+mod selector;
 mod shell;
 mod store;
 mod theme;
@@ -38,6 +39,7 @@ fn main() {
         .run(move |cx| {
             gpui_kit::init(cx);
             theme::init(cx);
+            shell::bind_keys(cx);
             let markets = cx.new(|cx| Markets::new(hyperliquid.market_updates(), cx));
             let connection = cx.new(|cx| Connection::new(hyperliquid.ws.watch_state(), cx));
             let selected = cx.new(|_| SelectedMarket::new(store));
