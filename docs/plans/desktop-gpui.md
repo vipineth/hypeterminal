@@ -72,8 +72,8 @@ Each line: what it builds, then its pass predicate.
 - [x] **M3 number rules.** Order price and size formatting (5 sig figs, `maxDecimals - szDecimals`, outcome rules, rounding direction). Pass: parity vectors from `formatPriceForOrder` and `formatSizeForOrder` over a generated input grid.
 - [x] **M4 info client.** `ht-hl::info` typed requests for the meta endpoints and `metaAndAssetCtxs`. Pass: decode tests on fixtures. Live: mainnet meta parses into M2 with zero issues.
 - [x] **M5 WS client.** Subscribe, unsubscribe, reconnect with backoff and jitter, staleness watchdog, typed frames for allMids, l2Book, trades, candle. Pass: replay tests on recorded frames and a fake server that drops connections. Live: l2Book for BTC delivers updates within 5 s.
-- [ ] **M6 app state bridge.** tokio runtime thread, GPUI entities for markets and selected market, updates flow into views. Pass: GPUI test drives a fake feed and the entity updates.
-- [ ] **M7 shell and market selector.** Dock layout, header, virtual market table with search and category tabs. Pass: UI test filters to BTC. Live launch screenshot lists real markets.
+- [x] **M6 app state bridge.** tokio runtime thread, GPUI entities for markets and selected market, updates flow into views. Pass: GPUI test drives a fake feed and the entity updates.
+- [x] **M7 shell and market selector.** Dock layout, header, virtual market table with search and category tabs. Pass: UI test filters to BTC. Live launch screenshot lists real markets.
 - [ ] **M8 order book and trades.** Live book with tick aggregation (`lib/trade/orderbook.ts` parity), trades tape. Pass: parity vectors for aggregation. Live screenshot updates between two captures.
 - [ ] **M9 chart.** Candles with live updates, pan and zoom. Starts with a prototype of kit charts vs a custom canvas element. Pass: frame timing under load measured, screenshot.
 - [ ] **M10 account, read-only.** Enter an address, see positions, balances, open orders, fills. Pass: parity vectors for balances over the account fixtures. Live read of a known address.
