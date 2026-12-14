@@ -1,0 +1,6 @@
+ts	phase	decision	why	evidence	result
+2026-12-14T22:22:44Z	frame	chose gpui-kit 1.0 for the desktop UI, Rust core split into ht-core (pure), ht-hl (IO), ht-desktop (GPUI)	kit mirrors the web stack (Base UI + styled layer), ships dock, virtual tables, charts, a headless test harness and an in-process driver	docs/plans/desktop-gpui.md	open
+2026-12-14T22:22:44Z	frame	own thin Hyperliquid client instead of a third-party SDK	the info and WS protocols are small JSON, and code that later signs orders should sit on audited primitives (k256, sha3) with parity tests against @nktkas/hyperliquid	docs/plans/desktop-gpui.md#stack	open
+2026-12-14T22:22:44Z	M0	pinned Rust 1.100.1 for apps/desktop	first build on 1.99 failed: gpui-macros 0.3 calls str::trim_prefix	apps/desktop/rust-toolchain.toml	build green
+2026-12-14T22:22:44Z	M0	UI verification runs through gpui-kit's driver (stdin commands, offscreen Metal screenshots)	screencapture cannot read this Mac's display; the driver renders the real app offscreen without permissions	apps/desktop/scripts/drive.sh, target/verify/boot.png	boot 4/4 ok
+2026-12-14T22:22:44Z	M0	verify.sh is the single gate: fmt, clippy -D warnings, tests, build, plus --vectors --live --ui tiers	every later module must end green on one rerunnable command	apps/desktop/scripts/verify.sh	PASS
