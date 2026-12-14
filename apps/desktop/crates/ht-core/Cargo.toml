@@ -16,6 +16,8 @@ sha3 = "0.12.0"
 zeroize = "1.9.2"
 
 [dev-dependencies]
+# Vectors carry JS numbers; compare them parsed exactly, not by the fast approximate path.
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 
 [lints]
 workspace = true

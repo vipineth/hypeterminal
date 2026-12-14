@@ -1,0 +1,11250 @@
+{
+	"balances": {
+		"decimals": [
+			{
+				"out": 2,
+				"tokenDecimals": null,
+				"type": "perp"
+			},
+			{
+				"out": 2,
+				"tokenDecimals": 0,
+				"type": "perp"
+			},
+			{
+				"out": 2,
+				"tokenDecimals": 5,
+				"type": "perp"
+			},
+			{
+				"out": 2,
+				"tokenDecimals": null,
+				"type": "spot"
+			},
+			{
+				"out": 0,
+				"tokenDecimals": 0,
+				"type": "spot"
+			},
+			{
+				"out": 5,
+				"tokenDecimals": 5,
+				"type": "spot"
+			},
+			{
+				"out": 0,
+				"tokenDecimals": null,
+				"type": "outcome"
+			},
+			{
+				"out": 0,
+				"tokenDecimals": 0,
+				"type": "outcome"
+			},
+			{
+				"out": 0,
+				"tokenDecimals": 5,
+				"type": "outcome"
+			}
+		],
+		"settledLookups": [
+			{
+				"checked": [],
+				"held": {
+					"active": [],
+					"settled": []
+				},
+				"out": [],
+				"unlisted": []
+			},
+			{
+				"checked": [
+					true
+				],
+				"held": {
+					"active": [],
+					"settled": []
+				},
+				"out": [],
+				"unlisted": []
+			},
+			{
+				"checked": [
+					false,
+					true,
+					true
+				],
+				"held": {
+					"active": [],
+					"settled": []
+				},
+				"out": [],
+				"unlisted": []
+			},
+			{
+				"checked": [
+					true,
+					false
+				],
+				"held": {
+					"active": [],
+					"settled": []
+				},
+				"out": [],
+				"unlisted": []
+			},
+			{
+				"checked": [],
+				"held": {
+					"active": [
+						1,
+						2,
+						3
+					],
+					"settled": [
+						9
+					]
+				},
+				"out": [
+					{
+						"enabled": true,
+						"outcome": 9
+					},
+					{
+						"enabled": false,
+						"outcome": 1
+					},
+					{
+						"enabled": false,
+						"outcome": 2
+					},
+					{
+						"enabled": false,
+						"outcome": 3
+					}
+				],
+				"unlisted": [
+					1,
+					2,
+					3
+				]
+			},
+			{
+				"checked": [
+					true
+				],
+				"held": {
+					"active": [
+						1,
+						2,
+						3
+					],
+					"settled": [
+						9
+					]
+				},
+				"out": [
+					{
+						"enabled": true,
+						"outcome": 9
+					},
+					{
+						"enabled": true,
+						"outcome": 1
+					},
+					{
+						"enabled": false,
+						"outcome": 2
+					},
+					{
+						"enabled": false,
+						"outcome": 3
+					}
+				],
+				"unlisted": [
+					1,
+					2,
+					3
+				]
+			},
+			{
+				"checked": [
+					false,
+					true,
+					true
+				],
+				"held": {
+					"active": [
+						1,
+						2,
+						3
+					],
+					"settled": [
+						9
+					]
+				},
+				"out": [
+					{
+						"enabled": true,
+						"outcome": 9
+					},
+					{
+						"enabled": false,
+						"outcome": 1
+					},
+					{
+						"enabled": true,
+						"outcome": 2
+					},
+					{
+						"enabled": true,
+						"outcome": 3
+					}
+				],
+				"unlisted": [
+					1,
+					2,
+					3
+				]
+			},
+			{
+				"checked": [
+					true,
+					false
+				],
+				"held": {
+					"active": [
+						1,
+						2,
+						3
+					],
+					"settled": [
+						9
+					]
+				},
+				"out": [
+					{
+						"enabled": true,
+						"outcome": 9
+					},
+					{
+						"enabled": true,
+						"outcome": 1
+					},
+					{
+						"enabled": false,
+						"outcome": 2
+					},
+					{
+						"enabled": false,
+						"outcome": 3
+					}
+				],
+				"unlisted": [
+					1,
+					2,
+					3
+				]
+			},
+			{
+				"checked": [],
+				"held": {
+					"active": [
+						1488,
+						4
+					],
+					"settled": []
+				},
+				"out": [
+					{
+						"enabled": false,
+						"outcome": 1488
+					},
+					{
+						"enabled": false,
+						"outcome": 4
+					}
+				],
+				"unlisted": [
+					1488,
+					4
+				]
+			},
+			{
+				"checked": [
+					true
+				],
+				"held": {
+					"active": [
+						1488,
+						4
+					],
+					"settled": []
+				},
+				"out": [
+					{
+						"enabled": true,
+						"outcome": 1488
+					},
+					{
+						"enabled": false,
+						"outcome": 4
+					}
+				],
+				"unlisted": [
+					1488,
+					4
+				]
+			},
+			{
+				"checked": [
+					false,
+					true,
+					true
+				],
+				"held": {
+					"active": [
+						1488,
+						4
+					],
+					"settled": []
+				},
+				"out": [
+					{
+						"enabled": false,
+						"outcome": 1488
+					},
+					{
+						"enabled": true,
+						"outcome": 4
+					}
+				],
+				"unlisted": [
+					1488,
+					4
+				]
+			},
+			{
+				"checked": [
+					true,
+					false
+				],
+				"held": {
+					"active": [
+						1488,
+						4
+					],
+					"settled": []
+				},
+				"out": [
+					{
+						"enabled": true,
+						"outcome": 1488
+					},
+					{
+						"enabled": false,
+						"outcome": 4
+					}
+				],
+				"unlisted": [
+					1488,
+					4
+				]
+			}
+		],
+		"spendChecks": [
+			{
+				"amount": "",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": false
+			},
+			{
+				"amount": "",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "0",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "0",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": false
+			},
+			{
+				"amount": "0",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "0",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "0",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "-1",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "-1",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": false
+			},
+			{
+				"amount": "-1",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "-1",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "-1",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "0.5",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "0.5",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": true
+			},
+			{
+				"amount": "0.5",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": true
+			},
+			{
+				"amount": "0.5",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "0.5",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "1",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "1",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": true
+			},
+			{
+				"amount": "1",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": true
+			},
+			{
+				"amount": "1",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "1",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "1.0",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "1.0",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": true
+			},
+			{
+				"amount": "1.0",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": true
+			},
+			{
+				"amount": "1.0",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "1.0",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "100",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "100",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": true
+			},
+			{
+				"amount": "100",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": true
+			},
+			{
+				"amount": "100",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "100",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "100.000001",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "100.000001",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": true
+			},
+			{
+				"amount": "100.000001",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "100.000001",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "100.000001",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": " 2 ",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": " 2 ",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": true
+			},
+			{
+				"amount": " 2 ",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": true
+			},
+			{
+				"amount": " 2 ",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": " 2 ",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "abc",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "abc",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": false
+			},
+			{
+				"amount": "abc",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "abc",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "abc",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "1e2",
+				"limit": {
+					"status": "pending"
+				},
+				"out": false
+			},
+			{
+				"amount": "1e2",
+				"limit": {
+					"status": "unverifiedTransferLimit"
+				},
+				"out": true
+			},
+			{
+				"amount": "1e2",
+				"limit": {
+					"amount": "100",
+					"status": "ready"
+				},
+				"out": true
+			},
+			{
+				"amount": "1e2",
+				"limit": {
+					"amount": "0",
+					"status": "ready"
+				},
+				"out": false
+			},
+			{
+				"amount": "1e2",
+				"limit": {
+					"amount": "",
+					"status": "ready"
+				},
+				"out": false
+			}
+		],
+		"unlisted": [
+			{
+				"held": {
+					"active": [],
+					"settled": []
+				},
+				"out": [],
+				"withMeta": false
+			},
+			{
+				"held": {
+					"active": [],
+					"settled": []
+				},
+				"out": [],
+				"withMeta": true
+			},
+			{
+				"held": {
+					"active": [
+						1,
+						2,
+						3
+					],
+					"settled": [
+						9
+					]
+				},
+				"out": [],
+				"withMeta": false
+			},
+			{
+				"held": {
+					"active": [
+						1,
+						2,
+						3
+					],
+					"settled": [
+						9
+					]
+				},
+				"out": [
+					1,
+					2,
+					3
+				],
+				"withMeta": true
+			},
+			{
+				"held": {
+					"active": [
+						1488,
+						4
+					],
+					"settled": []
+				},
+				"out": [],
+				"withMeta": false
+			},
+			{
+				"held": {
+					"active": [
+						1488,
+						4
+					],
+					"settled": []
+				},
+				"out": [
+					4
+				],
+				"withMeta": true
+			}
+		]
+	},
+	"model": {
+		"meta": "apps/terminal/fixtures/hl-mainnet-meta.json",
+		"outcomeMeta": "apps/terminal/src/domain/market/__fixtures__/outcome-meta-mainnet.json"
+	},
+	"modes": [
+		{
+			"abstraction": null,
+			"legacy": null,
+			"out": {
+				"kind": "standard",
+				"raw": "default"
+			}
+		},
+		{
+			"abstraction": null,
+			"legacy": false,
+			"out": {
+				"kind": "standard",
+				"raw": "default"
+			}
+		},
+		{
+			"abstraction": null,
+			"legacy": true,
+			"out": {
+				"kind": "legacyDexAbstraction"
+			}
+		},
+		{
+			"abstraction": null,
+			"legacy": null,
+			"out": {
+				"kind": "standard",
+				"raw": "default"
+			}
+		},
+		{
+			"abstraction": null,
+			"legacy": false,
+			"out": {
+				"kind": "standard",
+				"raw": "default"
+			}
+		},
+		{
+			"abstraction": null,
+			"legacy": true,
+			"out": {
+				"kind": "legacyDexAbstraction"
+			}
+		},
+		{
+			"abstraction": "default",
+			"legacy": null,
+			"out": {
+				"kind": "standard",
+				"raw": "default"
+			}
+		},
+		{
+			"abstraction": "default",
+			"legacy": false,
+			"out": {
+				"kind": "standard",
+				"raw": "default"
+			}
+		},
+		{
+			"abstraction": "default",
+			"legacy": true,
+			"out": {
+				"kind": "legacyDexAbstraction"
+			}
+		},
+		{
+			"abstraction": "disabled",
+			"legacy": null,
+			"out": {
+				"kind": "standard",
+				"raw": "disabled"
+			}
+		},
+		{
+			"abstraction": "disabled",
+			"legacy": false,
+			"out": {
+				"kind": "standard",
+				"raw": "disabled"
+			}
+		},
+		{
+			"abstraction": "disabled",
+			"legacy": true,
+			"out": {
+				"kind": "legacyDexAbstraction"
+			}
+		},
+		{
+			"abstraction": "unifiedAccount",
+			"legacy": null,
+			"out": {
+				"kind": "unified"
+			}
+		},
+		{
+			"abstraction": "unifiedAccount",
+			"legacy": false,
+			"out": {
+				"kind": "unified"
+			}
+		},
+		{
+			"abstraction": "unifiedAccount",
+			"legacy": true,
+			"out": {
+				"kind": "unified"
+			}
+		},
+		{
+			"abstraction": "portfolioMargin",
+			"legacy": null,
+			"out": {
+				"kind": "portfolio"
+			}
+		},
+		{
+			"abstraction": "portfolioMargin",
+			"legacy": false,
+			"out": {
+				"kind": "portfolio"
+			}
+		},
+		{
+			"abstraction": "portfolioMargin",
+			"legacy": true,
+			"out": {
+				"kind": "portfolio"
+			}
+		},
+		{
+			"abstraction": "dexAbstraction",
+			"legacy": null,
+			"out": {
+				"kind": "legacyDexAbstraction"
+			}
+		},
+		{
+			"abstraction": "dexAbstraction",
+			"legacy": false,
+			"out": {
+				"kind": "legacyDexAbstraction"
+			}
+		},
+		{
+			"abstraction": "dexAbstraction",
+			"legacy": true,
+			"out": {
+				"kind": "legacyDexAbstraction"
+			}
+		},
+		{
+			"abstraction": "somethingNew",
+			"legacy": null,
+			"out": {
+				"kind": "unknown",
+				"raw": "somethingNew"
+			}
+		},
+		{
+			"abstraction": "somethingNew",
+			"legacy": false,
+			"out": {
+				"kind": "unknown",
+				"raw": "somethingNew"
+			}
+		},
+		{
+			"abstraction": "somethingNew",
+			"legacy": true,
+			"out": {
+				"kind": "unknown",
+				"raw": "somethingNew"
+			}
+		},
+		{
+			"abstraction": "",
+			"legacy": null,
+			"out": {
+				"kind": "unknown",
+				"raw": ""
+			}
+		},
+		{
+			"abstraction": "",
+			"legacy": false,
+			"out": {
+				"kind": "unknown",
+				"raw": ""
+			}
+		},
+		{
+			"abstraction": "",
+			"legacy": true,
+			"out": {
+				"kind": "unknown",
+				"raw": ""
+			}
+		}
+	],
+	"outcomeInfos": "apps/terminal/src/domain/trade/__fixtures__/outcomes/mainnet-0x3bf3.json",
+	"source": "apps/terminal/src/domain/trade/{account-mode,balances,dex-transfer}.ts pure helpers over input grids",
+	"transfer": {
+		"fundingNeeds": [
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "100"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "100.045"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "33.333333333333336"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "33.37833333333333"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "5"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "5.045"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "100",
+							"side": "buy",
+							"size": "1"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "55.5"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "55.5237375"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "20.333333333333332"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "20.357070833333335"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "5.3875"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "5.4112375"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "105.5",
+							"side": "buy",
+							"size": "0.5"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "210"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "210.0855"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "76.66666666666667"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "76.75216666666667"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "20"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "20.0855"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "95",
+							"side": "sell",
+							"size": "2"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "345"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "345.149625"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "115"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "115.149625"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "17.25"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "17.399625"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "110",
+							"side": "sell",
+							"size": "2"
+						},
+						{
+							"price": "90",
+							"side": "buy",
+							"size": "1.25"
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "100"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "100"
+				},
+				"out": {
+					"throws": true
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "0"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "-1"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "0",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "1",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "3",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "20",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "-2",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "NaN",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "0.00045",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			},
+			{
+				"order": {
+					"feeRate": "NaN",
+					"legs": [
+						{
+							"price": "abc",
+							"side": "buy",
+							"size": ""
+						}
+					],
+					"leverage": "Infinity",
+					"markPx": "abc"
+				},
+				"out": {
+					"ok": "0"
+				}
+			}
+		],
+		"routeTokens": [
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				}
+			},
+			{
+				"out": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x54e00a5988577cb0b0c9ab0cb6ef7f4b"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "xyz",
+						"kind": "perp"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				}
+			},
+			{
+				"out": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "xyz",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "xyz",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "xyz",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "xyz",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "xyz",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x54e00a5988577cb0b0c9ab0cb6ef7f4b"
+				},
+				"route": {
+					"from": {
+						"dex": "flx",
+						"kind": "perp"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "flx",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "flx",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "flx",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "flx",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "flx",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "spot",
+						"kind": "perp"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "spot",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "spot",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "spot",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "spot",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "spot",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "nope",
+						"kind": "perp"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "nope",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "nope",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "nope",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "nope",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "nope",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				}
+			}
+		],
+		"same": [
+			{
+				"from": {
+					"kind": "spot"
+				},
+				"out": true,
+				"to": {
+					"kind": "spot"
+				}
+			},
+			{
+				"from": {
+					"kind": "spot"
+				},
+				"out": false,
+				"to": {
+					"dex": "",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"kind": "spot"
+				},
+				"out": false,
+				"to": {
+					"dex": "xyz",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"kind": "spot"
+				},
+				"out": false,
+				"to": {
+					"dex": "flx",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"kind": "spot"
+				},
+				"out": true,
+				"to": {
+					"dex": "spot",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"kind": "spot"
+				},
+				"out": false,
+				"to": {
+					"dex": "nope",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"kind": "spot"
+				}
+			},
+			{
+				"from": {
+					"dex": "",
+					"kind": "perp"
+				},
+				"out": true,
+				"to": {
+					"dex": "",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "xyz",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "flx",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "spot",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "nope",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "xyz",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"kind": "spot"
+				}
+			},
+			{
+				"from": {
+					"dex": "xyz",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "xyz",
+					"kind": "perp"
+				},
+				"out": true,
+				"to": {
+					"dex": "xyz",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "xyz",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "flx",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "xyz",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "spot",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "xyz",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "nope",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "flx",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"kind": "spot"
+				}
+			},
+			{
+				"from": {
+					"dex": "flx",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "flx",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "xyz",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "flx",
+					"kind": "perp"
+				},
+				"out": true,
+				"to": {
+					"dex": "flx",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "flx",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "spot",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "flx",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "nope",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "spot",
+					"kind": "perp"
+				},
+				"out": true,
+				"to": {
+					"kind": "spot"
+				}
+			},
+			{
+				"from": {
+					"dex": "spot",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "spot",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "xyz",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "spot",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "flx",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "spot",
+					"kind": "perp"
+				},
+				"out": true,
+				"to": {
+					"dex": "spot",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "spot",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "nope",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "nope",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"kind": "spot"
+				}
+			},
+			{
+				"from": {
+					"dex": "nope",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "nope",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "xyz",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "nope",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "flx",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "nope",
+					"kind": "perp"
+				},
+				"out": false,
+				"to": {
+					"dex": "spot",
+					"kind": "perp"
+				}
+			},
+			{
+				"from": {
+					"dex": "nope",
+					"kind": "perp"
+				},
+				"out": true,
+				"to": {
+					"dex": "nope",
+					"kind": "perp"
+				}
+			}
+		],
+		"sendAssets": [
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "spot",
+					"sourceDex": "spot",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "spot",
+					"sourceDex": "spot",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "",
+					"sourceDex": "spot",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "",
+					"sourceDex": "spot",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "xyz",
+					"sourceDex": "spot",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "xyz",
+					"sourceDex": "spot",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "flx",
+					"sourceDex": "spot",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "flx",
+					"sourceDex": "spot",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "spot",
+					"sourceDex": "spot",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "spot",
+					"sourceDex": "spot",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "nope",
+					"sourceDex": "spot",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "nope",
+					"sourceDex": "spot",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"kind": "spot"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "spot",
+					"sourceDex": "",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "spot",
+					"sourceDex": "",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"kind": "spot"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "",
+					"sourceDex": "",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "",
+					"sourceDex": "",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "xyz",
+					"sourceDex": "",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "xyz",
+					"sourceDex": "",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "xyz",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "flx",
+					"sourceDex": "",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "flx",
+					"sourceDex": "",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "flx",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "spot",
+					"sourceDex": "",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "spot",
+					"sourceDex": "",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "spot",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "nope",
+					"sourceDex": "",
+					"token": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDC",
+					"name": "USDC",
+					"tokenId": "0x6d1e7cde53ba9467b783cb7c530ce054"
+				}
+			},
+			{
+				"out": {
+					"amount": "12.5",
+					"destination": "0x00000000000000000000000000000000000000a1",
+					"destinationDex": "nope",
+					"sourceDex": "",
+					"token": "USDH:0x01"
+				},
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "USDH",
+					"name": "USDH",
+					"tokenId": "0x01"
+				}
+			},
+			{
+				"out": null,
+				"route": {
+					"from": {
+						"dex": "",
+						"kind": "perp"
+					},
+					"to": {
+						"dex": "nope",
+						"kind": "perp"
+					}
+				},
+				"token": {
+					"displayName": "X",
+					"name": "X",
+					"tokenId": null
+				}
+			}
+		],
+		"tradableDexes": [
+			"io",
+			"mkts",
+			"para",
+			"xyz"
+		],
+		"venues": [
+			{
+				"builder": false,
+				"venue": {
+					"kind": "spot"
+				},
+				"wire": "spot"
+			},
+			{
+				"builder": false,
+				"venue": {
+					"dex": "",
+					"kind": "perp"
+				},
+				"wire": ""
+			},
+			{
+				"builder": true,
+				"venue": {
+					"dex": "xyz",
+					"kind": "perp"
+				},
+				"wire": "xyz"
+			},
+			{
+				"builder": true,
+				"venue": {
+					"dex": "flx",
+					"kind": "perp"
+				},
+				"wire": "flx"
+			},
+			{
+				"builder": true,
+				"venue": {
+					"dex": "spot",
+					"kind": "perp"
+				},
+				"wire": "spot"
+			},
+			{
+				"builder": true,
+				"venue": {
+					"dex": "nope",
+					"kind": "perp"
+				},
+				"wire": "nope"
+			}
+		]
+	}
+}
