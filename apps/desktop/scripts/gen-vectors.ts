@@ -21,6 +21,7 @@ import {
 	type TpSl,
 } from "@/domain/trade/orders";
 import type { Side } from "@/lib/trade/types";
+import { bookVectorFiles } from "./gen-vectors-book";
 import { signingVectors } from "./gen-vectors-signing";
 
 const terminal = resolve(import.meta.dirname, "../../terminal");
@@ -531,4 +532,5 @@ export async function main(out: string) {
 	write(out, "order-price.json", orderPriceVectors(markets));
 	write(out, "order-size.json", orderSizeVectors(markets));
 	write(out, "signing.json", await signingVectors());
+	for (const [file, value] of Object.entries(bookVectorFiles())) write(out, file, value);
 }

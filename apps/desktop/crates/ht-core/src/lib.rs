@@ -1,5 +1,7 @@
 //! Pure Hyperliquid domain logic shared by every HypeTerminal desktop surface. No IO.
 
+pub mod book;
+pub mod display;
 mod js;
 pub mod market;
 pub mod order_format;
