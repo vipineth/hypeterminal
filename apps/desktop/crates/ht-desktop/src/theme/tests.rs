@@ -4,13 +4,18 @@ use gpui_kit::{Hsla, TestAppContext, rgba};
 use super::{Color, DARK, LIGHT, RADIUS_FACTOR, css};
 
 const GLOBALS: &str = include_str!("../../../../../../packages/ui/src/globals.css");
+const TERMINAL: &str = include_str!("../../../../../terminal/src/styles.css");
 
 fn hsla(color: Color) -> Hsla {
     rgba(color.0).into()
 }
 
 fn web() -> css::Tokens {
-    css::parse(GLOBALS).unwrap()
+    css::parse_layered(&[GLOBALS, TERMINAL]).unwrap()
+}
+
+fn get(set: &[(String, u32)], name: &str) -> Option<u32> {
+    set.iter().find(|(n, _)| n == name).map(|(_, c)| *c)
 }
 
 #[test]
@@ -27,22 +32,39 @@ fn reads_every_semantic_token_from_both_blocks() {
                     .is_some_and(|(_, v)| v.trim().starts_with('#'))
         })
         .count();
-    let tokens = web();
+    let tokens = css::parse(GLOBALS).unwrap();
     assert_eq!(semantic % 2, 0);
     assert_eq!(tokens.light.len(), semantic / 2);
     assert_eq!(tokens.dark.len(), semantic / 2);
 }
 
 #[test]
+fn terminal_overrides_win_and_adds_trading_tokens() {
+    let base = css::parse(GLOBALS).unwrap();
+    let tokens = web();
+    for (name, _) in &base.light {
+        assert!(get(&tokens.light, name).is_some(), "lost {name}");
+    }
+    assert_eq!(get(&tokens.dark, "bg-sunken"), Some(0x000000ff));
+    assert_eq!(get(&tokens.light, "fill-overlay"), Some(0x000d4daa));
+    assert_eq!(
+        get(&tokens.dark, "market-up"),
+        get(&tokens.dark, "text-success")
+    );
+    assert_eq!(get(&tokens.light, "scope-perp"), Some(0x2563ebff));
+    assert_eq!(get(&tokens.light, "sel"), Some(0x2563eb26));
+    assert_eq!(tokens.light.len(), base.light.len() + 7);
+}
+
+#[test]
 fn spot_values_match_the_css() {
     let tokens = web();
-    let get =
-        |set: &[(String, u32)], name: &str| set.iter().find(|(n, _)| n == name).map(|(_, c)| *c);
     assert_eq!(get(&tokens.light, "bg-base"), Some(0xffffffff));
     assert_eq!(get(&tokens.light, "text-strong"), Some(0x000626e5));
     assert_eq!(get(&tokens.light, "stroke-brand-strong"), Some(0x4c64d9cc));
     assert_eq!(get(&tokens.dark, "bg-base"), Some(0x12131aff));
     assert_eq!(get(&tokens.dark, "fill-overlay"), Some(0x000626a8));
+    assert_eq!(get(&tokens.light, "fill-overlay"), Some(0x000d4daa));
     assert_eq!(get(&tokens.dark, "icon-inverse-strong"), Some(0x000626e5));
     assert_eq!(tokens.radius_factor, 0.5);
 }
