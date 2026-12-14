@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use gpui_kit::component::{Theme, ThemeConfig, ThemeConfigColors, ThemeMode};
-use gpui_kit::{App, SharedString};
+use gpui_kit::{App, Hsla, SharedString, rgba};
 
 #[cfg(test)]
 mod css;
@@ -22,6 +22,21 @@ impl Color {
 include!(concat!(env!("OUT_DIR"), "/tokens.rs"));
 
 const FONT: &str = "Inter";
+
+impl Color {
+    pub fn hsla(self) -> Hsla {
+        rgba(self.0).into()
+    }
+}
+
+/// The web tokens for the theme on screen, for roles the kit theme has no slot for (market-up, ...).
+pub fn tokens(cx: &App) -> &'static Tokens {
+    if Theme::global(cx).mode.is_dark() {
+        &DARK
+    } else {
+        &LIGHT
+    }
+}
 
 /// Installs both themes and shows dark, the web terminal's default.
 /// The kit's `Theme::change` (and the driver's `appearance`) switches between them.

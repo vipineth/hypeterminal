@@ -3538,8 +3538,14 @@ dependencies = [
 name = "ht-desktop"
 version = "0.0.1"
 dependencies = [
+ "dirs 6.0.0",
  "gpui-kit",
  "ht-core",
+ "ht-hl",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
