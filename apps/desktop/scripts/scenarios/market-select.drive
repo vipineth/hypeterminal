@@ -20,4 +20,14 @@ click id:market-row-0 label:SOL-USDC
 wait 300
 move id:market-button label:SOL-USDC
 screenshot $OUT/market-select.png
+# Builder-dex (HIP-3) markets load too.
+key cmd-k
+wait 300
+click id:scope-builders-perp
+wait 300
+move id:market-row-0
+screenshot $OUT/market-select-hip3.png
+key escape
+wait 300
+move id:market-button label:SOL-USDC
 quit
