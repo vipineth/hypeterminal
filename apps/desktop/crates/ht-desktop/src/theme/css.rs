@@ -9,10 +9,17 @@ pub struct Tokens {
     pub radius_factor: f32,
 }
 
+#[allow(dead_code)] // build.rs only layers; tests read one file on its own.
 pub fn parse(css: &str) -> Result<Tokens, String> {
-    let css = strip_comments(css);
-    let light = block(&css, ":root")?;
-    let dark = block(&css, ".dark")?;
+    parse_layered(&[css])
+}
+
+/// Reads `:root` and `.dark` from each source in cascade order; a later source's value wins.
+/// `var()` resolves against the merged block, so an override may point at a base token.
+pub fn parse_layered(sources: &[&str]) -> Result<Tokens, String> {
+    let sources: Vec<String> = sources.iter().map(|css| strip_comments(css)).collect();
+    let light = merged(&sources, ":root")?;
+    let dark = merged(&sources, ".dark")?;
 
     let light_names: Vec<&str> = light.iter().map(|(name, _)| name.as_str()).collect();
     let dark_names: Vec<&str> = dark.iter().map(|(name, _)| name.as_str()).collect();
@@ -42,7 +49,7 @@ pub fn parse(css: &str) -> Result<Tokens, String> {
     Ok(Tokens {
         light,
         dark,
-        radius_factor: radius_factor(&css)?,
+        radius_factor: radius_factor(&sources[0])?,
     })
 }
 
@@ -59,8 +66,28 @@ fn strip_comments(css: &str) -> String {
     out
 }
 
-/// The declarations of the one rule whose selector is exactly `selector`.
-fn block(css: &str, selector: &str) -> Result<Vec<(String, u32)>, String> {
+fn merged(sources: &[String], selector: &str) -> Result<Vec<(String, u32)>, String> {
+    let mut raw: Vec<(&str, &str)> = Vec::new();
+    for css in sources {
+        for (name, value) in block(css, selector)? {
+            match raw.iter_mut().find(|(n, _)| *n == name) {
+                Some(slot) => slot.1 = value,
+                None => raw.push((name, value)),
+            }
+        }
+    }
+    let lookup: BTreeMap<&str, &str> = raw.iter().copied().collect();
+    raw.iter()
+        .map(|&(name, value)| {
+            resolve(value, &lookup, 0)
+                .map(|color| (name.to_string(), color))
+                .map_err(|e| format!("`{selector}` --{name}: {e}"))
+        })
+        .collect()
+}
+
+/// The raw declarations of the one rule whose selector is exactly `selector`.
+fn block<'a>(css: &'a str, selector: &str) -> Result<Vec<(&'a str, &'a str)>, String> {
     let mut bodies = Vec::new();
     for (open, _) in css.match_indices('{') {
         let head = &css[..open];
@@ -77,15 +104,13 @@ fn block(css: &str, selector: &str) -> Result<Vec<(String, u32)>, String> {
         }
         bodies.push(&body[..close]);
     }
-    let [body] = bodies[..] else {
-        return Err(format!(
-            "expected exactly one `{selector}` block, found {}",
-            bodies.len()
-        ));
-    };
+    if bodies.is_empty() {
+        return Err(format!("no `{selector}` block"));
+    }
 
     let mut raw = Vec::new();
-    for decl in body.split(';').map(str::trim).filter(|d| !d.is_empty()) {
+    let decls = bodies.iter().flat_map(|body| body.split(';'));
+    for decl in decls.map(str::trim).filter(|d| !d.is_empty()) {
         let Some(decl) = decl.strip_prefix("--") else {
             continue;
         };
@@ -102,20 +127,19 @@ fn block(css: &str, selector: &str) -> Result<Vec<(String, u32)>, String> {
                 "`{selector}`: token name `--{name}` is not [a-z0-9-]"
             ));
         }
-        raw.push((name, value.trim()));
+        let value = value.trim();
+        // Layout values such as `--sat: env(safe-area-inset-top)` share the block; not colors.
+        if value.starts_with("env(") {
+            continue;
+        }
+        raw.push((name, value));
     }
 
-    let lookup: BTreeMap<&str, &str> = raw.iter().copied().collect();
-    if lookup.len() != raw.len() {
+    let unique: BTreeMap<&str, &str> = raw.iter().copied().collect();
+    if unique.len() != raw.len() {
         return Err(format!("`{selector}` declares a token twice"));
     }
-    raw.iter()
-        .map(|&(name, value)| {
-            resolve(value, &lookup, 0)
-                .map(|color| (name.to_string(), color))
-                .map_err(|e| format!("`{selector}` --{name}: {e}"))
-        })
-        .collect()
+    Ok(raw)
 }
 
 /// A hex color, or a `var()` to another token in the same block.
@@ -136,7 +160,15 @@ fn resolve(value: &str, block: &BTreeMap<&str, &str>, depth: usize) -> Result<u3
             .ok_or_else(|| format!("`{value}` names no token in the same block"))?;
         return resolve(next, block, depth + 1);
     }
-    Err(format!("`{value}` is not a hex color or var() to one"))
+    if let Some(args) = value
+        .strip_prefix("rgba(")
+        .and_then(|v| v.strip_suffix(')'))
+    {
+        return parse_rgba(args).ok_or_else(|| format!("`{value}` is not rgba(r, g, b, a)"));
+    }
+    Err(format!(
+        "`{value}` is not a hex color, rgba() or var() to one"
+    ))
 }
 
 fn parse_hex(hex: &str) -> Option<u32> {
@@ -150,6 +182,17 @@ fn parse_hex(hex: &str) -> Option<u32> {
     };
     let rgba = if full.len() == 6 { full + "ff" } else { full };
     u32::from_str_radix(&rgba, 16).ok()
+}
+
+fn parse_rgba(args: &str) -> Option<u32> {
+    let parts: Vec<&str> = args.split(',').map(str::trim).collect();
+    let [r, g, b, a] = parts[..] else {
+        return None;
+    };
+    let channel = |v: &str| v.parse::<u8>().ok().map(u32::from);
+    let alpha: f32 = a.parse().ok().filter(|a| (0.0..=1.0).contains(a))?;
+    let alpha = (alpha * 255.0).round() as u32;
+    Some(channel(r)? << 24 | channel(g)? << 16 | channel(b)? << 8 | alpha)
 }
 
 fn radius_factor(css: &str) -> Result<f32, String> {
