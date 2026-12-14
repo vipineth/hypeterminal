@@ -68,8 +68,8 @@ Each line: what it builds, then its pass predicate.
 
 - [x] **M0 scaffold.** Workspace, three crates, toolchain pin, `verify.sh`, committed `Cargo.lock`. Pass: `verify.sh` exits 0 and the binary opens a window (screenshot).
 - [x] **M1 theme.** `build.rs` token parser, dark and light themes mapped onto gpui-kit's theme. Pass: unit test reads every semantic token from both blocks. Screenshot shows the HypeTerminal dark palette.
-- [ ] **M2 market model.** `ht-core::market` parses perpDexs, allPerpMetas, spotMeta, outcomeMeta into `Market`. Asset ids and decimals match. Pass: parity vectors from `parseMarkets` over the mainnet fixture, every market equal.
-- [ ] **M3 number rules.** Order price and size formatting (5 sig figs, `maxDecimals - szDecimals`, outcome rules, rounding direction). Pass: parity vectors from `formatPriceForOrder` and `formatSizeForOrder` over a generated input grid.
+- [x] **M2 market model.** `ht-core::market` parses perpDexs, allPerpMetas, spotMeta, outcomeMeta into `Market`. Asset ids and decimals match. Pass: parity vectors from `parseMarkets` over the mainnet fixture, every market equal.
+- [x] **M3 number rules.** Order price and size formatting (5 sig figs, `maxDecimals - szDecimals`, outcome rules, rounding direction). Pass: parity vectors from `formatPriceForOrder` and `formatSizeForOrder` over a generated input grid.
 - [x] **M4 info client.** `ht-hl::info` typed requests for the meta endpoints and `metaAndAssetCtxs`. Pass: decode tests on fixtures. Live: mainnet meta parses into M2 with zero issues.
 - [x] **M5 WS client.** Subscribe, unsubscribe, reconnect with backoff and jitter, staleness watchdog, typed frames for allMids, l2Book, trades, candle. Pass: replay tests on recorded frames and a fake server that drops connections. Live: l2Book for BTC delivers updates within 5 s.
 - [ ] **M6 app state bridge.** tokio runtime thread, GPUI entities for markets and selected market, updates flow into views. Pass: GPUI test drives a fake feed and the entity updates.
