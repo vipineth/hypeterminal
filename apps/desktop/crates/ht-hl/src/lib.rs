@@ -2,5 +2,6 @@
 
 pub mod info;
 mod network;
+pub mod ws;
 
 pub use network::Network;
