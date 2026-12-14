@@ -1,0 +1,13 @@
+# Live mainnet: markets load, the header shows the default market with its price, the socket is live,
+# and the dock lays out every panel. `move` fails when its target is missing, so it doubles as an assert.
+windows
+wait 8000
+move id:market-button label:BTC-USDC
+move id:connection-status label:Live
+move id:market-price
+move id:chart
+move id:order-book
+move id:order-entry
+move id:positions
+screenshot $OUT/shell.png
+quit

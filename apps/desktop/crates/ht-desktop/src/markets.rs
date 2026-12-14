@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::{Context, Task};
-use ht_core::market::{Market, MarketModel};
+use ht_core::market::{Market, MarketKind, MarketModel};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use serde::Deserialize;
@@ -172,6 +172,13 @@ impl Markets {
         self.model.market(name)
     }
 
+    /// The web selector's list: listed perps, spot pairs and builder perps. Outcomes have their own page.
+    pub fn tradable(&self) -> impl Iterator<Item = &Market> {
+        self.model
+            .listed()
+            .filter(|market| market.kind() != MarketKind::Outcome)
+    }
+
     pub fn ctx(&self, name: &str) -> Option<&AssetCtx> {
         self.ctxs.get(name)
     }
@@ -304,6 +311,7 @@ pub mod tests {
             assert_eq!(markets.load(), &Load::Ready);
             assert_eq!(markets.ctx("BTC").unwrap().price(), Some("149"));
             assert_eq!(markets.ctx("BTC").unwrap().change_24h(), Some(86.25));
+            assert_eq!(markets.tradable().count(), 6);
         });
         assert_eq!(notified.get(), 1, "52 updates in one frame notify once");
 
