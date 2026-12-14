@@ -2,7 +2,6 @@
 //! the info API's meta responses. Port of `apps/terminal/src/domain/market/model.ts`.
 
 mod event;
-mod js;
 mod outcome;
 mod tokens;
 
@@ -22,7 +21,7 @@ pub use tokens::{
     underlying_asset,
 };
 
-use crate::wire;
+use crate::{js, wire};
 
 pub const HL_PERP_PRICE_MAX_DECIMALS: u32 = 6;
 pub const HL_SPOT_PRICE_MAX_DECIMALS: u32 = 8;
