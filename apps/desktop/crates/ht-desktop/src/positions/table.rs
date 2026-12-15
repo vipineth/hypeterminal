@@ -3,6 +3,7 @@
 
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -62,6 +63,9 @@ pub enum CellKind {
     Text,
     /// Buttons, one per part. A part with no [`RowAction`] is shown disabled.
     Action,
+    /// The row's selection box, ticked or not. With no [`RowAction`] it is disabled. Rows read
+    /// without it.
+    Check(bool),
 }
 
 /// A write a row offers. It names its row; the handler reads the live position or order.
@@ -80,6 +84,11 @@ pub enum RowAction {
         coin: String,
         twap_id: u64,
     },
+    /// Ticks or unticks one open order.
+    ToggleOrder(u64),
+    /// The header box: ticks every open order, or unticks them all once all are ticked.
+    ToggleAllOrders,
+    CancelSelected,
 }
 
 impl RowAction {
@@ -91,6 +100,9 @@ impl RowAction {
             RowAction::Cancel { oid, .. } => format!("cancel-order-{oid}").into(),
             RowAction::CancelAll => "cancel-all".into(),
             RowAction::CancelTwap { twap_id, .. } => format!("cancel-twap-{twap_id}").into(),
+            RowAction::ToggleOrder(oid) => format!("select-order-{oid}").into(),
+            RowAction::ToggleAllOrders => "select-all-orders".into(),
+            RowAction::CancelSelected => "cancel-selected".into(),
         }
     }
 }
@@ -168,6 +180,15 @@ impl Cell {
         self
     }
 
+    /// A selection box that runs `action` (or is disabled without one).
+    pub fn check(checked: bool, action: Option<RowAction>) -> Self {
+        Self {
+            kind: CellKind::Check(checked),
+            actions: vec![action],
+            ..Self::text("", Tone::Default)
+        }
+    }
+
     pub fn with_side(mut self, long: bool) -> Self {
         self.side = Some(long);
         self
@@ -200,6 +221,7 @@ impl Row {
         match self {
             Row::Data(cells) => cells
                 .iter()
+                .filter(|cell| !matches!(cell.kind, CellKind::Check(_)))
                 .map(Cell::label)
                 .collect::<Vec<_>>()
                 .join(" | "),
@@ -232,7 +254,8 @@ pub const fn right(title: &'static str, width: f32) -> Column {
     }
 }
 
-pub fn header(columns: &[Column], cx: &App) -> Div {
+/// The column titles. `first`, when given, takes the first column's place (a select-all box).
+pub fn header(columns: &[Column], mut first: Option<AnyElement>, cx: &App) -> Div {
     let theme = cx.theme();
     h_flex()
         .flex_none()
@@ -244,13 +267,15 @@ pub fn header(columns: &[Column], cx: &App) -> Div {
         .border_color(theme.border)
         .text_xs()
         .text_color(theme.muted_foreground)
-        .children(columns.iter().map(|column| {
-            div()
+        .children(columns.iter().enumerate().map(|(i, column)| {
+            let cell = div()
                 .w(relative(column.width / 100.))
                 .px_1()
-                .when(column.right, |cell| cell.text_right())
-                .truncate()
-                .child(column.title.to_uppercase())
+                .when(column.right, |cell| cell.text_right());
+            match first.take().filter(|_| i == 0) {
+                Some(first) => cell.child(first),
+                None => cell.truncate().child(column.title.to_uppercase()),
+            }
         }))
 }
 
@@ -311,6 +336,24 @@ fn render_cell(index: usize, cell: &Cell, column: &Column, on_action: &OnAction,
         .overflow_hidden()
         .when(column.right, |cell| cell.items_end())
         .gap_px();
+    if let CellKind::Check(checked) = cell.kind {
+        let action = cell.actions.first().cloned().flatten();
+        let id: ElementId = match &action {
+            Some(action) => action.id().into(),
+            None => ("check", index).into(),
+        };
+        let checkbox = Checkbox::new(id)
+            .checked(checked)
+            .disabled(action.is_none());
+        let checkbox = match action {
+            Some(action) => {
+                let on_action = on_action.clone();
+                checkbox.on_click(move |_, window, cx| on_action(&action, window, cx))
+            }
+            None => checkbox,
+        };
+        return wrap.child(checkbox);
+    }
     if cell.kind == CellKind::Action {
         return wrap.child(h_flex().gap_1().children(cell.parts.iter().enumerate().map(
             |(i, part)| {

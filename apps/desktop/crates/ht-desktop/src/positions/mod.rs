@@ -30,7 +30,7 @@ use crate::store::SelectedMarket;
 use crate::trade::{Trading, actions};
 use crate::user::{AccountData, Viewing};
 pub use rows::Tab;
-use rows::{Body, Caption, TabView, Writes, count, view};
+use rows::{Body, Caption, SelectAll, TabView, Writes, count, view};
 pub use summary::AccountSummary;
 pub use table::RowAction;
 use table::{OnAction, Row};
@@ -89,6 +89,8 @@ pub struct AccountPanel {
     trading: Option<Entity<Trading>>,
     /// The web's `hideSmallBalances`, on by default. Balances only.
     hide_small: bool,
+    /// Ticked open orders, by oid. Open Orders only.
+    selected_orders: Vec<u64>,
     watch: Entity<InputState>,
     watch_error: Option<SharedString>,
     /// The rows of the last render, read by the virtual list.
@@ -129,6 +131,7 @@ impl AccountPanel {
             markets,
             trading,
             hide_small: true,
+            selected_orders: Vec::new(),
             watch,
             watch_error: None,
             rows: Rc::default(),
@@ -203,27 +206,87 @@ impl AccountPanel {
             busy_assets: trading.busy_assets(),
             cancelling: trading.cancelling_oids(),
             cancelling_twap: trading.is_cancelling_twap(),
+            selected: self.selected_orders.clone(),
         }
     }
 
-    fn on_action(&self) -> OnAction {
+    /// Selection stays in the panel; writes go to [`actions::run`].
+    fn on_action(&self, cx: &Context<Self>) -> OnAction {
         let (trading, data, markets) = (
             self.trading.clone(),
             self.data.clone(),
             self.markets.clone(),
         );
-        Rc::new(move |action, window, cx| {
-            if let Some(trading) = &trading {
-                actions::run(action, trading, &data, &markets, window, cx);
+        let this = cx.entity().downgrade();
+        Rc::new(move |action, window, cx| match action {
+            RowAction::ToggleOrder(_) | RowAction::ToggleAllOrders | RowAction::CancelSelected => {
+                this.update(cx, |this, cx| this.on_selection(action, cx))
+                    .ok();
+            }
+            _ => {
+                if let Some(trading) = &trading {
+                    actions::run(action, trading, &data, &markets, window, cx);
+                }
             }
         })
+    }
+
+    /// `handleToggleOrder`, `handleToggleAll` and `handleCancelSelected` in `orders-tab.tsx`.
+    fn on_selection(&mut self, action: &RowAction, cx: &mut Context<Self>) {
+        let open: Vec<(String, u64)> = self
+            .data
+            .read(cx)
+            .open_orders()
+            .unwrap_or_default()
+            .iter()
+            .map(|order| (order.coin.clone(), order.oid))
+            .collect();
+        self.selected_orders
+            .retain(|oid| open.iter().any(|(_, open)| open == oid));
+        match action {
+            RowAction::ToggleOrder(oid) => match self.selected_orders.iter().position(|o| o == oid)
+            {
+                Some(index) => {
+                    self.selected_orders.remove(index);
+                }
+                None => self.selected_orders.push(*oid),
+            },
+            RowAction::ToggleAllOrders => {
+                self.selected_orders = if self.selected_orders.len() == open.len() {
+                    Vec::new()
+                } else {
+                    open.iter().map(|(_, oid)| *oid).collect()
+                };
+            }
+            RowAction::CancelSelected => {
+                let Some(trading) = self.trading.clone() else {
+                    return;
+                };
+                // The web's `fresh`: in table order, skipping any cancel already going.
+                let cancelling = trading.read(cx).cancelling_oids();
+                let fresh: Vec<(&str, u64)> = open
+                    .iter()
+                    .filter(|(_, oid)| self.selected_orders.contains(oid))
+                    .filter(|(_, oid)| !cancelling.contains(oid))
+                    .map(|(coin, oid)| (coin.as_str(), *oid))
+                    .collect();
+                if self.data.read(cx).connected_address().is_none() {
+                    return;
+                }
+                if let Some(submission) = actions::cancel(&fresh, self.markets.read(cx)) {
+                    trading.update(cx, |trading, cx| trading.submit(submission, cx));
+                }
+            }
+            _ => {}
+        }
+        cx.notify();
     }
 
     fn render_rows(&mut self, range: Range<usize>, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let columns = self.tab.columns();
         let height = px(self.tab.row_height());
         let name = self.id("row");
-        let on_action = self.on_action();
+        let on_action = self.on_action(cx);
         range
             .filter_map(|index| {
                 let row = self.rows.get(index)?;
@@ -309,7 +372,7 @@ impl AccountPanel {
                             .disabled(action.is_none());
                         match action.clone() {
                             Some(action) => {
-                                let on_action = self.on_action();
+                                let on_action = self.on_action(cx);
                                 button
                                     .on_click(move |_, window, cx| on_action(&action, window, cx))
                                     .into_any_element()
@@ -327,6 +390,17 @@ impl AccountPanel {
                         .into_any_element(),
                 }
             }))
+    }
+
+    fn select_all(&self, all: SelectAll, cx: &Context<Self>) -> AnyElement {
+        let on_action = self.on_action(cx);
+        Checkbox::new(RowAction::ToggleAllOrders.id())
+            .accessibility_label("Select all orders")
+            .checked(all.checked)
+            .indeterminate(all.indeterminate)
+            .disabled(!all.enabled)
+            .on_click(move |_, window, cx| on_action(&RowAction::ToggleAllOrders, window, cx))
+            .into_any_element()
     }
 
     fn nobody(&self, text: &'static str, cx: &mut Context<Self>) -> Div {
@@ -408,7 +482,11 @@ impl Render for AccountPanel {
                 v_flex()
                     .flex_1()
                     .min_h_0()
-                    .child(table::header(self.tab.columns(), cx))
+                    .child(table::header(
+                        self.tab.columns(),
+                        view.select_all.map(|all| self.select_all(all, cx)),
+                        cx,
+                    ))
                     .child(
                         uniform_list(
                             self.id("rows"),
