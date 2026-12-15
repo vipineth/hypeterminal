@@ -861,3 +861,31 @@ async fn a_market_order_uses_the_slippage_setting(cx: &mut TestAppContext) {
         "1% prices the order apart from the 2.5% default"
     );
 }
+
+/// Hyperliquid fills a triggered market stop or take profit within its own 10%, not the
+/// slippage setting, so the summary says so.
+#[gpui_kit::test]
+async fn market_triggers_show_the_exchange_slippage(cx: &mut TestAppContext) {
+    let preferences = cx.new(|_| Preferences::unsaved());
+    cx.update(|cx| cx.set_global(PreferencesGlobal(preferences.clone())));
+    preferences.update(cx, |preferences, cx| {
+        preferences.set_slippage_percent(0.1, cx)
+    });
+    let h = open(cx, "trigger-slippage", Network::Testnet);
+    h.connect(cx);
+    h.click(cx, "order-type-market");
+    assert_eq!(
+        h.label(cx, "order-summary-slippage").as_deref(),
+        Some("0.1%")
+    );
+    for order_type in ["order-type-stop-market", "order-type-tp-market"] {
+        h.click(cx, order_type);
+        assert_eq!(
+            h.label(cx, "order-summary-slippage").as_deref(),
+            Some("10% (set by Hyperliquid)"),
+            "{order_type}"
+        );
+    }
+    h.click(cx, "order-type-stop-limit");
+    assert_eq!(h.label(cx, "order-summary-slippage"), None);
+}
