@@ -8,6 +8,7 @@
 mod connection;
 pub mod policy;
 pub mod types;
+pub mod user;
 
 use std::marker::PhantomData;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -24,6 +25,7 @@ use types::{
     ActiveAssetCtx, ActiveSpotAssetCtx, AllDexsAssetCtxs, AllMids, Bbo, Candle, L2Book,
     SpotAssetCtx, Trade, WsData,
 };
+use user::{UserData, UserSubscription};
 
 /// Connection lifecycle. `Connecting -> Open`; a failure from either goes to `Backoff`, or to
 /// `Cooldown` once the attempt limit is spent; both wait, then go back to `Connecting`.
@@ -102,11 +104,14 @@ pub(crate) enum Subscription {
     Bbo {
         coin: String,
     },
+    #[serde(untagged)]
+    User(UserSubscription),
 }
 
 impl Subscription {
     fn method(&self) -> &'static str {
         match self {
+            Subscription::User(user) => user.method(),
             Subscription::AllMids { .. } => "allMids",
             Subscription::L2Book { .. } => "l2Book",
             Subscription::Trades { .. } => "trades",
@@ -144,6 +149,7 @@ impl Subscription {
             (Subscription::AllDexsAssetCtxs, WsData::AllDexsAssetCtxs(_)) => true,
             (Subscription::SpotAssetCtxs, WsData::SpotAssetCtxs(_)) => true,
             (Subscription::Bbo { coin }, WsData::Bbo(bbo)) => *coin == bbo.coin,
+            (Subscription::User(subscription), WsData::User(data)) => subscription.matches(data),
             _ => false,
         }
     }
@@ -177,6 +183,30 @@ feed_data! {
     AllDexsAssetCtxs => AllDexsAssetCtxs,
     SpotAssetCtxs => Vec<SpotAssetCtx>,
     Bbo => Bbo,
+    User => UserData,
+}
+
+/// The account streams the web's account views subscribe to, with the web's parameters:
+/// `openOrders` across every dex, `userFills` aggregated by time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum UserStream {
+    WebData3,
+    AllDexsClearinghouseState,
+    SpotState,
+    OpenOrders,
+    UserFills,
+    UserFundings,
+}
+
+impl UserStream {
+    pub const ALL: [UserStream; 6] = [
+        UserStream::WebData3,
+        UserStream::AllDexsClearinghouseState,
+        UserStream::SpotState,
+        UserStream::OpenOrders,
+        UserStream::UserFills,
+        UserStream::UserFundings,
+    ];
 }
 
 /// A live subscription. Dropping the last `Feed` for a subscription unsubscribes it.
@@ -345,6 +375,27 @@ impl WsClient {
         self.subscribe(Subscription::Bbo {
             coin: coin.to_owned(),
         })
+    }
+
+    /// One account's stream. `user` may be checksummed; it goes out lowercase.
+    pub fn user_stream(&self, user: &str, stream: UserStream) -> Feed<UserData> {
+        let user = user::wire_user(user);
+        self.subscribe(Subscription::User(match stream {
+            UserStream::WebData3 => UserSubscription::WebData3 { user },
+            UserStream::AllDexsClearinghouseState => {
+                UserSubscription::AllDexsClearinghouseState { user }
+            }
+            UserStream::SpotState => UserSubscription::SpotState { user },
+            UserStream::OpenOrders => UserSubscription::OpenOrders {
+                user,
+                dex: user::ALL_DEXS.into(),
+            },
+            UserStream::UserFills => UserSubscription::UserFills {
+                user,
+                aggregate_by_time: true,
+            },
+            UserStream::UserFundings => UserSubscription::UserFundings { user },
+        }))
     }
 
     fn subscribe<T: FeedData>(&self, subscription: Subscription) -> Feed<T> {

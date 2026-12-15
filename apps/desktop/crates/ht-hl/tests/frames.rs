@@ -33,6 +33,7 @@ fn typed_data(data: &WsData) -> Value {
         WsData::AllDexsAssetCtxs(value) => serde_json::to_value(value),
         WsData::SpotAssetCtxs(value) => serde_json::to_value(value),
         WsData::Bbo(value) => serde_json::to_value(value),
+        WsData::User(_) => unreachable!("account frames are checked in user_frames.rs"),
     }
     .unwrap()
 }
