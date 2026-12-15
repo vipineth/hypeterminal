@@ -1,5 +1,5 @@
 # Settings on the real app: Cmd-, opens them, the theme switches both ways, and the network
-# switch rebuilds the data layer on testnet with the Testnet badge in the header.
+# switch rebuilds the data layer on testnet under the web's testnet banner.
 windows
 wait 2000
 key cmd-,
@@ -15,7 +15,7 @@ wait 300
 move id:theme-toggle label:"Switch to light mode"
 click id:settings-network-testnet
 wait 500
-move id:network-badge label:Testnet
+move id:testnet-banner label:"You are on Testnet"
 wait 8000
 move id:market-button label:BTC-USDC
 screenshot $OUT/settings-testnet.png

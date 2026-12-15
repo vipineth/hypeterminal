@@ -13,7 +13,7 @@ use tokio::runtime::Handle;
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::watch;
 
-use super::{OpenSettings, Preferences, RunningNetwork};
+use super::{OpenSettings, Preferences};
 use crate::account::keystore::SecretStore;
 use crate::account::{Account, AgentCheck, InfoAgentCheck};
 use crate::chart::CandleSource;
@@ -127,7 +127,6 @@ fn start(
     cx: &mut App,
 ) -> Entity<Shell> {
     let parts = backend.start(network, cx);
-    cx.set_global(RunningNetwork(network));
     let markets = cx.new(|cx| Markets::new(parts.markets, cx));
     let connection = cx.new(|cx| Connection::new(parts.connection, cx));
     let account = cx.new(|cx| {
