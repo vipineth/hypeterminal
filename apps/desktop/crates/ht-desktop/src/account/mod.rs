@@ -20,10 +20,11 @@ use tokio::runtime::Handle;
 use tokio::sync::oneshot;
 use zeroize::Zeroizing;
 
-pub use connect::AccountButton;
+pub use connect::{AccountButton, open_connect_dialog};
 use keystore::SecretStore;
 
 use crate::store::{SavedAccount, Store};
+use crate::trade::{Exchange, Reply};
 
 /// Asks Hyperliquid whether `agent` may trade `account`.
 pub trait AgentCheck: 'static {
@@ -113,7 +114,11 @@ impl fmt::Display for ConnectError {
             Self::AgentExpired { valid_until } => {
                 write!(f, "This key's approval expired on {}.", date(*valid_until))
             }
-            Self::Check(message) => write!(f, "Could not check with Hyperliquid: {message}"),
+            Self::Check(message) => write!(
+                f,
+                "Could not check with Hyperliquid: {}",
+                crate::trade::plain_error(message)
+            ),
             Self::Keystore(message) => write!(f, "Could not save the key: {message}"),
         }
     }
@@ -149,7 +154,25 @@ pub struct Account {
     store: Store,
     keystore: Arc<dyn SecretStore>,
     check: Arc<dyn AgentCheck>,
+    /// The account's one exchange client, so every write shares its nonce source.
+    exchange: Arc<dyn Exchange>,
     _check: Option<Task<()>>,
+}
+
+/// The connected account's agent key, loaded for one write, and the client that sends it.
+pub struct Signer {
+    key: PrivateKey,
+    exchange: Arc<dyn Exchange>,
+}
+
+impl Signer {
+    pub fn send(
+        self,
+        action: ht_core::signing::L1Action,
+        mainnet: Option<ht_hl::exchange::MainnetOptIn>,
+    ) -> oneshot::Receiver<Reply> {
+        self.exchange.send(self.key, action, mainnet)
+    }
 }
 
 /// The app's one account, for views that cannot be handed it (the shell's header).
@@ -164,6 +187,7 @@ impl Account {
         store: Store,
         keystore: Arc<dyn SecretStore>,
         check: Arc<dyn AgentCheck>,
+        exchange: Arc<dyn Exchange>,
         cx: &mut Context<Self>,
     ) -> Self {
         let mut account = Self {
@@ -172,6 +196,7 @@ impl Account {
             store,
             keystore,
             check,
+            exchange,
             _check: None,
         };
         if let Some(pending) = account.saved() {
@@ -190,6 +215,28 @@ impl Account {
 
     pub fn network(&self) -> Network {
         self.network
+    }
+
+    /// The agent key of the connected account, read from the keystore for one write. The key
+    /// stays in the keystore between writes.
+    pub fn signer(&self) -> Result<Signer, String> {
+        let AccountState::Connected(connected) = &self.state else {
+            return Err("Connect a trading account first.".into());
+        };
+        let hex = self
+            .keystore
+            .load(&entry(self.network, &connected.address))
+            .map_err(|error| format!("Could not read the agent key: {error}"))?
+            .ok_or_else(|| "The agent key is missing. Connect the account again.".to_owned())?;
+        let key = PrivateKey::from_hex(&hex)
+            .map_err(|_| "The saved agent key is damaged. Connect the account again.".to_owned())?;
+        if key.address() != connected.agent_address {
+            return Err("The saved agent key does not match. Connect the account again.".into());
+        }
+        Ok(Signer {
+            key,
+            exchange: self.exchange.clone(),
+        })
     }
 
     pub fn connect(&mut self, credentials: Credentials, cx: &mut Context<Self>) {

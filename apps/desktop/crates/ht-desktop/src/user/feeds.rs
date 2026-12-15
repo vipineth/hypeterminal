@@ -12,6 +12,8 @@ use crate::hl::Hyperliquid;
 
 pub trait UserFeeds {
     fn stream(&self, user: &str, stream: UserStream) -> Stream<UserData>;
+    /// `activeAssetData` for one coin: the order ticket's margin, max sizes and leverage.
+    fn active_asset_data(&self, user: &str, coin: &str) -> Stream<UserData>;
 }
 
 /// The real feeds: the app's shared websocket.
@@ -37,6 +39,14 @@ impl UserFeeds for HlUserFeeds {
             data
         })
     }
+
+    fn active_asset_data(&self, user: &str, coin: &str) -> Stream<UserData> {
+        forward(
+            &self.runtime,
+            self.ws.active_asset_data(user, coin),
+            |data| data,
+        )
+    }
 }
 
 /// Test feeds: records every subscription and hands the test its sending ends.
@@ -53,6 +63,8 @@ pub mod fake {
     #[derive(Default)]
     pub struct FakeUserFeeds {
         pub subs: RefCell<Vec<(String, UserStream, Sub<UserData>)>>,
+        /// `activeAssetData` subscriptions: user, coin and the sending end.
+        pub quotes: RefCell<Vec<(String, String, Sub<UserData>)>>,
     }
 
     impl FakeUserFeeds {
@@ -66,6 +78,21 @@ pub mod fake {
                 .map(|(user, ..)| user.clone())
         }
 
+        /// Sends to the live `activeAssetData` subscription for the frame's coin.
+        pub fn send_quote(&self, data: ht_core::wire_account::ActiveAssetData) {
+            let quotes = self.quotes.borrow();
+            let (_, _, sub) = quotes
+                .iter()
+                .rev()
+                .find(|(_, coin, sub)| *coin == data.coin && !sub.is_closed())
+                .unwrap_or_else(|| {
+                    panic!("no live activeAssetData subscription for {}", data.coin)
+                });
+            sub.data
+                .send(UserData::ActiveAssetData(Box::new(data)))
+                .unwrap();
+        }
+
         pub fn send(&self, data: UserData) {
             let stream = match &data {
                 UserData::WebData3(_) => UserStream::WebData3,
@@ -74,6 +101,7 @@ pub mod fake {
                 UserData::OpenOrders(_) => UserStream::OpenOrders,
                 UserData::UserFills(_) => UserStream::UserFills,
                 UserData::UserFundings(_) => UserStream::UserFundings,
+                UserData::ActiveAssetData(data) => return self.send_quote((**data).clone()),
             };
             let subs = self.subs.borrow();
             let (_, _, sub) = subs
@@ -92,6 +120,20 @@ pub mod fake {
             self.subs.borrow_mut().push((
                 user.to_owned(),
                 stream,
+                Sub {
+                    data: data_tx,
+                    stale: stale_tx,
+                },
+            ));
+            Stream { data, stale }
+        }
+
+        fn active_asset_data(&self, user: &str, coin: &str) -> Stream<UserData> {
+            let (data_tx, data) = unbounded_channel();
+            let (stale_tx, stale) = watch::channel(false);
+            self.quotes.borrow_mut().push((
+                user.to_owned(),
+                coin.to_owned(),
                 Sub {
                     data: data_tx,
                     stale: stale_tx,

@@ -32,16 +32,20 @@ impl AccountButton {
     }
 
     fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let account = self.account.clone();
-        account.update(cx, |account, cx| account.clear_error(cx));
-        let dialog = cx.new(|cx| AccountDialog::new(account, window, cx));
-        window.open_dialog(cx, move |modal, _, _| {
-            modal
-                .title("Trading account")
-                .w(px(440.))
-                .child(dialog.clone())
-        });
+        open_connect_dialog(self.account.clone(), window, cx);
     }
+}
+
+/// The trading account dialog: the header button and the order ticket's Connect both open it.
+pub fn open_connect_dialog(account: Entity<Account>, window: &mut Window, cx: &mut App) {
+    account.update(cx, |account, cx| account.clear_error(cx));
+    let dialog = cx.new(|cx| AccountDialog::new(account, window, cx));
+    window.open_dialog(cx, move |modal, _, _| {
+        modal
+            .title("Trading account")
+            .w(px(440.))
+            .child(dialog.clone())
+    });
 }
 
 impl Render for AccountButton {

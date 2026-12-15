@@ -163,6 +163,8 @@ impl AccountData {
                     .fundings
                     .get_or_insert_with(fundings_history)
                     .apply(data.fundings, data.is_snapshot == Some(true)),
+                // Only the order ticket subscribes to it.
+                UserData::ActiveAssetData(_) => {}
             }
         }
     }
@@ -223,6 +225,14 @@ impl AccountData {
                 })
                 .collect(),
         )
+    }
+
+    /// The connected account, when it is the one viewed (never a watched address).
+    pub fn connected_address(&self) -> Option<Address> {
+        match self.viewing {
+            Viewing::Connected(address) => Some(address),
+            _ => None,
+        }
     }
 
     pub fn open_orders(&self) -> Option<&[FrontendOpenOrder]> {

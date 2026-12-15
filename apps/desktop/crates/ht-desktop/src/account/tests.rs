@@ -108,6 +108,7 @@ fn open_with(
             store.clone(),
             keys.clone(),
             Arc::new(FakeCheck(check)),
+            Arc::new(crate::trade::fake::FakeExchange::default()),
             cx,
         )
     });

@@ -1,0 +1,1334 @@
+//! The order entry dock panel: the web's `TradePanel` (`components/trade/tradebox/*`). The form
+//! is [`Form`], every number on screen comes from [`derive`], and the button submits through
+//! [`Trading`].
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::dock::{BasePanel, Panel, PanelEvent};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::*;
+use ht_core::account::{AccountState, QuoteCheck, truncate_decimals};
+use ht_core::big::js_number_to_fixed;
+use ht_core::display::{Locale, NumInput, NumberOpts, PriceOpts, TokenOpts};
+use ht_core::market::Market;
+use ht_core::order_format::Side;
+use ht_core::order_plan::{DEFAULT_BUILDER_FEE, OrderType, SizeMode};
+use ht_core::signing::{L1Action, Tif, UpdateLeverageAction};
+use ht_hl::ws::user::UserData;
+
+use super::ticket::{
+    self, ButtonAction, ButtonVariant, Connection, Form, Inputs, MarginMode, SIZE_PERCENTS, Ticket,
+    accept_number, is_number_text,
+};
+use super::{OrderLabel, QueueOrderType, Reading, Submission, Trading, TradingEvent};
+use crate::account::{Account, AccountState as AccountConnection, open_connect_dialog};
+use crate::book::OrderEntryDraft;
+use crate::feeds::{Live, Stream};
+use crate::markets::Markets;
+use crate::store::SelectedMarket;
+use crate::theme;
+use crate::user::AccountData;
+use crate::user::feeds::{HlUserFeeds, UserFeeds};
+
+const LOCALE: Locale = Locale::EnUs;
+/// Prices take any decimals on the web; the order rules round them. A cap keeps pasted noise out.
+const PRICE_INPUT_DECIMALS: usize = 12;
+const WEB_APP: &str = "https://app.hypeterminal.com";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Field {
+    Limit,
+    Trigger,
+    Size,
+    ScaleStart,
+    ScaleEnd,
+    ScaleLevels,
+    TwapHours,
+    TwapMinutes,
+    Tp,
+    Sl,
+    Leverage,
+}
+
+impl Field {
+    const ALL: [Field; 11] = [
+        Field::Limit,
+        Field::Trigger,
+        Field::Size,
+        Field::ScaleStart,
+        Field::ScaleEnd,
+        Field::ScaleLevels,
+        Field::TwapHours,
+        Field::TwapMinutes,
+        Field::Tp,
+        Field::Sl,
+        Field::Leverage,
+    ];
+
+    fn id(self) -> &'static str {
+        match self {
+            Field::Limit => "order-limit-price",
+            Field::Trigger => "order-trigger-price",
+            Field::Size => "order-size",
+            Field::ScaleStart => "order-scale-start",
+            Field::ScaleEnd => "order-scale-end",
+            Field::ScaleLevels => "order-scale-levels",
+            Field::TwapHours => "order-twap-hours",
+            Field::TwapMinutes => "order-twap-minutes",
+            Field::Tp => "order-tp-price",
+            Field::Sl => "order-sl-price",
+            Field::Leverage => "leverage-input",
+        }
+    }
+
+    fn placeholder(self) -> &'static str {
+        match self {
+            Field::ScaleLevels => "4",
+            Field::TwapHours | Field::TwapMinutes => "0",
+            Field::Leverage => "10",
+            _ => "0.00",
+        }
+    }
+
+    /// Whole numbers only.
+    fn integer(self) -> bool {
+        matches!(
+            self,
+            Field::ScaleLevels | Field::TwapHours | Field::TwapMinutes | Field::Leverage
+        )
+    }
+}
+
+/// A numeric input: the web's `NumberInput` refuses anything but digits and one point, so no
+/// sign or exponent ever reaches the number code.
+struct NumberField {
+    state: Entity<InputState>,
+    max_decimals: Rc<Cell<usize>>,
+}
+
+pub struct OrderEntryPanel {
+    markets: Entity<Markets>,
+    selected: Entity<SelectedMarket>,
+    account: Entity<Account>,
+    data: Entity<AccountData>,
+    trading: Entity<Trading>,
+    feeds: Option<Rc<dyn UserFeeds>>,
+    form: Form,
+    fields: Vec<(Field, NumberField)>,
+    /// `activeAssetData` for the connected account on the selected perp.
+    quote: QuoteCheck,
+    quote_key: Option<(String, String)>,
+    quote_stale: bool,
+    _quote: Option<Live>,
+    /// The margin and leverage editor (the web's `MarginModeModal`), open or not.
+    leverage_open: Option<MarginMode>,
+    focus: FocusHandle,
+    _observers: Vec<Subscription>,
+}
+
+impl OrderEntryPanel {
+    /// On the app's websocket, when the app has one.
+    pub fn for_app(
+        markets: Entity<Markets>,
+        selected: Entity<SelectedMarket>,
+        data: Entity<AccountData>,
+        trading: Entity<Trading>,
+        draft: Entity<OrderEntryDraft>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let feeds = HlUserFeeds::from_app(cx).map(|feeds| Rc::new(feeds) as Rc<dyn UserFeeds>);
+        Self::new(markets, selected, data, trading, draft, feeds, window, cx)
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "every input is a distinct app entity"
+    )]
+    pub fn new(
+        markets: Entity<Markets>,
+        selected: Entity<SelectedMarket>,
+        data: Entity<AccountData>,
+        trading: Entity<Trading>,
+        draft: Entity<OrderEntryDraft>,
+        feeds: Option<Rc<dyn UserFeeds>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let account = trading.read(cx).account().clone();
+        let fields: Vec<(Field, NumberField)> = Field::ALL
+            .iter()
+            .map(|field| {
+                let max_decimals = Rc::new(Cell::new(if field.integer() {
+                    0
+                } else {
+                    PRICE_INPUT_DECIMALS
+                }));
+                let max = max_decimals.clone();
+                let state = cx.new(|cx| {
+                    InputState::new(window, cx)
+                        .placeholder(field.placeholder())
+                        .validate(move |text, _| {
+                            is_number_text(text) && accept_number("", text, max.get()) == text
+                        })
+                });
+                (
+                    *field,
+                    NumberField {
+                        state,
+                        max_decimals,
+                    },
+                )
+            })
+            .collect();
+        let mut observers = vec![
+            cx.observe(&markets, |this, _, cx| this.follow(cx)),
+            cx.observe(&selected, |this, _, cx| this.follow(cx)),
+            cx.observe(&data, |this, _, cx| this.follow(cx)),
+            cx.observe(&account, |this, _, cx| this.follow(cx)),
+            cx.observe(&trading, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&trading, window, |this, _, event, window, cx| match event {
+                TradingEvent::TicketSettled { clear: true } => this.reset_form(window, cx),
+                TradingEvent::TicketSettled { clear: false } => {}
+            }),
+            cx.observe_in(&draft, window, |this, draft, window, cx| {
+                if let Some(price) = draft.update(cx, |draft, _| draft.take()) {
+                    this.form.take_book_price(price);
+                    this.sync_input(Field::Limit, window, cx);
+                    cx.notify();
+                }
+            }),
+        ];
+        for (field, number) in &fields {
+            let field = *field;
+            observers.push(cx.subscribe_in(
+                &number.state,
+                window,
+                move |this, state, event: &InputEvent, window, cx| {
+                    if let InputEvent::Change = event {
+                        let text = state.read(cx).value().to_string();
+                        this.typed(field, &text, window, cx);
+                    }
+                },
+            ));
+        }
+        let mut panel = Self {
+            markets,
+            selected,
+            account,
+            data,
+            trading,
+            feeds,
+            form: Form::default(),
+            fields,
+            quote: QuoteCheck::Waiting,
+            quote_key: None,
+            quote_stale: false,
+            _quote: None,
+            leverage_open: None,
+            focus: cx.focus_handle(),
+            _observers: observers,
+        };
+        panel.sync_all(window, cx);
+        panel.follow(cx);
+        panel
+    }
+
+    /// A field's text by its element id.
+    #[cfg(test)]
+    pub fn field_text(&self, id: &str, cx: &App) -> String {
+        Field::ALL
+            .iter()
+            .find(|field| field.id() == id)
+            .map(|field| self.input(*field).state.read(cx).value().to_string())
+            .unwrap_or_else(|| panic!("no field {id}"))
+    }
+
+    fn input(&self, field: Field) -> &NumberField {
+        &self
+            .fields
+            .iter()
+            .find(|(f, _)| *f == field)
+            .expect("every field has an input")
+            .1
+    }
+
+    fn market<'a>(&self, cx: &'a App) -> Option<&'a Market> {
+        let name = self.selected.read(cx).name().clone();
+        self.markets.read(cx).market(&name)
+    }
+
+    fn mark_px(&self, cx: &App) -> Option<String> {
+        let name = self.selected.read(cx).name().clone();
+        self.markets
+            .read(cx)
+            .ctx(&name)
+            .and_then(|ctx| ctx.mark_px.clone())
+    }
+
+    fn connection(&self, cx: &App) -> Connection {
+        match self.account.read(cx).state() {
+            AccountConnection::Connected(_) => Connection::Connected,
+            AccountConnection::Checking => Connection::Checking,
+            AccountConnection::Disconnected | AccountConnection::Failed(_) => {
+                Connection::Disconnected
+            }
+        }
+    }
+
+    /// Follows the connected account and selected perp with one `activeAssetData` feed.
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        let user = self
+            .data
+            .read(cx)
+            .connected_address()
+            .map(|a| a.to_string());
+        let coin = self
+            .market(cx)
+            .and_then(Market::perp)
+            .map(|perp| perp.name.clone());
+        // `useEffect`: spot has no trigger orders.
+        if self.market(cx).is_some_and(|m| m.perp().is_none()) && self.form.order_type.is_trigger()
+        {
+            self.form.set_order_type(OrderType::Market);
+        }
+        let key = user.zip(coin);
+        if key != self.quote_key {
+            self.quote_key = key.clone();
+            self.quote = QuoteCheck::Waiting;
+            self.quote_stale = false;
+            self._quote = match (key, self.feeds.clone()) {
+                (Some((user, coin)), Some(feeds)) => {
+                    let stream: Stream<UserData> = feeds.active_asset_data(&user, &coin);
+                    Some(Live::spawn(
+                        stream,
+                        cx,
+                        Self::apply_quote,
+                        Self::set_quote_stale,
+                    ))
+                }
+                _ => None,
+            };
+        }
+        cx.notify();
+    }
+
+    fn apply_quote(&mut self, batch: Vec<UserData>) {
+        if let Some(UserData::ActiveAssetData(data)) = batch.into_iter().last() {
+            self.quote = QuoteCheck::Live(*data);
+        }
+    }
+
+    fn set_quote_stale(&mut self, stale: bool) {
+        self.quote_stale = stale;
+    }
+
+    /// `QuoteCheck` as `computeQuote` reads it: a stale feed is waiting.
+    fn quote(&self) -> QuoteCheck {
+        if self.quote_stale {
+            QuoteCheck::Waiting
+        } else {
+            self.quote.clone()
+        }
+    }
+
+    pub fn ticket(&self, cx: &App) -> Ticket {
+        let market = self.market(cx);
+        let mark_px = self.mark_px(cx);
+        let data = self.data.read(cx);
+        let account = if data.connected_address().is_some() {
+            data.account_state()
+        } else {
+            AccountState::Loading
+        };
+        let quote = self.quote();
+        let position_szi = market.and_then(|market| {
+            data.positions()?
+                .into_iter()
+                .find(|p| p.coin == market.name())
+                .map(|p| p.szi.clone())
+        });
+        ticket::derive(
+            &self.form,
+            &Inputs {
+                market,
+                mark_px: mark_px.as_deref(),
+                connection: self.connection(cx),
+                account: &account,
+                quote: &quote,
+                position_szi: position_szi.as_deref(),
+                submitting: self.trading.read(cx).is_submitting(),
+            },
+        )
+    }
+
+    /// A field's text changed: accept it the way the web's `NumberInput` does.
+    fn typed(&mut self, field: Field, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let ticket = self.ticket(cx);
+        let max = match field {
+            Field::Size => ticket.size_input_decimals as usize,
+            f if f.integer() => 0,
+            _ => PRICE_INPUT_DECIMALS,
+        };
+        let previous = self.text(field, &ticket);
+        let accepted = accept_number(&previous, text, max);
+        let market = self.market(cx).cloned();
+        match field {
+            Field::Limit => self.form.limit_price = accepted.clone(),
+            Field::Trigger => self.form.trigger_price = accepted.clone(),
+            Field::Size => ticket::set_size(&mut self.form, market.as_ref(), accepted.clone()),
+            Field::ScaleStart => self.form.scale_start = accepted.clone(),
+            Field::ScaleEnd => self.form.scale_end = accepted.clone(),
+            Field::ScaleLevels => self.form.scale_levels = ticket::scale_levels(&accepted),
+            Field::TwapHours | Field::TwapMinutes => {
+                let (hours, minutes) = ticket::twap_hours_minutes(self.form.twap_minutes);
+                let (hours, minutes) = match field {
+                    Field::TwapHours => (accepted.clone(), minutes.to_string()),
+                    _ => (hours.to_string(), accepted.clone()),
+                };
+                self.form.twap_minutes = ticket::twap_total(&hours, &minutes);
+            }
+            Field::Tp => self.form.tp_price = accepted.clone(),
+            Field::Sl => self.form.sl_price = accepted.clone(),
+            Field::Leverage => {}
+        }
+        if accepted != text {
+            self.set_input(field, &accepted, window, cx);
+        }
+        cx.notify();
+    }
+
+    /// What a field shows for the form as it stands.
+    fn text(&self, field: Field, ticket: &Ticket) -> String {
+        let (hours, minutes) = ticket::twap_hours_minutes(self.form.twap_minutes);
+        match field {
+            Field::Limit => self.form.limit_price.clone(),
+            Field::Trigger => self.form.trigger_price.clone(),
+            Field::Size => ticket.size_input.clone(),
+            Field::ScaleStart => self.form.scale_start.clone(),
+            Field::ScaleEnd => self.form.scale_end.clone(),
+            Field::ScaleLevels => ht_core::big::js_number_string(self.form.scale_levels),
+            Field::TwapHours => {
+                if hours > 0 {
+                    hours.to_string()
+                } else {
+                    String::new()
+                }
+            }
+            Field::TwapMinutes => {
+                if minutes > 0 {
+                    minutes.to_string()
+                } else {
+                    String::new()
+                }
+            }
+            Field::Tp => self.form.tp_price.clone(),
+            Field::Sl => self.form.sl_price.clone(),
+            // Not part of the form: read where it is applied.
+            Field::Leverage => String::new(),
+        }
+    }
+
+    fn set_input(&self, field: Field, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let state = self.input(field).state.clone();
+        let text = text.to_owned();
+        state.update(cx, |input, cx| {
+            if input.value() != text.as_str() {
+                input.set_value(text, window, cx);
+            }
+        });
+    }
+
+    fn sync_input(&mut self, field: Field, window: &mut Window, cx: &mut Context<Self>) {
+        let ticket = self.ticket(cx);
+        let text = self.text(field, &ticket);
+        self.input(Field::Size)
+            .max_decimals
+            .set(ticket.size_input_decimals as usize);
+        self.set_input(field, &text, window, cx);
+    }
+
+    fn sync_all(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        for field in Field::ALL {
+            if field != Field::Leverage {
+                self.sync_input(field, window, cx);
+            }
+        }
+    }
+
+    fn reset_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.form.reset();
+        self.sync_all(window, cx);
+        cx.notify();
+    }
+
+    fn set_side(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
+        self.form.side = side;
+        self.sync_input(Field::Size, window, cx);
+        cx.notify();
+    }
+
+    fn set_order_type(&mut self, order_type: OrderType, cx: &mut Context<Self>) {
+        self.form.set_order_type(order_type);
+        cx.notify();
+    }
+
+    fn toggle_size_mode(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let ticket = self.ticket(cx);
+        let market = self.market(cx).cloned();
+        ticket::toggle_size_mode(&mut self.form, market.as_ref(), &ticket);
+        self.sync_input(Field::Size, window, cx);
+        cx.notify();
+    }
+
+    fn apply_percent(&mut self, pct: u32, window: &mut Window, cx: &mut Context<Self>) {
+        let ticket = self.ticket(cx);
+        if let Some(size) = ticket::size_for_percent_of(&self.form, &ticket, f64::from(pct)) {
+            let market = self.market(cx).cloned();
+            ticket::set_size(&mut self.form, market.as_ref(), size);
+            self.sync_input(Field::Size, window, cx);
+        }
+        cx.notify();
+    }
+
+    fn mid(&mut self, field: Field, window: &mut Window, cx: &mut Context<Self>) {
+        let ticket = self.ticket(cx);
+        if ticket.mark_px <= 0.0 {
+            return;
+        }
+        let text = js_number_to_fixed(ticket.mark_px, ticket.price_decimals);
+        match field {
+            Field::Trigger => self.form.trigger_price = text,
+            _ => self.form.limit_price = text,
+        }
+        self.sync_input(field, window, cx);
+        cx.notify();
+    }
+
+    /// The button: connect, deposit on the web, or send the order.
+    pub fn press(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let ticket = self.ticket(cx);
+        if ticket.button.disabled {
+            return;
+        }
+        match ticket.button.action {
+            ButtonAction::Connect => open_connect_dialog(self.account.clone(), window, cx),
+            ButtonAction::Deposit => cx.open_url(WEB_APP),
+            ButtonAction::Nothing => {}
+            ButtonAction::Submit => self.submit(&ticket, cx),
+        }
+    }
+
+    fn submit(&mut self, ticket: &Ticket, cx: &mut Context<Self>) {
+        let Some(market) = self.market(cx).cloned() else {
+            return;
+        };
+        let mark_px = self.mark_px(cx).unwrap_or_default();
+        let plan_id = self.trading.read(cx).plan_id();
+        let built = ticket::submission(
+            &self.form,
+            ticket,
+            &market,
+            &mark_px,
+            ticket::DEFAULT_SLIPPAGE_BPS,
+            &plan_id,
+        );
+        let form = &self.form;
+        self.trading.update(cx, |trading, cx| match built {
+            Ok(submission) => trading.submit(submission, cx),
+            Err(error) => trading.report_not_sent(
+                OrderLabel {
+                    market: ticket.base_token.clone(),
+                    is_buy: form.side == Side::Buy,
+                    size: truncate_decimals(&ticket.order_size, ticket.sz_decimals),
+                    price: None,
+                    order_type: QueueOrderType::Market,
+                    tp_price: None,
+                    sl_price: None,
+                },
+                error.to_string(),
+                cx,
+            ),
+        });
+    }
+
+    fn open_leverage(&mut self, ticket: &Ticket, window: &mut Window, cx: &mut Context<Self>) {
+        self.leverage_open = Some(ticket.margin_mode);
+        self.set_input(Field::Leverage, &ticket.leverage.to_string(), window, cx);
+        cx.notify();
+    }
+
+    /// `applyMarginAndLeverage`: `updateLeverage` with the chosen mode and the leverage clamped to
+    /// 1..=max.
+    fn apply_leverage(&mut self, cx: &mut Context<Self>) {
+        let Some(mode) = self.leverage_open else {
+            return;
+        };
+        let ticket = self.ticket(cx);
+        let Some(market) = self.market(cx).cloned() else {
+            return;
+        };
+        let Some(perp) = market.perp() else {
+            return;
+        };
+        let typed = self
+            .input(Field::Leverage)
+            .state
+            .read(cx)
+            .value()
+            .to_string();
+        let leverage = typed
+            .parse::<f64>()
+            .map_or(f64::from(ticket.leverage), f64::round)
+            .clamp(1.0, f64::from(ticket.capabilities.max_leverage.max(1)));
+        let is_cross = mode == MarginMode::Cross && !ticket.capabilities.is_only_isolated;
+        let asset = perp.asset_id.get();
+        let action = L1Action::UpdateLeverage(UpdateLeverageAction {
+            asset,
+            is_cross,
+            leverage: leverage as u32,
+        });
+        self.leverage_open = None;
+        self.trading.update(cx, |trading, cx| {
+            trading.submit(
+                Submission {
+                    action,
+                    reading: Reading::Leverage { asset },
+                },
+                cx,
+            );
+        });
+        cx.notify();
+    }
+}
+
+fn usd(value: f64) -> String {
+    ht_core::display::format_usd(LOCALE, NumInput::Num(value), NumberOpts::default())
+}
+
+fn price_text(value: f64, decimals: u32) -> String {
+    ht_core::display::format_price(
+        LOCALE,
+        NumInput::Num(value),
+        PriceOpts {
+            number: NumberOpts::decimals(decimals.min(100) as u8),
+            trim_zeros: None,
+        },
+    )
+}
+
+fn token_text(value: f64, decimals: u32, symbol: &str) -> String {
+    ht_core::display::format_token(
+        LOCALE,
+        NumInput::Num(value),
+        TokenOpts {
+            number: NumberOpts::decimals(decimals.min(100) as u8),
+            symbol: Some(symbol),
+        },
+    )
+}
+
+/// `convertFeeToPercentageString`: tenths of a basis point as a percent.
+fn builder_fee_text() -> String {
+    format!(
+        "{}%",
+        ht_core::big::js_number_string(f64::from(DEFAULT_BUILDER_FEE) / 1000.0)
+    )
+}
+
+impl OrderEntryPanel {
+    fn label(&self, text: impl Into<SharedString>, cx: &App) -> Div {
+        div()
+            .text_size(px(10.))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(cx.theme().muted_foreground)
+            .child(text.into())
+    }
+
+    fn number_input(&self, field: Field, disabled: bool) -> Input {
+        Input::new(&self.input(field).state)
+            .id(field.id())
+            .small()
+            .disabled(disabled)
+    }
+
+    fn price_row(
+        &self,
+        title: &'static str,
+        field: Field,
+        ticket: &Ticket,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let mid_id: SharedString = format!("{}-mid", field.id()).into();
+        v_flex()
+            .gap_1()
+            .pt_3()
+            .border_t_1()
+            .border_color(cx.theme().border)
+            .child(
+                h_flex()
+                    .justify_between()
+                    .child(self.label(title, cx))
+                    .when(ticket.mark_px > 0.0, |row| {
+                        row.child(
+                            Button::new(mid_id)
+                                .link()
+                                .xsmall()
+                                .label(format!(
+                                    "Mid {}",
+                                    js_number_to_fixed(ticket.mark_px, ticket.price_decimals)
+                                ))
+                                .disabled(ticket.form_disabled)
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.mid(field, window, cx)
+                                })),
+                        )
+                    }),
+            )
+            .child(self.number_input(field, ticket.form_disabled))
+    }
+
+    fn header(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Div {
+        let is_spot = ticket.is_spot;
+        let mut types = vec![(OrderType::Market, "Market"), (OrderType::Limit, "Limit")];
+        if !is_spot {
+            types.extend([
+                (OrderType::StopMarket, "Stop Market"),
+                (OrderType::StopLimit, "Stop Limit"),
+                (OrderType::TakeProfitMarket, "TP Market"),
+                (OrderType::TakeProfitLimit, "TP Limit"),
+            ]);
+        }
+        types.extend([(OrderType::Twap, "TWAP"), (OrderType::Scale, "Scale")]);
+        let current = self.form.order_type;
+        let margin = match ticket.margin_mode {
+            MarginMode::Cross => "Cross",
+            MarginMode::Isolated => "Isolated",
+        };
+        let leverage_label: SharedString = format!("{margin} · {}x", ticket.leverage).into();
+        v_flex()
+            .gap_3()
+            .child(h_flex().flex_wrap().gap_1().children(types.into_iter().map(
+                |(order_type, title)| {
+                    let id: SharedString =
+                        format!("order-type-{}", order_type_id(order_type)).into();
+                    Button::new(id)
+                        .xsmall()
+                        .ghost()
+                        .selected(order_type == current)
+                        .label(title)
+                        .on_click(
+                            cx.listener(move |this, _, _, cx| this.set_order_type(order_type, cx)),
+                        )
+                },
+            )))
+            .when(ticket.capabilities.is_leveraged, |header| {
+                let snapshot = ticket.clone();
+                header.child(
+                    h_flex().justify_end().child(
+                        Button::new("leverage-button")
+                            .xsmall()
+                            .ghost()
+                            .label(leverage_label.clone())
+                            .accessibility_label(leverage_label)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.open_leverage(&snapshot, window, cx)
+                            })),
+                    ),
+                )
+            })
+            .child(
+                h_flex()
+                    .gap_1()
+                    .child(self.side_button(Side::Buy, ticket, cx))
+                    .child(self.side_button(Side::Sell, ticket, cx)),
+            )
+    }
+
+    fn side_button(&self, side: Side, ticket: &Ticket, cx: &mut Context<Self>) -> Button {
+        let (id, label) = match side {
+            Side::Buy => ("side-buy", ticket.side_labels.0),
+            Side::Sell => ("side-sell", ticket.side_labels.1),
+        };
+        let active = self.form.side == side;
+        let button = Button::new(id).small().flex_1().label(label);
+        let button = match (active, side) {
+            (true, Side::Buy) => button.success(),
+            (true, Side::Sell) => button.danger(),
+            (false, _) => button.outline(),
+        };
+        button.on_click(cx.listener(move |this, _, window, cx| this.set_side(side, window, cx)))
+    }
+
+    fn leverage_editor(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let mode = self.leverage_open?;
+        let theme = cx.theme().clone();
+        let busy = self.market(cx).is_some_and(|m| {
+            self.trading
+                .read(cx)
+                .is_updating_leverage(m.asset_id().get())
+        });
+        Some(
+            v_flex()
+                .id("leverage-editor")
+                .test_support()
+                .gap_2()
+                .p_2()
+                .rounded(px(6.))
+                .border_1()
+                .border_color(theme.border)
+                .child(self.label("Margin mode", cx))
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .child(
+                            Button::new("margin-cross")
+                                .xsmall()
+                                .outline()
+                                .selected(mode == MarginMode::Cross)
+                                .disabled(ticket.capabilities.is_only_isolated)
+                                .label("Cross")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.leverage_open = Some(MarginMode::Cross);
+                                    cx.notify();
+                                })),
+                        )
+                        .child(
+                            Button::new("margin-isolated")
+                                .xsmall()
+                                .outline()
+                                .selected(mode == MarginMode::Isolated)
+                                .label("Isolated")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.leverage_open = Some(MarginMode::Isolated);
+                                    cx.notify();
+                                })),
+                        ),
+                )
+                .child(self.label(
+                    format!("Leverage (1-{}x)", ticket.capabilities.max_leverage),
+                    cx,
+                ))
+                .child(self.number_input(Field::Leverage, false))
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .justify_end()
+                        .child(
+                            Button::new("leverage-cancel")
+                                .xsmall()
+                                .ghost()
+                                .label("Cancel")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.leverage_open = None;
+                                    cx.notify();
+                                })),
+                        )
+                        .child(
+                            Button::new("leverage-apply")
+                                .xsmall()
+                                .primary()
+                                .loading(busy)
+                                .label("Apply")
+                                .on_click(cx.listener(|this, _, _, cx| this.apply_leverage(cx))),
+                        ),
+                ),
+        )
+    }
+
+    fn balance_rows(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Div {
+        let connected = self.connection(cx) == Connection::Connected;
+        let ready = matches!(
+            ticket.collateral,
+            ht_core::account::Collateral::Ready { .. }
+        );
+        let available = if connected && ready {
+            let decimals = if ticket.is_spot && self.form.side == Side::Sell {
+                ticket.sz_decimals
+            } else {
+                2
+            };
+            token_text(ticket.available_balance, decimals, &ticket.available_token)
+        } else {
+            ht_core::display::FALLBACK.to_owned()
+        };
+        v_flex()
+            .gap_1()
+            .text_size(px(10.))
+            .child(
+                h_flex()
+                    .justify_between()
+                    .child(self.label("AVAILABLE", cx))
+                    .when(connected, |row| {
+                        row.child(
+                            div()
+                                .id("order-available")
+                                .aria_label(SharedString::from(available.clone()))
+                                .test_support()
+                                .child(available),
+                        )
+                    }),
+            )
+            .when(!ticket.is_spot && ticket.position_size != 0.0, |rows| {
+                let sign = if ticket.position_size > 0.0 { "+" } else { "" };
+                let text = format!(
+                    "{sign}{} {}",
+                    truncate_decimals(
+                        &ht_core::big::js_number_string(ticket.position_size),
+                        ticket.sz_decimals
+                    ),
+                    ticket.base_token
+                );
+                let color = if ticket.position_size > 0.0 {
+                    theme::tokens(cx).market_up.hsla()
+                } else {
+                    theme::tokens(cx).market_down.hsla()
+                };
+                rows.child(
+                    h_flex()
+                        .justify_between()
+                        .child(self.label("POSITION", cx))
+                        .child(
+                            div()
+                                .id("order-position")
+                                .aria_label(SharedString::from(text.clone()))
+                                .test_support()
+                                .text_color(color)
+                                .child(text),
+                        ),
+                )
+            })
+    }
+
+    fn size_block(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Div {
+        let theme = cx.theme().clone();
+        let conversion = (ticket.size_value > 0.0).then(|| match self.form.size_mode {
+            SizeMode::Base => format!("≈ {} USD", js_number_to_fixed(ticket.order_value, 2)),
+            SizeMode::Quote => format!(
+                "≈ {} {}",
+                truncate_decimals(&ticket.order_size, ticket.sz_decimals),
+                ticket.base_token
+            ),
+        });
+        let disabled = ticket.form_disabled || ticket.max_size <= 0.0;
+        v_flex()
+            .gap_1()
+            .pt_3()
+            .border_t_1()
+            .border_color(theme.border)
+            .child(
+                h_flex()
+                    .justify_between()
+                    .child(self.label("Size", cx))
+                    .children(conversion.map(|text| {
+                        div()
+                            .id("order-size-conversion")
+                            .aria_label(SharedString::from(text.clone()))
+                            .test_support()
+                            .text_size(px(10.))
+                            .text_color(theme.muted_foreground)
+                            .child(text)
+                    })),
+            )
+            .child(
+                h_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .flex_1()
+                            .child(self.number_input(Field::Size, ticket.form_disabled)),
+                    )
+                    .child(
+                        Button::new("order-size-unit")
+                            .small()
+                            .outline()
+                            .label(ticket.size_mode_label.clone())
+                            .disabled(ticket.form_disabled)
+                            .on_click(
+                                cx.listener(|this, _, window, cx| {
+                                    this.toggle_size_mode(window, cx)
+                                }),
+                            ),
+                    ),
+            )
+            .child(
+                div()
+                    .id("order-size-slider")
+                    .aria_label(SharedString::from(format!(
+                        "{}%",
+                        js_number_to_fixed(ticket.slider_value(), 1)
+                    )))
+                    .test_support()
+                    .h(px(4.))
+                    .w_full()
+                    .rounded_full()
+                    .bg(theme.border)
+                    .child(
+                        div()
+                            .h_full()
+                            .rounded_full()
+                            .bg(theme.primary)
+                            .w(relative((ticket.slider_value() / 100.0) as f32)),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .justify_between()
+                    .children(SIZE_PERCENTS.iter().map(|pct| {
+                        let pct = *pct;
+                        let id: SharedString = format!("order-size-pct-{pct}").into();
+                        Button::new(id)
+                            .xsmall()
+                            .ghost()
+                            .label(format!("{pct}%"))
+                            .disabled(disabled)
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.apply_percent(pct, window, cx)
+                            }))
+                    })),
+            )
+    }
+
+    fn options(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Option<Div> {
+        let order_type = self.form.order_type;
+        let show_tif = matches!(order_type, OrderType::Limit | OrderType::Scale);
+        if !ticket.capabilities.has_reduce_only && !ticket.can_use_tp_sl && !show_tif {
+            return None;
+        }
+        let trigger = order_type.is_trigger();
+        let disabled = ticket.form_disabled;
+        let tifs: &[(Tif, &str, &str)] = if order_type == OrderType::Limit {
+            &[
+                (Tif::Gtc, "order-tif-gtc", "GTC"),
+                (Tif::Ioc, "order-tif-ioc", "IOC"),
+                (Tif::Alo, "order-tif-alo", "ALO"),
+            ]
+        } else {
+            &[
+                (Tif::Gtc, "order-tif-gtc", "GTC"),
+                (Tif::Alo, "order-tif-alo", "ALO"),
+            ]
+        };
+        Some(
+            v_flex()
+                .gap_2()
+                .child(
+                    h_flex()
+                        .flex_wrap()
+                        .gap_3()
+                        .text_xs()
+                        .when(ticket.capabilities.has_reduce_only, |row| {
+                            row.child(
+                                Checkbox::new("order-reduce-only")
+                                    .label("Reduce Only")
+                                    .checked(trigger || self.form.reduce_only)
+                                    .disabled(disabled || trigger)
+                                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                                        this.form.reduce_only = *checked;
+                                        cx.notify();
+                                    })),
+                            )
+                        })
+                        .when(ticket.can_use_tp_sl, |row| {
+                            row.child(
+                                Checkbox::new("order-tpsl")
+                                    .label("TP/SL")
+                                    .checked(self.form.tp_sl_enabled)
+                                    .disabled(disabled)
+                                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                                        this.form.tp_sl_enabled = *checked;
+                                        cx.notify();
+                                    })),
+                            )
+                        })
+                        .when(show_tif, |row| {
+                            row.child(h_flex().gap_1().child(self.label("TIF", cx)).children(
+                                tifs.iter().map(|(tif, id, title)| {
+                                    let tif = *tif;
+                                    Button::new(*id)
+                                        .xsmall()
+                                        .ghost()
+                                        .selected(self.form.tif == tif)
+                                        .disabled(disabled)
+                                        .label(*title)
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.form.tif = tif;
+                                            cx.notify();
+                                        }))
+                                }),
+                            ))
+                        }),
+                )
+                .when(ticket.can_use_tp_sl && self.form.tp_sl_enabled, |block| {
+                    block.child(
+                        h_flex()
+                            .gap_2()
+                            .child(
+                                v_flex()
+                                    .flex_1()
+                                    .gap_1()
+                                    .child(self.label("TP Price", cx))
+                                    .child(self.number_input(Field::Tp, disabled)),
+                            )
+                            .child(
+                                v_flex()
+                                    .flex_1()
+                                    .gap_1()
+                                    .child(self.label("SL Price", cx))
+                                    .child(self.number_input(Field::Sl, disabled)),
+                            ),
+                    )
+                }),
+        )
+    }
+
+    fn scale_block(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Div {
+        let disabled = ticket.form_disabled;
+        v_flex()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .gap_1()
+                            .child(self.label("Start", cx))
+                            .child(self.number_input(Field::ScaleStart, disabled)),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .gap_1()
+                            .child(self.label("End", cx))
+                            .child(self.number_input(Field::ScaleEnd, disabled)),
+                    ),
+            )
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(self.label("Orders", cx))
+                    .child(self.number_input(Field::ScaleLevels, disabled)),
+            )
+    }
+
+    fn twap_block(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Div {
+        let disabled = ticket.form_disabled;
+        v_flex()
+            .gap_2()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .gap_1()
+                            .child(self.label("Hours", cx))
+                            .child(self.number_input(Field::TwapHours, disabled)),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .gap_1()
+                            .child(self.label("Minutes", cx))
+                            .child(self.number_input(Field::TwapMinutes, disabled)),
+                    ),
+            )
+            .child(
+                Checkbox::new("order-twap-randomize")
+                    .label("Randomize")
+                    .checked(self.form.twap_randomize)
+                    .disabled(disabled)
+                    .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                        this.form.twap_randomize = *checked;
+                        cx.notify();
+                    })),
+            )
+    }
+
+    fn summary(&self, ticket: &Ticket, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = cx.theme().clone();
+        let leveraged = !ticket.is_spot;
+        let mut items: Vec<(&'static str, String, Option<Hsla>)> = Vec::new();
+        if leveraged {
+            let liq = ticket.liq_price.filter(|p| *p != 0.0).map_or_else(
+                || ht_core::display::FALLBACK.to_owned(),
+                |p| price_text(p, ticket.price_decimals),
+            );
+            items.push((
+                "Liq. Price",
+                liq,
+                ticket.liq_warning.then_some(theme.danger),
+            ));
+        }
+        items.push(("Order Value", usd(ticket.order_value), None));
+        if leveraged {
+            items.push(("Margin Req.", usd(ticket.margin_required), None));
+        }
+        if self.form.order_type.is_market_execution() {
+            items.push(("Slippage", ticket::slippage_percent_text(), None));
+        }
+        items.push((
+            "Est. Fee",
+            if ticket.order_value > 0.0 {
+                format!(
+                    "{} ({})",
+                    ticket.fee_rate_percent,
+                    usd(ticket.estimated_fee)
+                )
+            } else {
+                ticket.fee_rate_percent.clone()
+            },
+            None,
+        ));
+        items.push(("Builder Fee", builder_fee_text(), None));
+        v_flex()
+            .id("order-summary")
+            .test_support()
+            .gap_1()
+            .text_size(px(11.))
+            .children(items.into_iter().map(|(title, value, color)| {
+                let id: SharedString = format!(
+                    "order-summary-{}",
+                    title
+                        .to_lowercase()
+                        .replace([' ', '.'], "-")
+                        .trim_end_matches('-')
+                )
+                .into();
+                h_flex()
+                    .justify_between()
+                    .child(div().text_color(theme.muted_foreground).child(title))
+                    .child(
+                        div()
+                            .id(id)
+                            .aria_label(SharedString::from(value.clone()))
+                            .test_support()
+                            .when_some(color, |div, color| div.text_color(color))
+                            .child(value),
+                    )
+            }))
+    }
+}
+
+fn order_type_id(order_type: OrderType) -> &'static str {
+    match order_type {
+        OrderType::Market => "market",
+        OrderType::Limit => "limit",
+        OrderType::StopMarket => "stop-market",
+        OrderType::StopLimit => "stop-limit",
+        OrderType::TakeProfitMarket => "tp-market",
+        OrderType::TakeProfitLimit => "tp-limit",
+        OrderType::Twap => "twap",
+        OrderType::Scale => "scale",
+    }
+}
+
+impl Render for OrderEntryPanel {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let ticket = self.ticket(cx);
+        let theme = cx.theme().clone();
+        let order_type = self.form.order_type;
+        self.input(Field::Size)
+            .max_decimals
+            .set(ticket.size_input_decimals as usize);
+        let errors =
+            (ticket.show_validation_errors && !ticket.validation.errors.is_empty()).then(|| {
+                ticket
+                    .validation
+                    .errors
+                    .iter()
+                    .map(|error| error.message.clone())
+                    .collect::<Vec<_>>()
+                    .join(" • ")
+            });
+        let button = &ticket.button;
+        let submitting = self.trading.read(cx).is_submitting();
+        let submit = Button::new("order-submit")
+            .small()
+            .w_full()
+            .label(button.text.clone())
+            .accessibility_label(button.text.clone())
+            .disabled(button.disabled)
+            .loading(submitting);
+        let submit = match button.variant {
+            ButtonVariant::Buy => submit.success(),
+            ButtonVariant::Sell => submit.danger(),
+            ButtonVariant::Neutral => submit.primary(),
+        };
+        v_flex()
+            .id("order-entry")
+            .test_support()
+            .track_focus(&self.focus)
+            .size_full()
+            .overflow_y_scroll()
+            .bg(theme.background)
+            .text_color(theme.foreground)
+            .p_3()
+            .gap_4()
+            .child(self.header(&ticket, cx))
+            .children(self.leverage_editor(&ticket, cx))
+            .child(self.balance_rows(&ticket, cx))
+            .when(order_type.uses_trigger_price(), |panel| {
+                panel.child(self.price_row("Trigger Price", Field::Trigger, &ticket, cx))
+            })
+            .when(order_type.uses_limit_price(), |panel| {
+                panel.child(self.price_row("Limit Price", Field::Limit, &ticket, cx))
+            })
+            .child(self.size_block(&ticket, cx))
+            .when(order_type.is_scale(), |panel| {
+                panel.child(self.scale_block(&ticket, cx))
+            })
+            .when(order_type.is_twap(), |panel| {
+                panel.child(self.twap_block(&ticket, cx))
+            })
+            .children(self.options(&ticket, cx))
+            .child(
+                v_flex()
+                    .gap_2()
+                    .children(errors.map(|text| {
+                        div()
+                            .id("order-errors")
+                            .aria_label(SharedString::from(text.clone()))
+                            .test_support()
+                            .text_xs()
+                            .text_color(theme.danger)
+                            .child(text)
+                    }))
+                    .child(
+                        submit.on_click(cx.listener(|this, _, window, cx| this.press(window, cx))),
+                    ),
+            )
+            .child(self.summary(&ticket, cx))
+    }
+}
+
+impl BasePanel for OrderEntryPanel {
+    fn panel_name(&self) -> &'static str {
+        "order-entry"
+    }
+
+    fn closable(&self, _: &App) -> bool {
+        false
+    }
+}
+
+impl Panel for OrderEntryPanel {
+    fn title(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        "Order entry"
+    }
+}
+
+impl EventEmitter<PanelEvent> for OrderEntryPanel {}
+
+impl Focusable for OrderEntryPanel {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
