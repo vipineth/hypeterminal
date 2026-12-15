@@ -1837,3 +1837,30 @@ async fn a_close_goes_without_the_builder_the_account_never_approved(cx: &mut Te
         assert_eq!(h.sent(), vec![unbuilt], "{name}");
     }
 }
+
+/// The first mainnet write waits for the "real funds" yes. A reverse built before the yes is sent
+/// only if the position is still the one it was built for.
+#[gpui_kit::test]
+async fn a_mainnet_reverse_waiting_for_its_yes_rechecks_the_position(cx: &mut TestAppContext) {
+    let h = open_on(cx, "mainnet-stale", Network::Mainnet);
+    let fixture = h.connect_with_positions(cx, known_orders());
+    h.show(cx, "positions");
+    h.click(cx, "close-BTC");
+    h.click(cx, "close-reverse");
+    assert!(h.exists(cx, "mainnet-confirm"));
+    h.send_fixture(cx, &with_btc(&fixture, None));
+    h.click(cx, "mainnet-confirm-send");
+    assert!(
+        h.sent().is_empty(),
+        "a reverse of a flat position is not sent"
+    );
+    let toast = h.toasts(cx).pop().expect("a toast says why");
+    assert!(toast.contains("BTC position changed"), "{toast}");
+
+    // Unchanged, the next one goes out.
+    h.send_fixture(cx, &fixture);
+    h.exchange.reply(Ok(filled()));
+    h.click(cx, "close-BTC");
+    h.click(cx, "close-market");
+    assert_eq!(h.sent().len(), 1, "asked once per session: sent at once");
+}
