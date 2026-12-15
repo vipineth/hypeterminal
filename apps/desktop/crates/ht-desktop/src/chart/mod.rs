@@ -2,6 +2,7 @@
 
 mod axis;
 mod feed;
+mod overlay;
 mod plot;
 mod series;
 mod stats;
@@ -24,6 +25,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use axis::{legend_price, legend_time, legend_volume};
 pub use feed::CandleSource;
 use feed::{CandleUpdate, INTERVALS, Interval, default_interval};
+use overlay::{LINE_TAG_HEIGHT, PriceLine, place, price_lines};
 use plot::{Colors, Layout, Scene};
 use series::{Bar, Merge, Series};
 use stats::FrameStats;
@@ -32,6 +34,7 @@ use viewport::Viewport;
 use crate::markets::{FRAME, Markets};
 use crate::store::SelectedMarket;
 use crate::theme;
+use crate::user::AccountData;
 
 actions!(chart, [ZoomIn, ZoomOut, BackToLatest]);
 
@@ -88,6 +91,8 @@ struct Feed {
 pub struct Chart {
     markets: Entity<Markets>,
     selected: Entity<SelectedMarket>,
+    /// The account the bottom panels show, connected or watched; its lines are drawn.
+    account: Entity<AccountData>,
     interval: &'static Interval,
     series: Series,
     load: Load,
@@ -110,15 +115,18 @@ impl Chart {
     pub fn new(
         markets: Entity<Markets>,
         selected: Entity<SelectedMarket>,
+        account: Entity<AccountData>,
         cx: &mut Context<Self>,
     ) -> Self {
         let observers = vec![
             cx.observe(&selected, |this, _, cx| this.open_feed(cx)),
             cx.observe(&markets, |_, _, cx| cx.notify()),
+            cx.observe(&account, |_, _, cx| cx.notify()),
         ];
         let mut chart = Self {
             markets,
             selected,
+            account,
             interval: default_interval(),
             series: Series::default(),
             load: Load::Loading,
@@ -484,6 +492,9 @@ impl Chart {
                 .aria_label(text.clone())
                 .test_support()
                 .absolute()
+                .h(px(plot::PRICE_TAG_HEIGHT))
+                .flex()
+                .items_center()
                 .px_1()
                 .rounded(px(2.))
                 .text_xs()
@@ -497,7 +508,7 @@ impl Chart {
             tags.push(
                 tag("chart-crosshair-price", price)
                     .left(layout.price_axis.origin.x - origin.x + px(1.))
-                    .top(pointer.y - origin.y - px(8.))
+                    .top(pointer.y - origin.y - px(plot::PRICE_TAG_HEIGHT / 2.))
                     .into_any_element(),
             );
         }
@@ -512,7 +523,94 @@ impl Chart {
         tags
     }
 
+    /// The viewed account's lines on the market on screen.
+    fn price_lines(&self, cx: &App) -> Vec<PriceLine> {
+        let coin = self.selected.read(cx).name();
+        let Some(market) = self.markets.read(cx).market(coin) else {
+            return Vec::new();
+        };
+        let data = self.account.read(cx);
+        price_lines(
+            &data.positions().unwrap_or_default(),
+            data.open_orders().unwrap_or_default(),
+            coin,
+            market.sz_decimals(),
+            market.price_decimals(),
+        )
+    }
+
+    /// Each line's tag at the right of the candle pane: `chart-line-position`,
+    /// `chart-line-liquidation` and `chart-line-order-<n>` in the open orders' order.
+    fn line_tags(&self, layout: &Layout, cx: &App) -> Vec<AnyElement> {
+        let lines = self.price_lines(cx);
+        let prices: Vec<f64> = lines.iter().map(|line| line.price).collect();
+        let theme = cx.theme();
+        let tokens = theme::tokens(cx);
+        let origin = self.canvas.get().origin;
+        let right = self.canvas.get().right() - layout.candles.right() + px(4.);
+        let mut orders = 0;
+        lines
+            .iter()
+            .zip(place(layout, &prices))
+            .map(|(line, placed)| {
+                let id = match line.kind {
+                    overlay::LineKind::Position => SharedString::from("chart-line-position"),
+                    overlay::LineKind::Liquidation => "chart-line-liquidation".into(),
+                    overlay::LineKind::Order => {
+                        orders += 1;
+                        format!("chart-line-order-{}", orders - 1).into()
+                    }
+                };
+                let color = if line.buy {
+                    tokens.market_up.hsla()
+                } else {
+                    tokens.market_down.hsla()
+                };
+                let arrow = placed.edge.map(|edge| edge.arrow());
+                let text: SharedString = arrow
+                    .into_iter()
+                    .chain([line.label.as_str(), line.price_text.as_str()])
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .into();
+                h_flex()
+                    .id(id)
+                    .aria_label(text)
+                    .test_support()
+                    .absolute()
+                    .right(right)
+                    .top(placed.y - origin.y - px(LINE_TAG_HEIGHT / 2.))
+                    .h(px(LINE_TAG_HEIGHT))
+                    .px_1()
+                    .gap_2()
+                    .text_xs()
+                    .bg(theme.background)
+                    .text_color(color)
+                    .children(arrow)
+                    .child(line.label.clone())
+                    .child(line.price_text.clone())
+                    .into_any_element()
+            })
+            .collect()
+    }
+
     fn scene(&self, layout: Layout, cx: &App) -> Scene {
+        let lines = self.price_lines(cx);
+        let prices: Vec<f64> = lines.iter().map(|line| line.price).collect();
+        let tokens = theme::tokens(cx);
+        let price_lines = lines
+            .iter()
+            .zip(place(&layout, &prices))
+            .filter(|(_, placed)| placed.edge.is_none())
+            .map(|(line, _)| {
+                let color = if line.buy {
+                    tokens.market_up.hsla()
+                } else {
+                    tokens.market_down.hsla()
+                };
+                (layout.y_of(line.price), color.opacity(line.line_alpha()))
+            })
+            .collect();
         let bars = self.series.bars();
         let from = layout.visible.start.saturating_sub(1);
         let on_screen = bars[from..layout.visible.end].to_vec();
@@ -529,6 +627,7 @@ impl Chart {
             price_decimals: self.price_decimals(cx),
             last: bars.last().copied(),
             crosshair: self.pointer.filter(|_| self.drag_x.is_none()),
+            price_lines,
             colors: self.colors(cx),
             layout,
         }
@@ -590,6 +689,10 @@ impl Render for Chart {
             )
         });
         let legend = self.legend(label, layout.as_ref(), cx);
+        let line_tags = layout
+            .as_ref()
+            .map(|layout| self.line_tags(layout, cx))
+            .unwrap_or_default();
         let tags = layout
             .as_ref()
             .map(|layout| self.crosshair_tags(layout, cx))
@@ -690,6 +793,7 @@ impl Render for Chart {
                     .on_pinch(cx.listener(|this, event, _, cx| this.on_pinch(event, cx)))
                     .child(plot)
                     .children(legend)
+                    .children(line_tags)
                     .children(tags)
                     .when(behind, |plot| {
                         plot.child(

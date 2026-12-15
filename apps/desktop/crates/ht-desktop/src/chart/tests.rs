@@ -21,6 +21,9 @@ use crate::markets::tests::fake_model;
 use crate::markets::{FRAME, Markets, MarketsUpdate};
 use crate::store::{SelectedMarket, Store};
 use crate::theme;
+use crate::user::AccountData;
+use crate::user::feeds::UserFeeds;
+use crate::user::feeds::fake::FakeUserFeeds;
 
 /// A stream the chart opened: coin, interval, the sender a test feeds it through, and the
 /// requests for older pages the chart made.
@@ -79,6 +82,13 @@ impl Opened {
     }
 }
 
+/// Account data on fake streams, viewing nobody until a test watches an address.
+fn account_data(cx: &mut TestAppContext) -> (Entity<AccountData>, Rc<FakeUserFeeds>) {
+    let feeds = Rc::new(FakeUserFeeds::default());
+    let data = cx.new(|cx| AccountData::new(None, Some(feeds.clone() as Rc<dyn UserFeeds>), cx));
+    (data, feeds)
+}
+
 fn markets_and_selection(
     cx: &mut TestAppContext,
     name: &str,
@@ -111,6 +121,8 @@ struct Harness {
     window: AnyWindowHandle,
     chart: Entity<Chart>,
     opened: Opened,
+    account: Entity<AccountData>,
+    feeds: Rc<FakeUserFeeds>,
 }
 
 /// The chart alone in a window, on a fake source, with history loaded and UTC times.
@@ -128,7 +140,8 @@ fn open_chart_sized(cx: &mut TestAppContext, name: &str, height: Pixels) -> Harn
     });
     let (markets, selected) = markets_and_selection(cx, name);
     cx.run_until_parked();
-    let chart = cx.new(|cx| Chart::new(markets, selected, cx));
+    let (account, feeds) = account_data(cx);
+    let chart = cx.new(|cx| Chart::new(markets, selected, account.clone(), cx));
     chart.update(cx, |chart, _| chart.tz = TimeZone::UTC);
     let view = chart.clone();
     let window = cx.open_window(size(px(1000.), height), |window, cx| {
@@ -140,6 +153,8 @@ fn open_chart_sized(cx: &mut TestAppContext, name: &str, height: Pixels) -> Harn
         window: window.into(),
         chart,
         opened,
+        account,
+        feeds,
     }
 }
 
@@ -190,7 +205,8 @@ fn history_then_live_candles_and_a_market_switch_drops_the_old_feed(cx: &mut Tes
     let opened = Opened::default();
     cx.update(|cx| cx.set_global(opened.source()));
     let (markets, selected) = markets_and_selection(cx, "feed");
-    let chart = cx.new(|cx| Chart::new(markets, selected.clone(), cx));
+    let (account, _feeds) = account_data(cx);
+    let chart = cx.new(|cx| Chart::new(markets, selected.clone(), account, cx));
     let status = |cx: &mut TestAppContext| chart.read_with(cx, |chart, _| chart.status());
     let closes = |cx: &mut TestAppContext| {
         chart.read_with(cx, |chart, _| {
@@ -422,6 +438,140 @@ fn panning_to_the_oldest_candles_asks_for_the_page_before(cx: &mut TestAppContex
         (visible.start, visible.end),
         "the same candles stay on screen"
     );
+}
+
+#[gpui_kit::test]
+fn the_watched_accounts_position_and_orders_get_lines(cx: &mut TestAppContext) {
+    use ht_core::signing::Address;
+    use ht_core::wire_account::AllDexsClearinghouseState;
+    use ht_hl::ws::user::{OpenOrders, UserData};
+    use serde_json::json;
+
+    use super::overlay::tests::{order, position};
+
+    let chart = open_chart(cx, "lines");
+    let tags = |cx: &mut TestAppContext| {
+        chart.update(cx, |window, _| {
+            [
+                "chart-line-position",
+                "chart-line-liquidation",
+                "chart-line-order-0",
+                "chart-line-order-1",
+            ]
+            .map(|id| {
+                window
+                    .try_find(id)
+                    .and_then(|tag| tag.label().map(str::to_owned))
+            })
+        })
+    };
+    assert_eq!(tags(cx), [None, None, None, None], "nobody is viewed");
+
+    let user = "0x010461c14e146ac35fe42271bdc1134ee31c703a";
+    let address = Address::parse(user).unwrap();
+    chart.account.update(cx, |data, cx| data.watch(address, cx));
+    cx.run_until_parked();
+    // On screen the candles run from about 309 to 401.5.
+    let ledger: AllDexsClearinghouseState = serde_json::from_value(json!({
+        "user": user,
+        "clearinghouseStates": [["", {
+            "marginSummary": {"accountValue": "0", "totalNtlPos": "0", "totalRawUsd": "0", "totalMarginUsed": "0"},
+            "crossMarginSummary": {"accountValue": "0", "totalNtlPos": "0", "totalRawUsd": "0", "totalMarginUsed": "0"},
+            "crossMaintenanceMarginUsed": "0", "withdrawable": "0", "time": 0,
+            "assetPositions": [
+                {"type": "oneWay", "position": position("ETH", "3", "2000", Some("1500"), "1")},
+                {"type": "oneWay", "position": position("BTC", "0.5", "350", Some("1000"), "12.5")},
+            ],
+        }]],
+    }))
+    .unwrap();
+    chart
+        .feeds
+        .send(UserData::AllDexsClearinghouseState(ledger));
+    chart.feeds.send(UserData::OpenOrders(OpenOrders {
+        dex: "ALL_DEXS".into(),
+        user: user.into(),
+        orders: vec![
+            order("BTC", "B", "0.25", "340", "Limit", None),
+            order("ETH", "A", "1", "2100", "Limit", None),
+            order("BTC", "A", "0.25", "120", "Stop Market", Some("120")),
+        ],
+    }));
+    cx.executor().advance_clock(FRAME);
+    cx.run_until_parked();
+    assert_eq!(
+        tags(cx),
+        [
+            Some("Long 0.500 · +$12.50 350.000".to_owned()),
+            Some("↑ Liq. 1000.000".to_owned()),
+            Some("Limit Buy 0.250 340.000".to_owned()),
+            Some("↓ SL 0.250 120.000".to_owned()),
+        ]
+    );
+    // The entry and the limit buy draw a line across the pane; pinned lines draw none.
+    let layout = chart.layout(cx);
+    let lines = chart.update(cx, |window, _| {
+        let scale = window.scale_factor();
+        let rows = |price: f64| {
+            let y = layout.y_of(price) * scale;
+            window
+                .painted_quads()
+                .iter()
+                .filter(|quad| {
+                    (quad.bounds.origin.y.0 - y.as_f32()).abs() < 0.5
+                        && quad.bounds.size.height.0 <= scale
+                })
+                .count()
+        };
+        (rows(350.), rows(340.), rows(1000.))
+    });
+    assert!(
+        lines.0 > 50 && lines.1 > 50,
+        "dashes across the pane: {lines:?}"
+    );
+    assert_eq!(lines.2, 0);
+}
+
+#[gpui_kit::test]
+fn the_crosshair_tag_hides_the_last_price_tag_it_covers(cx: &mut TestAppContext) {
+    let chart = open_chart(cx, "covers");
+    let layout = chart.layout(cx);
+    let last = history().last().unwrap().close;
+    let last_y = layout.last_tag_y(last);
+    let tag_quads = |cx: &mut TestAppContext| {
+        chart.update(cx, |window, _| {
+            let scale = window.scale_factor();
+            let x = (layout.price_axis.origin.x + px(1.)) * scale;
+            let height = px(super::plot::PRICE_TAG_HEIGHT) * scale;
+            let top = (last_y - px(super::plot::PRICE_TAG_HEIGHT / 2.)) * scale;
+            window
+                .painted_quads()
+                .iter()
+                .filter(|quad| {
+                    (quad.bounds.origin.x.0 - x.as_f32()).abs() < 0.5
+                        && (quad.bounds.origin.y.0 - top.as_f32()).abs() < 0.5
+                        && (quad.bounds.size.height.0 - height.as_f32()).abs() < 0.5
+                })
+                // A rounded quad is painted in pieces, one per content mask.
+                .map(|quad| quad.bounds.origin.y.0.to_bits())
+                .collect::<HashSet<_>>()
+                .len()
+        })
+    };
+    assert_eq!(tag_quads(cx), 1, "the last-price tag");
+    let x = layout.x_of(&chart.chart.read_with(cx, |c, _| c.viewport), 250, 300);
+    chart.update(cx, |window, cx| {
+        window.pointer_move(point(x, last_y + px(4.)), None, cx)
+    });
+    assert_eq!(tag_quads(cx), 0, "covered by the crosshair's tag");
+    chart.update(cx, |window, _| {
+        let tag = window.find("chart-crosshair-price");
+        assert!(tag.label().is_some());
+    });
+    chart.update(cx, |window, cx| {
+        window.pointer_move(point(x, last_y + px(60.)), None, cx)
+    });
+    assert_eq!(tag_quads(cx), 1, "clear of it again");
 }
 
 /// `datafeed.test.ts`: chart labels over the mainnet fixture.

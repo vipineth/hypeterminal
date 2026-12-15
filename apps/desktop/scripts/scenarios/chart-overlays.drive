@@ -1,0 +1,17 @@
+# Live mainnet, watch-only: viewing HLP Strategy A, a public vault short BTC with resting BTC
+# orders, draws its entry, its liquidation price (far off the pane, pinned to the top edge) and
+# each order on the BTC chart. `move` fails when its target is missing, so each one asserts.
+windows
+wait 3000
+move id:chart label:"BTC-USDC 1h"
+click id:positions-watch-address
+type 0x010461c14e146ac35fe42271bdc1134ee31c703a
+click id:positions-watch-submit
+wait 8000
+move id:chart-line-position
+move id:chart-line-liquidation
+move id:chart-line-order-0
+move id:chart-line-order-1
+move id:chart-interval-1h
+screenshot $OUT/chart-overlays.png
+quit

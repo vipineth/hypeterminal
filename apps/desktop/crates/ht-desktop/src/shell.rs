@@ -375,8 +375,10 @@ fn trading_layout(
     let draft = cx.new(|_| book::OrderEntryDraft::default());
     let (book, trades) = book::panels(markets, selected, &draft, cx);
     let (book, trades) = (panel_handle(book), panel_handle(trades));
-    let chart = panel_handle(cx.new(|cx| Chart::new(markets.clone(), selected.clone(), cx)));
     let account = AccountData::for_app(cx);
+    let chart = panel_handle(
+        cx.new(|cx| Chart::new(markets.clone(), selected.clone(), account.clone(), cx)),
+    );
     let trading = Trading::for_app(cx);
     let account_tabs = positions::tabs(&account, markets, trading.as_ref(), window, cx);
     let summary = panel_handle(positions::summary(&account, markets, selected, cx));
