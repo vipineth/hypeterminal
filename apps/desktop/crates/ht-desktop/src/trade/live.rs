@@ -19,7 +19,7 @@ use ht_core::signing::{Address, CancelAction, CancelWire, L1Action, PrivateKey, 
 use ht_core::wire_account::{ClearinghouseState, FrontendOpenOrder};
 use ht_hl::Network;
 use ht_hl::exchange::ExchangeClient;
-use ht_hl::info::{InfoClient, InfoRequest};
+use ht_hl::info::{InfoClient, InfoError, InfoRequest};
 use tokio::runtime::Runtime;
 
 use super::actions::{OpenPosition, cancel, close_submission};
@@ -72,33 +72,40 @@ struct Live {
 }
 
 impl Live {
+    /// One info read. Testnet answers bursts with 429, which is the server pacing this test,
+    /// not a failed check: wait and ask again, up to about 30 s.
+    fn read<T: serde::de::DeserializeOwned>(&self, request: InfoRequest, what: &str) -> T {
+        let mut delay = Duration::from_millis(500);
+        for _ in 0..6 {
+            match self.runtime.block_on(self.info.request(&request)) {
+                Err(InfoError::Status { status: 429, .. }) => {
+                    std::thread::sleep(delay);
+                    delay *= 2;
+                }
+                result => return result.unwrap_or_else(|_| panic!("testnet {what} answers")),
+            }
+        }
+        panic!("testnet {what} kept answering 429")
+    }
+
     fn mid(&self) -> String {
-        let mids: HashMap<String, String> = self
-            .runtime
-            .block_on(self.info.request(&InfoRequest::AllMids))
-            .expect("testnet allMids answers");
+        let mids: HashMap<String, String> = self.read(InfoRequest::AllMids, "allMids");
         mids.get(COIN).cloned().expect("testnet has a BTC mid")
     }
 
     fn orders(&self) -> Vec<FrontendOpenOrder> {
-        let orders: Vec<FrontendOpenOrder> = self
-            .runtime
-            .block_on(
-                self.info
-                    .request(&InfoRequest::FrontendOpenOrders { user: self.user }),
-            )
-            .expect("testnet frontendOpenOrders answers");
+        let orders: Vec<FrontendOpenOrder> = self.read(
+            InfoRequest::FrontendOpenOrders { user: self.user },
+            "frontendOpenOrders",
+        );
         orders.into_iter().filter(|o| o.coin == COIN).collect()
     }
 
     fn szi(&self) -> Option<String> {
-        let state: ClearinghouseState = self
-            .runtime
-            .block_on(
-                self.info
-                    .request(&InfoRequest::ClearinghouseState { user: self.user }),
-            )
-            .expect("testnet clearinghouseState answers");
+        let state: ClearinghouseState = self.read(
+            InfoRequest::ClearinghouseState { user: self.user },
+            "clearinghouseState",
+        );
         state
             .asset_positions
             .into_iter()
@@ -109,13 +116,10 @@ impl Live {
     }
 
     fn position(&self, market: &Market) -> Option<OpenPosition> {
-        let state: ClearinghouseState = self
-            .runtime
-            .block_on(
-                self.info
-                    .request(&InfoRequest::ClearinghouseState { user: self.user }),
-            )
-            .expect("testnet clearinghouseState answers");
+        let state: ClearinghouseState = self.read(
+            InfoRequest::ClearinghouseState { user: self.user },
+            "clearinghouseState",
+        );
         let p = state
             .asset_positions
             .into_iter()
