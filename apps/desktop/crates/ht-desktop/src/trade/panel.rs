@@ -473,7 +473,12 @@ impl OrderEntryPanel {
             Field::Sl => self.form.sl_price = accepted.clone(),
             Field::Leverage => {}
         }
-        if accepted != text {
+        if matches!(field, Field::TwapHours | Field::TwapMinutes) {
+            // `TradeFormTwap`'s fields read the stored total back, so a value out of range shows
+            // as the one that will be signed (90 minutes reads 59).
+            self.sync_input(Field::TwapHours, window, cx);
+            self.sync_input(Field::TwapMinutes, window, cx);
+        } else if accepted != text {
             self.set_input(field, &accepted, window, cx);
         }
         cx.notify();
