@@ -3,6 +3,8 @@
 # .env.local via HT_TESTNET_ENV_FILE, as verify.sh --live reads it) and a BTC limit price half
 # the testnet mid with the size worth $11 there. Only drive.sh reads this output.
 set -euo pipefail
+# The output is a key: never traced.
+set +x
 env_file=${HT_TESTNET_ENV_FILE:?HT_TESTNET_ENV_FILE is not set}
 value() {
 	local line

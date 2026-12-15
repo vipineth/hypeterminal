@@ -13,6 +13,8 @@
 #   drive.sh                 run every scenario
 #   drive.sh shell market    run named scenarios
 set -euo pipefail
+# Prep values can be keys: a trace (`bash -x drive.sh`) would print them, so tracing stays off.
+set +x
 cd "$(dirname "$0")/.."
 out="$PWD/target/verify"
 mkdir -p "$out"
@@ -23,24 +25,27 @@ bin=target/debug/hypeterminal
 # Always rebuild with the driver: a plain `cargo test` can leave a driver-less binary behind.
 cargo build --features ht-desktop/driver --quiet
 
+# secret-sentinel.sh points this at a throwaway scenario.
+dir=${HT_SCENARIOS_DIR:-scripts/scenarios}
 if (($#)); then
 	scenarios=()
-	for name in "$@"; do scenarios+=("scripts/scenarios/$name.drive"); done
+	for name in "$@"; do scenarios+=("$dir/$name.drive"); done
 else
-	scenarios=(scripts/scenarios/*.drive)
+	scenarios=("$dir"/*.drive)
 fi
 
 fail=0
 for file in "${scenarios[@]}"; do
 	name=$(basename "$file" .drive)
 	lines=$(grep -v '^\s*#' "$file" | grep -v '^\s*$' | sed "s#\$OUT#$out#g")
-	base="scripts/scenarios/$name"
+	base="$dir/$name"
 	if [[ -x "$base.prep" ]]; then
 		prep=$("$base.prep") || { echo "drive $name: FAIL prep" >&2; fail=1; continue; }
 		while IFS= read -r pair; do
 			[[ "$pair" == *=* ]] || continue
 			lines=${lines//\$${pair%%=*}/${pair#*=}}
-		done <<<"$prep"
+		# Process substitution, not a here-string: bash 3.2 writes a here-string to a temp file.
+		done < <(printf '%s\n' "$prep")
 		unset prep pair
 	fi
 	data_env=()
@@ -61,7 +66,7 @@ for file in "${scenarios[@]}"; do
 	got=$(printf '%s\n' "$replies" | grep -c '"ok":true' || true)
 	answered=$(printf '%s\n' "$replies" | grep -c '^{' || true)
 	[[ "$answered" == "$got" ]] || got=-1
-	check="scripts/scenarios/$name.check"
+	check="$dir/$name.check"
 	if [[ "$got" == "$expected" ]] && { [[ ! -x "$check" ]] || "$check" "$out/$name.replies"; }; then
 		echo "drive $name: $got/$expected ok"
 	else
