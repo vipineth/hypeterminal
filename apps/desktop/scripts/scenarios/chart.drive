@@ -1,0 +1,38 @@
+# Live mainnet: BTC candles load, an interval click reloads them, a drag pans back through history
+# and shows the way back, the legend and crosshair follow the pointer, and the "more" menu picks
+# an interval off the toolbar. `move` fails when its target is missing, so each one asserts.
+windows
+wait 8000
+move id:chart label:"BTC-USDC 1h"
+move id:chart-legend
+move id:chart-interval-1h
+screenshot $OUT/chart-1h.png
+click id:chart-interval-5m
+wait 3000
+move id:chart label:"BTC-USDC 5m"
+move id:chart-legend
+move id:chart-interval-5m
+screenshot $OUT/chart-5m.png
+drag 500 350 to 800 350 duration=600
+wait 200
+move id:chart-latest
+screenshot $OUT/chart-panned.png
+click id:chart-latest
+wait 200
+move 400 350
+wait 200
+screenshot $OUT/chart-hover.png
+find id:chart-legend
+move id:chart-crosshair-price
+move 400 350
+move id:chart-crosshair-time
+# Intervals off the toolbar sit in the "more" menu.
+click id:chart-interval-more
+wait 300
+screenshot $OUT/chart-more.png
+click label:15m
+wait 3000
+move id:chart label:"BTC-USDC 15m"
+move id:chart-interval-more label:15m
+move id:chart-legend
+quit

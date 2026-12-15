@@ -30,6 +30,7 @@ pub fn bind_keys(cx: &mut App) {
     };
     cx.bind_keys([KeyBinding::new(toggle, ToggleMarketSelector, None)]);
     selector::bind_keys(cx);
+    crate::chart::bind_keys(cx);
 }
 
 pub struct Shell {

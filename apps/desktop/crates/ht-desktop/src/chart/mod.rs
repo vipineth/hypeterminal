@@ -1,20 +1,55 @@
-//! The chart panel: the selected market's candles for one interval, live.
+//! The chart panel: the selected market's candles for one interval, live, with pan and zoom.
 
+mod axis;
 mod feed;
+mod plot;
 mod series;
+mod stats;
+mod viewport;
 
-use gpui_kit::component::ActiveTheme as _;
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dock::{BasePanel, Panel, PanelEvent};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::{ActiveTheme as _, Selectable as _, Sizable as _, h_flex};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use ht_core::market::Market;
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
 use tokio::sync::mpsc::UnboundedSender;
 
+use axis::{legend_price, legend_time, legend_volume};
 pub use feed::CandleSource;
-use feed::{CandleUpdate, Interval, default_interval};
-use series::{Merge, Series};
+use feed::{CandleUpdate, INTERVALS, Interval, default_interval};
+use plot::{Colors, Layout, Scene};
+use series::{Bar, Merge, Series};
+use stats::FrameStats;
+use viewport::Viewport;
 
 use crate::markets::{FRAME, Markets};
 use crate::store::SelectedMarket;
+use crate::theme;
+
+actions!(chart, [ZoomIn, ZoomOut, BackToLatest]);
+
+const CONTEXT: &str = "Chart";
+/// Keyboard zoom step.
+const ZOOM_STEP: f32 = 1.25;
+/// Scroll pixels for a factor of e in zoom.
+const SCROLL_ZOOM: f32 = 200.;
+
+pub fn bind_keys(cx: &mut App) {
+    cx.bind_keys([
+        KeyBinding::new("+", ZoomIn, Some(CONTEXT)),
+        KeyBinding::new("shift-=", ZoomIn, Some(CONTEXT)),
+        KeyBinding::new("=", ZoomIn, Some(CONTEXT)),
+        KeyBinding::new("-", ZoomOut, Some(CONTEXT)),
+        KeyBinding::new("end", BackToLatest, Some(CONTEXT)),
+    ]);
+}
 
 /// The web's `chartSymbolLabel`: a spot pair's own name, else the coin and its quote.
 pub fn chart_label(market: &Market) -> String {
@@ -34,10 +69,19 @@ enum Load {
     Failed(String),
 }
 
+/// Paging back through history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Older {
+    Idle,
+    Loading,
+    /// The last page came back empty or failed.
+    Exhausted,
+}
+
 /// The open stream for the market and interval on screen. Dropping it ends the feed.
 struct Feed {
     coin: SharedString,
-    _older: UnboundedSender<u64>,
+    older: UnboundedSender<u64>,
     _pump: Task<()>,
 }
 
@@ -47,7 +91,17 @@ pub struct Chart {
     interval: &'static Interval,
     series: Series,
     load: Load,
+    older: Older,
+    viewport: Viewport,
     feed: Option<Feed>,
+    /// Window position of the pointer while it is over the canvas.
+    pointer: Option<Point<Pixels>>,
+    /// The pointer's x at the last drag step while the left button is down on the canvas.
+    drag_x: Option<Pixels>,
+    /// The canvas bounds from the last prepaint; pointer math runs against them.
+    canvas: Rc<Cell<Bounds<Pixels>>>,
+    tz: TimeZone,
+    stats: Option<FrameStats>,
     focus: FocusHandle,
     _observers: Vec<Subscription>,
 }
@@ -68,7 +122,14 @@ impl Chart {
             interval: default_interval(),
             series: Series::default(),
             load: Load::Loading,
+            older: Older::Idle,
+            viewport: Viewport::default(),
             feed: None,
+            pointer: None,
+            drag_x: None,
+            canvas: Rc::default(),
+            tz: TimeZone::system(),
+            stats: FrameStats::from_env(),
             focus: cx.focus_handle(),
             _observers: observers,
         };
@@ -85,10 +146,20 @@ impl Chart {
         self.reopen(coin, cx);
     }
 
+    fn set_interval(&mut self, interval: &'static Interval, cx: &mut Context<Self>) {
+        if self.interval == interval {
+            return;
+        }
+        self.interval = interval;
+        self.reload(cx);
+    }
+
     fn reopen(&mut self, coin: SharedString, cx: &mut Context<Self>) {
         self.feed = None;
         self.series = Series::default();
         self.load = Load::Loading;
+        self.older = Older::Idle;
+        self.viewport = Viewport::default();
         cx.notify();
         let Some(source) = cx.try_global::<CandleSource>().cloned() else {
             return;
@@ -102,7 +173,12 @@ impl Chart {
                 }
                 if this
                     .update(cx, |chart, cx| {
-                        batch.into_iter().for_each(|update| chart.apply(update));
+                        let gap = batch.into_iter().any(|update| chart.apply(update));
+                        if gap {
+                            chart.reload(cx);
+                            return;
+                        }
+                        chart.load_older_if_near_the_edge();
                         cx.notify();
                     })
                     .is_err()
@@ -114,41 +190,356 @@ impl Chart {
         });
         self.feed = Some(Feed {
             coin,
-            _older: stream.older,
+            older: stream.older,
             _pump: pump,
         });
     }
 
-    fn apply(&mut self, update: CandleUpdate) {
+    /// Reloads history for the market and interval on screen.
+    fn reload(&mut self, cx: &mut Context<Self>) {
+        let coin = self.selected.read(cx).name().clone();
+        self.reopen(coin, cx);
+    }
+
+    /// Applies one update. True when a live candle skipped intervals (the socket was down, say)
+    /// and history has to be reloaded to fill them.
+    fn apply(&mut self, update: CandleUpdate) -> bool {
         match update {
             CandleUpdate::History(bars) => {
                 self.series = Series::new(bars);
                 self.load = Load::Ready;
             }
             CandleUpdate::Live(bar) => {
+                let last = self.series.bars().last().map(|last| last.time);
+                // Months run 28 to 31 days against a 30-day `ms`, so allow half an interval of slack.
+                if last.is_some_and(|last| bar.time > last + self.interval.ms * 3 / 2) {
+                    return true;
+                }
                 if self.load == Load::Ready && self.series.merge_live(bar) == Merge::Appended {
-                    // The viewport follows appended candles once the plot lands.
+                    self.viewport.appended();
                 }
             }
             CandleUpdate::Older(bars) => {
-                self.series.prepend(bars);
+                self.older = if self.series.prepend(bars) == 0 {
+                    Older::Exhausted
+                } else {
+                    Older::Idle
+                };
             }
             CandleUpdate::Failed(error) => self.load = Load::Failed(error),
         }
+        false
     }
 
-    fn status(&self) -> String {
-        match &self.load {
-            Load::Loading => "Loading candles".into(),
-            Load::Failed(error) => format!("Candles failed: {error}"),
-            Load::Ready => match self.series.bars().last() {
-                Some(last) => format!(
-                    "{} candles, last close {}",
-                    self.series.bars().len(),
-                    last.close
+    fn width(&self) -> f32 {
+        (self.canvas.get().size.width.as_f32() - plot::PRICE_AXIS_WIDTH).max(1.)
+    }
+
+    fn load_older_if_near_the_edge(&mut self) {
+        let n = self.series.bars().len();
+        if self.load != Load::Ready
+            || self.older != Older::Idle
+            || !self.viewport.wants_older(n, self.width())
+        {
+            return;
+        }
+        if let (Some(feed), Some(first)) = (&self.feed, self.series.bars().first()) {
+            feed.older.send(first.time).ok();
+            self.older = Older::Loading;
+        }
+    }
+
+    fn change_view(
+        &mut self,
+        change: impl FnOnce(&mut Viewport, usize, f32),
+        cx: &mut Context<Self>,
+    ) {
+        let (n, width) = (self.series.bars().len(), self.width());
+        change(&mut self.viewport, n, width);
+        self.load_older_if_near_the_edge();
+        cx.notify();
+    }
+
+    fn zoom_by_key(&mut self, factor: f32, cx: &mut Context<Self>) {
+        self.change_view(
+            |view, n, width| view.zoom(factor, view.zoom_anchor(n, width), n, width),
+            cx,
+        );
+    }
+
+    fn canvas_x(&self, position: Point<Pixels>) -> f32 {
+        (position.x - self.canvas.get().origin.x).as_f32()
+    }
+
+    /// One step of a drag that started on the canvas, wherever the pointer is now.
+    fn drag_to(&mut self, x: Pixels, cx: &mut Context<Self>) {
+        if let Some(from) = self.drag_x.replace(x) {
+            let dx = (x - from).as_f32();
+            self.change_view(|view, n, width| view.pan(dx, n, width), cx);
+        }
+    }
+
+    fn on_scroll(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {
+        let delta = event.delta.pixel_delta(px(16.));
+        let (dx, dy) = (delta.x.as_f32(), delta.y.as_f32());
+        if event.modifiers.control || event.modifiers.platform {
+            let anchor = self.canvas_x(event.position);
+            self.change_view(
+                |view, n, width| view.zoom((dy / SCROLL_ZOOM).exp(), anchor, n, width),
+                cx,
+            );
+        } else {
+            let pan = if dx.abs() >= dy.abs() { dx } else { dy };
+            self.change_view(|view, n, width| view.pan(pan, n, width), cx);
+        }
+    }
+
+    fn on_pinch(&mut self, event: &PinchEvent, cx: &mut Context<Self>) {
+        let anchor = self.canvas_x(event.position);
+        self.change_view(
+            |view, n, width| view.zoom(1. + event.delta, anchor, n, width),
+            cx,
+        );
+    }
+
+    fn colors(&self, cx: &App) -> Colors {
+        let theme = cx.theme();
+        let tokens = theme::tokens(cx);
+        Colors {
+            up: tokens.market_up.hsla(),
+            down: tokens.market_down.hsla(),
+            grid: theme.border.opacity(0.5),
+            axis_line: theme.border,
+            axis_text: theme.muted_foreground,
+            crosshair: theme.muted_foreground.opacity(0.6),
+            tag: theme.foreground,
+            tag_text: theme.background,
+        }
+    }
+
+    fn local_ms(&self, time: u64) -> i64 {
+        let offset = Timestamp::from_millisecond(time as i64)
+            .map_or(0, |ts| self.tz.to_offset(ts).seconds());
+        time as i64 + i64::from(offset) * 1000
+    }
+
+    fn price_decimals(&self, cx: &App) -> u32 {
+        let name = self.selected.read(cx).name();
+        self.markets
+            .read(cx)
+            .market(name)
+            .map_or(2, |market| market.price_decimals())
+    }
+
+    fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let starred = INTERVALS.iter().filter(|interval| interval.starred);
+        let more_active = !self.interval.starred;
+        let more_label = if more_active {
+            self.interval.label
+        } else {
+            "More"
+        };
+        let current = self.interval;
+        let this = cx.entity().downgrade();
+        h_flex()
+            .id("chart-toolbar")
+            .flex_none()
+            .h(px(32.))
+            .px_2()
+            .gap_0p5()
+            .border_b_1()
+            .border_color(cx.theme().border)
+            .children(starred.map(|interval| {
+                Button::new(SharedString::from(format!(
+                    "chart-interval-{}",
+                    interval.label
+                )))
+                .ghost()
+                .xsmall()
+                .label(interval.label)
+                .selected(self.interval == interval)
+                .aria_selected(self.interval == interval)
+                .on_click(cx.listener(move |this, _, _, cx| this.set_interval(interval, cx)))
+            }))
+            .child(
+                Button::new("chart-interval-more")
+                    .ghost()
+                    .xsmall()
+                    .label(more_label)
+                    .dropdown_caret(true)
+                    .selected(more_active)
+                    .aria_selected(more_active)
+                    .dropdown_menu(move |menu, _, _| {
+                        INTERVALS.iter().filter(|interval| !interval.starred).fold(
+                            menu,
+                            |menu, interval| {
+                                let this = this.clone();
+                                menu.item(
+                                    PopupMenuItem::new(interval.label)
+                                        .checked(current == interval)
+                                        .on_click(move |_, _, cx| {
+                                            this.update(cx, |chart, cx| {
+                                                chart.set_interval(interval, cx)
+                                            })
+                                            .ok();
+                                        }),
+                                )
+                            },
+                        )
+                    }),
+            )
+    }
+
+    /// The candle the legend reads: the one under the pointer, else the latest.
+    fn legend_bar(&self, layout: Option<&Layout>) -> Option<(Bar, bool)> {
+        let bars = self.series.bars();
+        let hovered = layout
+            .zip(self.pointer)
+            .and_then(|(layout, pointer)| layout.candle_at(&self.viewport, pointer, bars.len()));
+        match hovered {
+            Some(index) => Some((bars[index], true)),
+            None => bars.last().map(|bar| (*bar, false)),
+        }
+    }
+
+    fn legend(
+        &self,
+        label: String,
+        layout: Option<&Layout>,
+        cx: &App,
+    ) -> Option<impl IntoElement + use<>> {
+        let (bar, _) = self.legend_bar(layout)?;
+        let decimals = self.price_decimals(cx);
+        let theme = cx.theme();
+        let tokens = theme::tokens(cx);
+        let color = if bar.is_up() {
+            tokens.market_up.hsla()
+        } else {
+            tokens.market_down.hsla()
+        };
+        let time = legend_time(self.local_ms(bar.time));
+        let values = [
+            ("O", legend_price(bar.open, decimals)),
+            ("H", legend_price(bar.high, decimals)),
+            ("L", legend_price(bar.low, decimals)),
+            ("C", legend_price(bar.close, decimals)),
+        ];
+        let volume = legend_volume(bar.volume);
+        let readout: SharedString = format!(
+            "{time} {} Vol {volume}",
+            values
+                .iter()
+                .map(|(name, value)| format!("{name} {value}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        )
+        .into();
+        let muted = theme.muted_foreground;
+        Some(
+            h_flex()
+                .id("chart-legend")
+                .aria_label(readout)
+                .test_support()
+                .absolute()
+                .top_1()
+                .left_2()
+                .gap_2()
+                .text_xs()
+                .child(
+                    div()
+                        .text_color(theme.foreground)
+                        .child(format!("{label} · {}", self.interval.label)),
+                )
+                .child(div().text_color(muted).child(time))
+                .children(values.into_iter().map(|(name, value)| {
+                    h_flex()
+                        .gap_1()
+                        .child(div().text_color(muted).child(name))
+                        .child(div().text_color(color).child(value))
+                }))
+                .child(
+                    h_flex()
+                        .gap_1()
+                        .child(div().text_color(muted).child("Vol"))
+                        .child(div().text_color(muted).child(volume)),
                 ),
-                None => "No candles".into(),
-            },
+        )
+    }
+
+    /// The crosshair's price and time tags on the axes.
+    fn crosshair_tags(&self, layout: &Layout, cx: &App) -> Vec<AnyElement> {
+        let Some(pointer) = self.pointer else {
+            return Vec::new();
+        };
+        let n = self.series.bars().len();
+        let Some(index) = layout.candle_at(&self.viewport, pointer, n) else {
+            return Vec::new();
+        };
+        let theme = cx.theme();
+        let origin = self.canvas.get().origin;
+        let tag = |id: &'static str, text: String| {
+            let text = SharedString::from(text);
+            div()
+                .id(id)
+                .aria_label(text.clone())
+                .test_support()
+                .absolute()
+                .px_1()
+                .rounded(px(2.))
+                .text_xs()
+                .bg(theme.foreground)
+                .text_color(theme.background)
+                .child(text)
+        };
+        let mut tags = Vec::new();
+        if layout.candles.contains(&pointer) {
+            let price = legend_price(layout.price_at(pointer.y), self.price_decimals(cx));
+            tags.push(
+                tag("chart-crosshair-price", price)
+                    .left(layout.price_axis.origin.x - origin.x + px(1.))
+                    .top(pointer.y - origin.y - px(8.))
+                    .into_any_element(),
+            );
+        }
+        let x = layout.x_of(&self.viewport, index, n) - origin.x;
+        let time = legend_time(self.local_ms(self.series.bars()[index].time));
+        tags.push(
+            tag("chart-crosshair-time", time)
+                .left(x - px(44.))
+                .top(layout.time_axis.origin.y - origin.y + px(3.))
+                .into_any_element(),
+        );
+        tags
+    }
+
+    fn scene(&self, layout: Layout, cx: &App) -> Scene {
+        let bars = self.series.bars();
+        let from = layout.visible.start.saturating_sub(1);
+        let on_screen = bars[from..layout.visible.end].to_vec();
+        let local_times = on_screen
+            .iter()
+            .map(|bar| self.local_ms(bar.time))
+            .collect();
+        Scene {
+            n: bars.len(),
+            bars: on_screen,
+            local_times,
+            viewport: self.viewport,
+            interval_ms: self.interval.ms,
+            price_decimals: self.price_decimals(cx),
+            last: bars.last().copied(),
+            crosshair: self.pointer.filter(|_| self.drag_x.is_none()),
+            colors: self.colors(cx),
+            layout,
+        }
+    }
+
+    fn status(&self) -> Option<String> {
+        match &self.load {
+            Load::Loading => Some("Loading candles".into()),
+            Load::Failed(error) => Some(format!("Candles failed: {error}")),
+            Load::Ready if self.series.bars().is_empty() => Some("No candles".into()),
+            Load::Ready => None,
         }
     }
 }
@@ -179,6 +570,7 @@ impl Focusable for Chart {
 
 impl Render for Chart {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let started = std::time::Instant::now();
         let name = self.selected.read(cx).name().clone();
         let label = self
             .markets
@@ -186,162 +578,155 @@ impl Render for Chart {
             .market(&name)
             .map_or(name.to_string(), chart_label);
         let title: SharedString = format!("{label} {}", self.interval.label).into();
-        let status: SharedString = self.status().into();
+        let canvas_bounds = self.canvas.get();
+        let has_bars = !self.series.bars().is_empty();
+        let layout = (has_bars && canvas_bounds.size.width > px(0.))
+            .then(|| Layout::new(canvas_bounds, self.series.bars(), &self.viewport));
+        let probe = self.stats.as_ref().map(|stats| {
+            stats.probe(
+                started,
+                layout.as_ref().map_or(0, |l| l.visible.len()),
+                self.drag_x.is_some(),
+            )
+        });
+        let legend = self.legend(label, layout.as_ref(), cx);
+        let tags = layout
+            .as_ref()
+            .map(|layout| self.crosshair_tags(layout, cx))
+            .unwrap_or_default();
+        let status = self.status().map(SharedString::from);
+        let behind = has_bars && !self.viewport.follows_latest();
+
+        let canvas_cell = self.canvas.clone();
+        let entity = cx.entity();
+        let plot = canvas(
+            {
+                let entity = entity.clone();
+                move |bounds, _, cx| {
+                    canvas_cell.set(bounds);
+                    let chart = entity.read(cx);
+                    let bars = chart.series.bars();
+                    (!bars.is_empty()).then(|| {
+                        let layout = Layout::new(bounds, bars, &chart.viewport);
+                        chart.scene(layout, cx)
+                    })
+                }
+            },
+            move |_, scene, window, cx| {
+                if let Some(scene) = scene {
+                    scene.paint(window, cx);
+                }
+                // A drag keeps panning past the canvas edge, until the button comes up anywhere.
+                // Registered every frame, so a release before the next frame still ends it.
+                let moved = entity.clone();
+                window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                    if phase == DispatchPhase::Bubble
+                        && event.pressed_button == Some(MouseButton::Left)
+                    {
+                        moved.update(cx, |chart, cx| chart.drag_to(event.position.x, cx));
+                    }
+                });
+                window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| {
+                    if phase == DispatchPhase::Bubble {
+                        entity.update(cx, |chart, cx| {
+                            if chart.drag_x.take().is_some() {
+                                cx.notify();
+                            }
+                        });
+                    }
+                });
+            },
+        )
+        .size_full();
+
         div()
             .id("chart")
-            .aria_label(title.clone())
+            .aria_label(title)
             .test_support()
+            .key_context(CONTEXT)
             .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &ZoomIn, _, cx| this.zoom_by_key(ZOOM_STEP, cx)))
+            .on_action(cx.listener(|this, _: &ZoomOut, _, cx| this.zoom_by_key(1. / ZOOM_STEP, cx)))
+            .on_action(cx.listener(|this, _: &BackToLatest, _, cx| {
+                this.change_view(|view, _, _| view.back_to_latest(), cx)
+            }))
             .size_full()
             .flex()
             .flex_col()
-            .items_center()
-            .justify_center()
-            .gap_1()
-            .text_sm()
-            .text_color(cx.theme().muted_foreground)
-            .child(title)
+            .bg(cx.theme().background)
+            .child(self.toolbar(cx))
             .child(
                 div()
-                    .id("chart-status")
-                    .aria_label(status.clone())
+                    .id("chart-plot")
                     .test_support()
-                    .child(status),
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_hidden()
+                    .cursor(if self.drag_x.is_some() {
+                        CursorStyle::ClosedHand
+                    } else {
+                        CursorStyle::Crosshair
+                    })
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                            this.focus.focus(window, cx);
+                            this.drag_x = Some(event.position.x);
+                            cx.notify();
+                        }),
+                    )
+                    .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
+                        this.pointer = Some(event.position);
+                        cx.notify();
+                    }))
+                    .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                        if !hovered {
+                            this.pointer = None;
+                            cx.notify();
+                        }
+                    }))
+                    .on_scroll(cx.listener(|this, event, _, cx| this.on_scroll(event, cx)))
+                    .on_pinch(cx.listener(|this, event, _, cx| this.on_pinch(event, cx)))
+                    .child(plot)
+                    .children(legend)
+                    .children(tags)
+                    .when(behind, |plot| {
+                        plot.child(
+                            div()
+                                .absolute()
+                                .right(px(plot::PRICE_AXIS_WIDTH + 8.))
+                                .bottom(px(plot::TIME_AXIS_HEIGHT + 8.))
+                                .child(
+                                    Button::new("chart-latest")
+                                        .outline()
+                                        .xsmall()
+                                        .label("Latest")
+                                        .tooltip("Back to the latest candle (End)")
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.change_view(|view, _, _| view.back_to_latest(), cx)
+                                        })),
+                                ),
+                        )
+                    })
+                    .children(status.map(|status| {
+                        div()
+                            .id("chart-status")
+                            .aria_label(status.clone())
+                            .test_support()
+                            .absolute()
+                            .inset_0()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(status)
+                    }))
+                    .children(probe),
             )
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use std::cell::RefCell;
-    use std::collections::HashSet;
-    use std::rc::Rc;
-
-    use gpui_kit::{AppContext as _, Entity, TestAppContext};
-    use ht_core::market::{MetaPayloads, parse_markets};
-    use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
-
-    use super::feed::{CandleStream, CandleUpdate};
-    use super::series::tests::bar;
-    use super::{CandleSource, Chart, chart_label};
-    use crate::markets::tests::fake_model;
-    use crate::markets::{FRAME, Markets, MarketsUpdate};
-    use crate::store::{SelectedMarket, Store};
-
-    /// A stream the chart opened: coin, interval, and the sender a test feeds it through.
-    type Open = (String, &'static str, UnboundedSender<CandleUpdate>);
-
-    /// Every stream the chart opened.
-    #[derive(Clone, Default)]
-    pub struct Opened(Rc<RefCell<Vec<Open>>>);
-
-    impl Opened {
-        pub fn source(&self) -> CandleSource {
-            let opened = self.clone();
-            CandleSource::new(move |coin, interval| {
-                let (tx, updates) = unbounded_channel();
-                let (older, _) = unbounded_channel();
-                opened
-                    .0
-                    .borrow_mut()
-                    .push((coin.to_owned(), interval.label, tx));
-                CandleStream { updates, older }
-            })
-        }
-
-        pub fn keys(&self) -> Vec<(String, &'static str)> {
-            self.0
-                .borrow()
-                .iter()
-                .map(|(c, i, _)| (c.clone(), *i))
-                .collect()
-        }
-
-        pub fn send(&self, index: usize, update: CandleUpdate) {
-            self.0.borrow()[index].2.send(update).unwrap();
-        }
-
-        pub fn is_closed(&self, index: usize) -> bool {
-            self.0.borrow()[index].2.is_closed()
-        }
-    }
-
-    pub fn markets_and_selection(
-        cx: &mut TestAppContext,
-        name: &str,
-    ) -> (Entity<Markets>, Entity<SelectedMarket>) {
-        let (tx, rx) = unbounded_channel();
-        tx.send(MarketsUpdate::Model(fake_model())).unwrap();
-        let markets = cx.new(|cx| Markets::new(rx, cx));
-        let dir = std::env::temp_dir().join(format!("ht-chart-{name}-{}", std::process::id()));
-        std::fs::remove_dir_all(&dir).ok();
-        let selected = cx.new(|_| SelectedMarket::new(Store::in_dir(&dir)));
-        (markets, selected)
-    }
-
-    fn status(chart: &Entity<Chart>, cx: &mut TestAppContext) -> String {
-        chart.read_with(cx, |chart, _| chart.status())
-    }
-
-    #[gpui_kit::test]
-    fn history_then_live_candles_and_a_market_switch_drops_the_old_feed(cx: &mut TestAppContext) {
-        let opened = Opened::default();
-        cx.update(|cx| cx.set_global(opened.source()));
-        let (markets, selected) = markets_and_selection(cx, "feed");
-        let chart = cx.new(|cx| Chart::new(markets, selected.clone(), cx));
-        assert_eq!(opened.keys(), [("BTC".to_owned(), "1h")]);
-        assert_eq!(status(&chart, cx), "Loading candles");
-
-        opened.send(0, CandleUpdate::History(vec![bar(0, 1.), bar(60_000, 2.)]));
-        opened.send(0, CandleUpdate::Live(bar(60_000, 3.)));
-        opened.send(0, CandleUpdate::Live(bar(120_000, 4.)));
-        cx.run_until_parked();
-        assert_eq!(status(&chart, cx), "3 candles, last close 4");
-
-        selected.update(cx, |selected, cx| selected.select("ETH", cx));
-        cx.executor().advance_clock(FRAME);
-        cx.run_until_parked();
-        assert_eq!(opened.keys()[1], ("ETH".to_owned(), "1h"));
-        assert!(opened.is_closed(0), "the BTC feed is dropped");
-        assert_eq!(status(&chart, cx), "Loading candles");
-    }
-
-    /// `datafeed.test.ts`: chart labels over the mainnet fixture.
-    #[test]
-    fn chart_labels_match_the_web() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../terminal/fixtures/hl-mainnet-meta.json"
-        );
-        let payloads: MetaPayloads =
-            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        let model = parse_markets(&payloads);
-        let label = |coin: &str| chart_label(model.market(coin).unwrap());
-
-        assert_eq!(
-            label("@232"),
-            "HYPE/USDH",
-            "a spot pair keeps its own quote"
-        );
-        assert_eq!(label("PURR/USDC"), "PURR/USDC");
-        assert_eq!(label("@142"), "BTC/USDC");
-        assert_eq!(label("BTC"), "BTC-USDC");
-        assert_ne!(
-            label("xyz:NVDA"),
-            label("io:NVDA"),
-            "the dex stays on a builder perp"
-        );
-
-        let mut seen = HashSet::new();
-        let duplicates: Vec<String> = model
-            .listed()
-            .map(chart_label)
-            .filter(|label| !seen.insert(label.clone()))
-            .collect();
-        assert_eq!(
-            duplicates,
-            Vec::<String>::new(),
-            "every listed market has its own label"
-        );
-    }
-}
+mod tests;

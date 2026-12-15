@@ -3554,6 +3554,7 @@ dependencies = [
  "gpui-kit",
  "ht-core",
  "ht-hl",
+ "jiff 1.1.1",
  "rust_decimal",
  "serde",
  "serde_json",

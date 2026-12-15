@@ -28,6 +28,10 @@ impl Bar {
             volume: number(&candle.volume).unwrap_or(0.),
         })
     }
+
+    pub fn is_up(&self) -> bool {
+        self.close >= self.open
+    }
 }
 
 /// Parsed candles, oldest first, one per open time (the later copy wins).
@@ -139,6 +143,7 @@ pub mod tests {
                 volume: 12.5
             }
         );
+        assert!(parsed.is_up());
         // A price that does not parse drops the candle; a bad volume reads as 0.
         assert_eq!(Bar::from_candle(&candle(0, "x", "2", "1", "1", "1")), None);
         assert_eq!(
