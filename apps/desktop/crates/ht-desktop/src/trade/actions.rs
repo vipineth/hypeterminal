@@ -84,6 +84,7 @@ pub fn run(
         }
         // The panel handles these itself.
         RowAction::SelectMarket(_)
+        | RowAction::OpenExplorer { .. }
         | RowAction::ToggleOrder(_)
         | RowAction::ToggleAllOrders
         | RowAction::CancelSelected => {}
