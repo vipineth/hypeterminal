@@ -22,7 +22,7 @@ use ht_core::order_plan::{ActionError, PlanId, PlanLeg, validate_l1_action};
 use ht_core::order_result::{
     OrderOutcome, OrderResult, interpret_order_reply, interpret_twap_reply,
 };
-use ht_core::signing::{BuilderFee, L1Action, PrivateKey};
+use ht_core::signing::{Address, BuilderFee, L1Action, PrivateKey};
 use ht_hl::Network;
 use ht_hl::exchange::{
     CancelStatus, ExchangeClient, ExchangeError, ExchangeResponse, MainnetOptIn,
@@ -136,14 +136,16 @@ pub struct OrderLabel {
 /// How a reply is read and shown, per kind of write.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Reading {
-    /// The order ticket: a queue toast that turns into the result. `legs` and `sizes` name each
-    /// order of the plan.
+    /// The order ticket: a queue toast that turns into the result. `plan` names the submission,
+    /// `legs` and `sizes` each order of it.
     Ticket {
+        plan: PlanId,
         label: OrderLabel,
         legs: Vec<PlanLeg>,
         sizes: Vec<String>,
     },
     Twap {
+        plan: PlanId,
         label: OrderLabel,
     },
     /// A position row's market close, reverse, limit close or TP/SL: a toast with `title` on
@@ -201,6 +203,8 @@ pub enum ToastBody {
 pub struct Toast {
     pub id: u64,
     pub body: ToastBody,
+    /// The connected account it reports on: it shows only while that account is connected.
+    account: Option<Address>,
 }
 
 impl Toast {
@@ -215,8 +219,9 @@ impl Toast {
 /// What the ticket hears back about its own submissions.
 #[derive(Debug, Clone, PartialEq)]
 pub enum TradingEvent {
-    /// `shouldClearTicket`: placed, or sent with an unknown result.
-    TicketSettled { clear: bool },
+    /// The submission `plan` settled. `clear` is `shouldClearTicket`: placed, or sent with an
+    /// unknown result.
+    TicketSettled { plan: PlanId, clear: bool },
 }
 
 /// A write in flight, so a second press on the same thing does nothing.
@@ -245,8 +250,9 @@ pub struct Trading {
     account: Entity<Account>,
     /// The user's "yes, real funds" for this session. Only [`Trading::confirm_mainnet`] makes it.
     mainnet: Option<MainnetOptIn>,
-    /// A mainnet write waiting on that answer. Nothing is signed while it waits.
-    awaiting: Option<Submission>,
+    /// A mainnet write waiting on that answer, with the account it was made for. Nothing is
+    /// signed while it waits.
+    awaiting: Option<(Submission, Option<Address>)>,
     busy: Vec<Busy>,
     toasts: Vec<Toast>,
     next_toast: u64,
@@ -308,12 +314,25 @@ impl Trading {
         }
     }
 
-    pub fn toasts(&self) -> &[Toast] {
-        &self.toasts
+    /// The toasts of the connected account: another account's results are not its own.
+    pub fn toasts(&self, cx: &App) -> Vec<Toast> {
+        let account = self.connected(cx);
+        self.toasts
+            .iter()
+            .filter(|toast| toast.account == account)
+            .cloned()
+            .collect()
     }
 
     pub fn awaiting_mainnet(&self) -> Option<&Submission> {
-        self.awaiting.as_ref()
+        self.awaiting.as_ref().map(|(submission, _)| submission)
+    }
+
+    fn connected(&self, cx: &App) -> Option<Address> {
+        match self.account.read(cx).state() {
+            crate::account::AccountState::Connected(connected) => Some(connected.address),
+            _ => None,
+        }
     }
 
     pub fn is_submitting(&self) -> bool {
@@ -363,7 +382,7 @@ impl Trading {
             return;
         }
         if self.account.read(cx).network() == Network::Mainnet && self.mainnet.is_none() {
-            self.awaiting = Some(submission);
+            self.awaiting = Some((submission, self.connected(cx)));
             cx.notify();
             return;
         }
@@ -372,9 +391,14 @@ impl Trading {
 
     /// The confirmation dialog's "send" button. The only place a [`MainnetOptIn`] is made.
     pub fn confirm_mainnet(&mut self, cx: &mut Context<Self>) {
-        let Some(submission) = self.awaiting.take() else {
+        let Some((submission, account)) = self.awaiting.take() else {
             return;
         };
+        // Made for an account that is no longer connected: it is not this one's to sign.
+        if account != self.connected(cx) {
+            cx.notify();
+            return;
+        }
         self.mainnet = Some(MainnetOptIn::user_confirmed());
         self.send(submission, cx);
     }
@@ -387,13 +411,21 @@ impl Trading {
     }
 
     /// The ticket's plan could not be built: `submitPlan` with plan errors.
-    pub fn report_not_sent(&mut self, label: OrderLabel, error: String, cx: &mut Context<Self>) {
+    pub fn report_not_sent(
+        &mut self,
+        plan: PlanId,
+        label: OrderLabel,
+        error: String,
+        cx: &mut Context<Self>,
+    ) {
         let reading = Reading::Ticket {
+            plan,
             label,
             legs: Vec::new(),
             sizes: Vec::new(),
         };
-        self.settle_toast(&reading, None, OrderResult::NotSent(error), cx);
+        let account = self.connected(cx);
+        self.settle_toast(&reading, None, OrderResult::NotSent(error), account, cx);
     }
 
     pub fn dismiss(&mut self, id: u64, cx: &mut Context<Self>) {
@@ -403,7 +435,8 @@ impl Trading {
 
     fn fail_before_send(&mut self, reading: &Reading, error: &ActionError, cx: &mut Context<Self>) {
         let message = format!("Not sent: {error}");
-        self.settle_toast(reading, None, OrderResult::NotSent(message), cx);
+        let account = self.connected(cx);
+        self.settle_toast(reading, None, OrderResult::NotSent(message), account, cx);
     }
 
     fn send(&mut self, submission: Submission, cx: &mut Context<Self>) {
@@ -411,16 +444,20 @@ impl Trading {
         let signer = match self.account.read(cx).signer() {
             Ok(signer) => signer,
             Err(error) => {
-                self.settle_toast(&reading, None, OrderResult::NotSent(error), cx);
+                let account = self.connected(cx);
+                self.settle_toast(&reading, None, OrderResult::NotSent(error), account, cx);
                 return;
             }
         };
+        // Its toasts report on the account that signed it, whoever is connected by the reply.
+        let account = self.connected(cx);
         let toast = match &reading {
-            Reading::Ticket { label, .. } | Reading::Twap { label } => {
-                Some(self.push(ToastBody::Order {
+            Reading::Ticket { label, .. } | Reading::Twap { label, .. } => {
+                let body = ToastBody::Order {
                     label: label.clone(),
                     result: None,
-                }))
+                };
+                Some(self.push(body, account))
             }
             _ => None,
         };
@@ -431,8 +468,10 @@ impl Trading {
             let reply = reply.await.unwrap_or_else(|_| {
                 Err(ExchangeError::Decode("the network thread stopped".into()))
             });
-            this.update(cx, |trading, cx| trading.settle(reading, toast, reply, cx))
-                .ok();
+            this.update(cx, |trading, cx| {
+                trading.settle(reading, toast, reply, account, cx)
+            })
+            .ok();
         })
         .detach();
     }
@@ -442,6 +481,7 @@ impl Trading {
         reading: Reading,
         toast: Option<u64>,
         reply: Reply,
+        account: Option<Address>,
         cx: &mut Context<Self>,
     ) {
         for busy in reading.busy() {
@@ -450,7 +490,7 @@ impl Trading {
             }
         }
         let result = read_reply(&reading, reply);
-        self.settle_toast(&reading, toast, result, cx);
+        self.settle_toast(&reading, toast, result, account, cx);
     }
 
     fn settle_toast(
@@ -458,12 +498,13 @@ impl Trading {
         reading: &Reading,
         toast: Option<u64>,
         result: OrderResult,
+        account: Option<Address>,
         cx: &mut Context<Self>,
     ) {
         let id = match reading {
-            Reading::Ticket { label, .. } | Reading::Twap { label } => {
+            Reading::Ticket { plan, label, .. } | Reading::Twap { plan, label } => {
                 let clear = matches!(result, OrderResult::Placed { .. } | OrderResult::Unknown(_));
-                cx.emit(TradingEvent::TicketSettled { clear });
+                cx.emit(TradingEvent::TicketSettled { plan: *plan, clear });
                 let body = ToastBody::Order {
                     label: match &result {
                         // `resultToQueueUpdate`: a sole fill shows its average price.
@@ -483,7 +524,7 @@ impl Trading {
                         existing.body = body;
                         existing.id
                     }
-                    None => self.push(body),
+                    None => self.push(body, account),
                 }
             }
             Reading::Row {
@@ -492,36 +533,39 @@ impl Trading {
                 description,
                 failure,
                 ..
-            } => self.push(match (result, title) {
-                (
-                    OrderResult::Placed {
-                        outcome: OrderOutcome::PartiallyFilled,
-                        detail,
-                        ..
+            } => self.push(
+                match (result, title) {
+                    (
+                        OrderResult::Placed {
+                            outcome: OrderOutcome::PartiallyFilled,
+                            detail,
+                            ..
+                        },
+                        _,
+                    ) if partial.is_some() => ToastBody::Message {
+                        success: false,
+                        title: partial.clone().unwrap_or_default(),
+                        description: detail,
                     },
-                    _,
-                ) if partial.is_some() => ToastBody::Message {
-                    success: false,
-                    title: partial.clone().unwrap_or_default(),
-                    description: detail,
+                    (OrderResult::Placed { .. }, None) => {
+                        cx.notify();
+                        return;
+                    }
+                    (OrderResult::Placed { .. }, Some(title)) => ToastBody::Message {
+                        success: true,
+                        title: title.clone(),
+                        description: description.clone(),
+                    },
+                    (failed, _) => ToastBody::Message {
+                        success: false,
+                        title: error_text(&failed)
+                            .filter(|error| !error.is_empty())
+                            .unwrap_or_else(|| failure.clone()),
+                        description: None,
+                    },
                 },
-                (OrderResult::Placed { .. }, None) => {
-                    cx.notify();
-                    return;
-                }
-                (OrderResult::Placed { .. }, Some(title)) => ToastBody::Message {
-                    success: true,
-                    title: title.clone(),
-                    description: description.clone(),
-                },
-                (failed, _) => ToastBody::Message {
-                    success: false,
-                    title: error_text(&failed)
-                        .filter(|error| !error.is_empty())
-                        .unwrap_or_else(|| failure.clone()),
-                    description: None,
-                },
-            }),
+                account,
+            ),
             Reading::Cancel { .. } | Reading::TwapCancel | Reading::Leverage { .. } => match result
             {
                 // The web shows nothing on a good cancel or leverage change: the row or the
@@ -530,11 +574,14 @@ impl Trading {
                     cx.notify();
                     return;
                 }
-                failed => self.push(ToastBody::Message {
-                    success: false,
-                    title: error_text(&failed).unwrap_or_default(),
-                    description: None,
-                }),
+                failed => self.push(
+                    ToastBody::Message {
+                        success: false,
+                        title: error_text(&failed).unwrap_or_default(),
+                        description: None,
+                    },
+                    account,
+                ),
             },
         };
         let succeeded = self.toasts.iter().any(|t| t.id == id && t.is_success());
@@ -548,10 +595,10 @@ impl Trading {
         cx.notify();
     }
 
-    fn push(&mut self, body: ToastBody) -> u64 {
+    fn push(&mut self, body: ToastBody, account: Option<Address>) -> u64 {
         self.next_toast += 1;
         let id = self.next_toast;
-        self.toasts.push(Toast { id, body });
+        self.toasts.push(Toast { id, body, account });
         id
     }
 }

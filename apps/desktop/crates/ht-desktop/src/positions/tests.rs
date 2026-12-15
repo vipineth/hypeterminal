@@ -1242,7 +1242,7 @@ impl Harness {
     }
 
     fn toasts(&self, cx: &mut TestAppContext) -> Vec<String> {
-        let toasts = self.trading.read_with(cx, |t, _| t.toasts().to_vec());
+        let toasts = self.trading.read_with(cx, |t, cx| t.toasts(cx));
         toasts.iter().map(crate::trade::toast_label).collect()
     }
 
@@ -1789,7 +1789,7 @@ async fn a_partial_close_says_how_much_filled(cx: &mut TestAppContext) {
     assert!(toast.contains("4.345 not filled"), "{toast}");
     let success = h
         .trading
-        .read_with(cx, |t, _| t.toasts().last().unwrap().clone());
+        .read_with(cx, |t, cx| t.toasts(cx).last().unwrap().clone());
     assert!(
         matches!(
             success.body,

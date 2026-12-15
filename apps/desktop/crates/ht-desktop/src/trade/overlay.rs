@@ -308,7 +308,7 @@ impl TradeOverlay {
 impl Render for TradeOverlay {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let trading = self.trading.read(cx);
-        let toasts: Vec<Toast> = trading.toasts().to_vec();
+        let toasts: Vec<Toast> = trading.toasts(cx);
         let awaiting = trading.awaiting_mainnet().is_some();
         let cards: Vec<AnyElement> = toasts.iter().map(|toast| self.toast(toast, cx)).collect();
         div()

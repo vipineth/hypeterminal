@@ -208,8 +208,8 @@ fn poll<T>(what: &str, mut read: impl FnMut() -> Option<T>) -> T {
 /// The last toast's settled result, once it has one. Error text is not returned: it can name
 /// the signer.
 fn settled(trading: &Entity<Trading>, cx: &mut TestAppContext) -> Option<ToastBody> {
-    trading.read_with(cx, |trading, _| {
-        let toast = trading.toasts().last()?;
+    trading.read_with(cx, |trading, cx| {
+        let toast = trading.toasts(cx).pop()?;
         match &toast.body {
             ToastBody::Order { result: None, .. } => None,
             body => Some(body.clone()),
@@ -436,9 +436,9 @@ fn lifecycle(
     wait_until(cx, "the cancel's reply", |cx| {
         trading.read_with(cx, |trading, _| trading.cancelling_oids().is_empty())
     });
-    let failed = trading.read_with(cx, |trading, _| {
+    let failed = trading.read_with(cx, |trading, cx| {
         trading
-            .toasts()
+            .toasts(cx)
             .iter()
             .any(|t| matches!(t.body, ToastBody::Message { success: false, .. }))
     });
@@ -460,11 +460,11 @@ fn lifecycle(
         Some(market),
         min_size(mid.parse().unwrap(), sz_decimals),
     );
-    let toasts_before = trading.read_with(cx, |trading, _| trading.toasts().len());
+    let toasts_before = trading.read_with(cx, |trading, cx| trading.toasts(cx).len());
     let submission = ticket_submission(&form, market, &mid, &trading, cx);
     trading.update(cx, |trading, cx| trading.submit(submission, cx));
     wait_until(cx, "the market order's reply", |cx| {
-        trading.read_with(cx, |trading, _| trading.toasts().len() > toasts_before)
+        trading.read_with(cx, |trading, cx| trading.toasts(cx).len() > toasts_before)
             && settled(&trading, cx).is_some()
     });
     let body = settled(&trading, cx).unwrap();
@@ -482,14 +482,12 @@ fn lifecycle(
     let stamp = trading.read_with(cx, |trading, cx| trading.stamp(cx));
     let submission = close_submission(&position, false, Settings::default().slippage_bps(), &stamp)
         .expect("a close builds");
-    let toasts_before = trading.read_with(cx, |trading, _| trading.toasts().len());
+    let toasts_before = trading.read_with(cx, |trading, cx| trading.toasts(cx).len());
     trading.update(cx, |trading, cx| trading.submit(submission, cx));
     wait_until(cx, "the close's reply", |cx| {
-        trading.read_with(cx, |trading, _| trading.toasts().len() > toasts_before)
+        trading.read_with(cx, |trading, cx| trading.toasts(cx).len() > toasts_before)
     });
-    let body = trading.read_with(cx, |trading, _| {
-        trading.toasts().last().unwrap().body.clone()
-    });
+    let body = trading.read_with(cx, |trading, cx| trading.toasts(cx).pop().unwrap().body);
     println!("market close: {}", kind(&body));
     assert_eq!(kind(&body), "success", "the reduce-only close fills");
     poll("the position to close", || {

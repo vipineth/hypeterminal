@@ -19,7 +19,7 @@ use ht_core::big::js_number_to_fixed;
 use ht_core::display::{Locale, NumInput, NumberOpts, PriceOpts, TokenOpts};
 use ht_core::market::Market;
 use ht_core::order_format::Side;
-use ht_core::order_plan::{OrderType, SizeMode};
+use ht_core::order_plan::{OrderType, PlanId, SizeMode};
 use ht_core::signing::{Address, L1Action, Tif, UpdateLeverageAction};
 use ht_hl::ws::user::UserData;
 
@@ -109,6 +109,15 @@ impl Field {
     }
 }
 
+/// A submitted ticket: its reply clears the ticket only while the ticket still shows it, on the
+/// same market and unchanged. The web clears whatever the ticket holds when any reply lands.
+#[derive(Debug, Clone, PartialEq)]
+struct SentDraft {
+    plan: PlanId,
+    market: String,
+    form: Form,
+}
+
 /// The open leverage editor, bound to the account and perp it opened for. It closes when either
 /// changes, and Apply signs for that perp only. The web's modal stays open across a market change
 /// and applies to whichever market is selected when Apply is pressed.
@@ -146,6 +155,8 @@ pub struct OrderEntryPanel {
     _quote: Option<Live>,
     /// The margin and leverage editor (the web's `MarginModeModal`), open or not.
     leverage_open: Option<LeverageEdit>,
+    /// The last submission, as the ticket stood when it was sent.
+    sent: Option<SentDraft>,
     /// The size slider, 0-100% of the max size. While dragged it shows the drag, not the size.
     slider: Entity<SliderState>,
     dragging: bool,
@@ -231,9 +242,9 @@ impl OrderEntryPanel {
             cx.observe(&account, |this, _, cx| this.follow(cx)),
             cx.observe(&trading, |_, _, cx| cx.notify()),
             cx.observe(&preferences, |_, _, cx| cx.notify()),
-            cx.subscribe_in(&trading, window, |this, _, event, window, cx| match event {
-                TradingEvent::TicketSettled { clear: true } => this.reset_form(window, cx),
-                TradingEvent::TicketSettled { clear: false } => {}
+            cx.subscribe_in(&trading, window, |this, _, event, window, cx| {
+                let TradingEvent::TicketSettled { plan, clear } = event;
+                this.settled(*plan, *clear, window, cx);
             }),
             cx.observe_in(&draft, window, |this, draft, window, cx| {
                 if let Some(price) = draft.update(cx, |draft, _| draft.take()) {
@@ -270,6 +281,7 @@ impl OrderEntryPanel {
             quote_stale: false,
             _quote: None,
             leverage_open: None,
+            sent: None,
             slider,
             dragging: false,
             focus: cx.focus_handle(),
@@ -514,6 +526,17 @@ impl OrderEntryPanel {
         }
     }
 
+    /// `shouldClearTicket`, for the ticket the reply belongs to only.
+    fn settled(&mut self, plan: PlanId, clear: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(sent) = self.sent.take_if(|sent| sent.plan == plan) else {
+            return;
+        };
+        let market = self.selected.read(cx).name().to_string();
+        if clear && sent.market == market && sent.form == self.form {
+            self.reset_form(window, cx);
+        }
+    }
+
     fn reset_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.form.reset();
         self.sync_all(window, cx);
@@ -583,6 +606,11 @@ impl OrderEntryPanel {
         };
         let mark_px = self.mark_px(cx).unwrap_or_default();
         let stamp = self.trading.read(cx).stamp(cx);
+        self.sent = Some(SentDraft {
+            plan: stamp.plan_id,
+            market: self.selected.read(cx).name().to_string(),
+            form: self.form.clone(),
+        });
         let built = ticket::submission(
             &self.form,
             ticket,
@@ -595,6 +623,7 @@ impl OrderEntryPanel {
         self.trading.update(cx, |trading, cx| match built {
             Ok(submission) => trading.submit(submission, cx),
             Err(error) => trading.report_not_sent(
+                stamp.plan_id,
                 OrderLabel {
                     market: ticket.base_token.clone(),
                     is_buy: form.side == Side::Buy,
