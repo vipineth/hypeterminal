@@ -39,7 +39,9 @@ use ht_hl::agents::AgentGrant;
 use ht_hl::exchange::{CancelStatus, ExchangeResponse, OrderStatus};
 use ht_hl::ws::UserStream;
 use ht_hl::ws::types::{ServerFrame, WsData, parse_frame};
-use ht_hl::ws::user::{OpenOrders, SpotState, TwapStates, UserData, WebData3};
+use ht_hl::ws::user::{
+    OpenOrders, SpotState, TwapStates, UserData, UserHistoricalOrders, WebData3,
+};
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
 
@@ -389,6 +391,11 @@ async fn without_an_account_every_tab_shows_the_web_prompt(cx: &mut TestAppConte
             "funding-history",
             "Connect your wallet to view funding payments.",
         ),
+        ("twap", "Connect your wallet to view TWAP orders."),
+        (
+            "order-history",
+            "Connect your wallet to view order history.",
+        ),
     ] {
         h.show(cx, tab);
         assert_eq!(
@@ -707,6 +714,109 @@ async fn twap_rows_read_like_ht_core(cx: &mut TestAppContext) {
         Some("No active TWAP orders.")
     );
     assert_eq!(h.label(cx, "tab-twap").as_deref(), Some("TWAP (0)"));
+}
+
+fn recorded_history() -> Vec<UserHistoricalOrders> {
+    let path =
+        repo().join("apps/desktop/crates/ht-hl/tests/fixtures/user/userHistoricalOrders.jsonl");
+    std::fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .map(|line| {
+            let ServerFrame::Data(WsData::User(UserData::UserHistoricalOrders(history))) =
+                parse_frame(line).unwrap()
+            else {
+                panic!("a userHistoricalOrders frame")
+            };
+            history
+        })
+        .collect()
+}
+
+#[gpui_kit::test]
+async fn order_history_rows_read_like_ht_core(cx: &mut TestAppContext) {
+    let h = open(cx, "order-history");
+    h.watch(cx, WATCHED);
+    h.show(cx, "order-history");
+    assert_eq!(
+        h.label(cx, "order-history-message").as_deref(),
+        Some("Loading order history...")
+    );
+    let frames = recorded_history();
+    for frame in &frames {
+        h.feeds.send(UserData::UserHistoricalOrders(frame.clone()));
+    }
+    h.settle(cx);
+    // The web's ring buffer: one entry per oid, the first seen kept, newest status first.
+    let mut kept: Vec<&ht_core::wire_account::HistoricalOrder> = Vec::new();
+    for entry in frames.iter().flat_map(|frame| &frame.order_history) {
+        if !kept.iter().any(|held| held.order.oid == entry.order.oid) {
+            kept.push(entry);
+        }
+    }
+    kept.sort_by_key(|entry| std::cmp::Reverse(entry.status_timestamp));
+    let model = fake_model();
+    let expected: Vec<String> = kept
+        .iter()
+        .take(200)
+        .map(|entry| {
+            let order = &entry.order;
+            let decimals = model.coin_decimals(&order.coin);
+            [
+                date_time(order.timestamp, local_offset(order.timestamp)),
+                super::rows::asset_name(&model, &order.coin),
+                super::rows::capitalize(&order.order_type),
+                format_price(
+                    L,
+                    NumInput::Str(&order.limit_px),
+                    PriceOpts {
+                        number: NumberOpts {
+                            decimals: decimals.map(|d| d.price_decimals as u8),
+                            ..NumberOpts::default()
+                        },
+                        trim_zeros: None,
+                    },
+                ),
+                format_token(
+                    L,
+                    NumInput::Str(&order.orig_sz),
+                    TokenOpts {
+                        number: NumberOpts {
+                            decimals: decimals.map(|d| d.sz_decimals as u8),
+                            ..NumberOpts::default()
+                        },
+                        symbol: None,
+                    },
+                ),
+                super::rows::capitalize(super::rows::order_history_status(&entry.status)),
+                date_time(entry.status_timestamp, local_offset(entry.status_timestamp)),
+            ]
+            .join(" | ")
+        })
+        .collect();
+    let shown = h.rows(cx, "order-history");
+    assert_prefix(&shown, &expected, 3);
+    assert_eq!(
+        h.label(cx, "order-history-caption"),
+        Some(format!("{} orders", expected.len()))
+    );
+    assert_eq!(
+        h.label(cx, "tab-order-history").as_deref(),
+        Some("Order History"),
+        "the web counts no history"
+    );
+}
+
+#[test]
+fn order_history_words_read_like_the_web() {
+    use super::rows::{capitalize, order_history_status};
+    assert_eq!(capitalize("filled"), "Filled");
+    assert_eq!(capitalize("Stop Market"), "Stop Market");
+    assert_eq!(capitalize("reduceOnlyCanceled"), "ReduceOnlyCanceled");
+    assert_eq!(
+        capitalize(order_history_status("outcomeSettledCanceled")),
+        "Canceled: Market Settled"
+    );
 }
 
 #[gpui_kit::test]

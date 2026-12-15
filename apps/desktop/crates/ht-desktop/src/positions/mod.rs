@@ -1,7 +1,8 @@
-//! The account panels under the chart: balances, positions, open orders, TWAP, trade history and
-//! funding history, like the web's bottom panel (`components/trade/positions/*`), plus the
-//! account summary under order entry (`tradebox/account-panel.tsx`). Positions close, reverse
-//! and take TP/SL, and orders cancel, through [`Trading`] on the connected account only.
+//! The account panels under the chart: balances, positions, open orders, TWAP, trade history,
+//! funding history and order history, like the web's bottom panel
+//! (`components/trade/positions/*`), plus the account summary under order entry
+//! (`tradebox/account-panel.tsx`). Positions close, reverse and take TP/SL, and orders and TWAPs
+//! cancel, through [`Trading`] on the connected account only.
 
 mod format;
 mod rows;
