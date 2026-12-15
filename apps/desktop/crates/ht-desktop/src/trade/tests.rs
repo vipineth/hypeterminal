@@ -1075,3 +1075,38 @@ async fn a_mainnet_write_waiting_for_its_yes_is_dropped_on_an_account_change(
     );
     assert!(!h.exists(cx, "mainnet-confirm"));
 }
+
+/// "Mid" inserts the book mid, not the mark: a buy at a mark above the ask would cross.
+#[gpui_kit::test]
+async fn mid_inserts_the_book_mid(cx: &mut TestAppContext) {
+    let h = open(cx, "mid", Network::Testnet);
+    h.connect(cx);
+    let send_btc = |h: &Harness, mid: Option<&str>| {
+        h._markets
+            .send(MarketsUpdate::Ctxs(vec![(
+                "BTC".into(),
+                AssetCtx {
+                    mid_px: mid.map(str::to_owned),
+                    ..ctx("102000", "95000", "900")
+                },
+            )]))
+            .unwrap();
+    };
+    send_btc(&h, Some("100000.5"));
+    h.settle(cx);
+    h.click(cx, "order-type-limit");
+    let label = h.label(cx, "order-limit-price-mid").expect("a Mid button");
+    assert!(label.starts_with("Mid 100000.5"), "{label}");
+    h.click(cx, "order-limit-price-mid");
+    assert!(
+        h.input_text(cx, "order-limit-price")
+            .starts_with("100000.5"),
+        "{}",
+        h.input_text(cx, "order-limit-price")
+    );
+
+    // No mid, no button: the mark is not a stand-in.
+    send_btc(&h, None);
+    h.settle(cx);
+    assert!(!h.exists(cx, "order-limit-price-mid"));
+}

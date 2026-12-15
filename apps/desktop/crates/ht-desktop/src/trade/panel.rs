@@ -325,6 +325,17 @@ impl OrderEntryPanel {
             .and_then(|ctx| ctx.mark_px.clone())
     }
 
+    /// The book mid (`allMids`), when there is one.
+    fn mid_px(&self, cx: &App) -> Option<f64> {
+        let name = self.selected.read(cx).name().clone();
+        self.markets
+            .read(cx)
+            .ctx(&name)
+            .and_then(|ctx| ctx.mid_px.as_deref())
+            .map(ht_core::account::to_number_or_zero)
+            .filter(|mid| *mid > 0.0)
+    }
+
     fn connection(&self, cx: &App) -> Connection {
         match self.account.read(cx).state() {
             AccountConnection::Connected(_) => Connection::Connected,
@@ -572,12 +583,14 @@ impl OrderEntryPanel {
         cx.notify();
     }
 
+    /// Puts the book mid in a price field. The web labels this "Mid" but inserts the mark, which
+    /// can sit past the ask or bid.
     fn mid(&mut self, field: Field, window: &mut Window, cx: &mut Context<Self>) {
         let ticket = self.ticket(cx);
-        if ticket.mark_px <= 0.0 {
+        let Some(mid) = self.mid_px(cx) else {
             return;
-        }
-        let text = js_number_to_fixed(ticket.mark_px, ticket.price_decimals);
+        };
+        let text = js_number_to_fixed(mid, ticket.price_decimals);
         match field {
             Field::Trigger => self.form.trigger_price = text,
             _ => self.form.limit_price = text,
@@ -765,6 +778,7 @@ impl OrderEntryPanel {
         cx: &mut Context<Self>,
     ) -> Div {
         let mid_id: SharedString = format!("{}-mid", field.id()).into();
+        let mid = self.mid_px(cx);
         v_flex()
             .gap_1()
             .pt_3()
@@ -774,14 +788,14 @@ impl OrderEntryPanel {
                 h_flex()
                     .justify_between()
                     .child(self.label(title, cx))
-                    .when(ticket.mark_px > 0.0, |row| {
+                    .when_some(mid, |row, mid| {
                         row.child(
                             Button::new(mid_id)
                                 .link()
                                 .xsmall()
                                 .label(format!(
                                     "Mid {}",
-                                    js_number_to_fixed(ticket.mark_px, ticket.price_decimals)
+                                    js_number_to_fixed(mid, ticket.price_decimals)
                                 ))
                                 .disabled(ticket.form_disabled)
                                 .on_click(cx.listener(move |this, _, window, cx| {
