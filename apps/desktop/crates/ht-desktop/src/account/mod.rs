@@ -12,9 +12,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use gpui_kit::{App, Context, Entity, Global, Task};
 use ht_core::link::{LinkRead, read_link};
-use ht_core::signing::{Address, Chain, PrivateKey};
+use ht_core::order_plan::default_builder;
+use ht_core::signing::{Address, BuilderFee, Chain, PrivateKey};
 use ht_hl::Network;
-use ht_hl::agents::{AgentGrant, agent_grant};
+use ht_hl::agents::{AgentGrant, agent_grant, max_builder_fee};
 use ht_hl::info::InfoClient;
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
@@ -31,9 +32,19 @@ pub trait AgentCheck: 'static {
     fn check(&self, account: Address, agent: Address) -> oneshot::Receiver<CheckResult>;
 }
 
-pub type CheckResult = Result<Option<AgentGrant>, String>;
+/// What Hyperliquid holds for an account and its agent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Approval {
+    pub grant: AgentGrant,
+    /// The most the app's builder may charge the account, in tenths of a basis point; `None`
+    /// when Hyperliquid did not say.
+    pub max_builder_fee: Option<u32>,
+}
 
-/// The real check: `extraAgents`, then `userRole`, on the network thread.
+pub type CheckResult = Result<Option<Approval>, String>;
+
+/// The real check: `extraAgents`, then `userRole`, then `maxBuilderFee` for the app's builder,
+/// on the network thread.
 pub struct InfoAgentCheck {
     pub runtime: Handle,
     pub info: InfoClient,
@@ -44,8 +55,24 @@ impl AgentCheck for InfoAgentCheck {
         let (tx, rx) = oneshot::channel();
         let info = self.info.clone();
         self.runtime.spawn(async move {
-            let result = agent_grant(&info, account, agent).await;
-            tx.send(result.map_err(|error| error.to_string())).ok();
+            let result = match agent_grant(&info, account, agent).await {
+                Ok(Some(grant)) => {
+                    // A failed read leaves the fee unknown, which sends orders without it: it
+                    // must never stop the account from trading.
+                    let max_builder_fee =
+                        max_builder_fee(&info, account, default_builder().builder)
+                            .await
+                            .inspect_err(|error| eprintln!("account: maxBuilderFee: {error}"))
+                            .ok();
+                    Ok(Some(Approval {
+                        grant,
+                        max_builder_fee,
+                    }))
+                }
+                Ok(None) => Ok(None),
+                Err(error) => Err(error.to_string()),
+            };
+            tx.send(result).ok();
         });
         rx
     }
@@ -132,6 +159,7 @@ pub struct Connected {
     pub agent_name: Option<String>,
     pub valid_until: Option<u64>,
     pub network: Network,
+    pub max_builder_fee: Option<u32>,
 }
 
 #[derive(Debug)]
@@ -215,6 +243,18 @@ impl Account {
 
     pub fn network(&self) -> Network {
         self.network
+    }
+
+    /// The builder fee orders carry: the web's, once the account approved at least that much.
+    /// The web asks the main wallet to approve it before its first order; an agent cannot, so
+    /// without the approval the desktop sends orders with no builder instead of having them
+    /// refused.
+    pub fn builder(&self) -> Option<BuilderFee> {
+        let AccountState::Connected(connected) = &self.state else {
+            return None;
+        };
+        let builder = default_builder();
+        (connected.max_builder_fee? >= builder.fee).then_some(builder)
     }
 
     /// The agent key of the connected account, read from the keystore for one write. The key
@@ -307,21 +347,29 @@ impl Account {
         let outcome = match result {
             Err(message) => Err(ConnectError::Check(message)),
             Ok(None) => Err(ConnectError::NotApproved),
-            Ok(Some(AgentGrant {
-                valid_until: Some(valid_until),
+            Ok(Some(Approval {
+                grant:
+                    AgentGrant {
+                        valid_until: Some(valid_until),
+                        ..
+                    },
                 ..
             })) if valid_until <= now_ms() => Err(ConnectError::AgentExpired { valid_until }),
             // A restored key is already saved; saving it again on every launch could only lose it.
-            Ok(Some(grant)) if restoring => Ok(grant),
-            Ok(Some(grant)) => self.remember(&pending).map(|()| grant),
+            Ok(Some(approval)) if restoring => Ok(approval),
+            Ok(Some(approval)) => self.remember(&pending).map(|()| approval),
         };
         self.state = match outcome {
-            Ok(grant) => AccountState::Connected(Connected {
+            Ok(Approval {
+                grant,
+                max_builder_fee,
+            }) => AccountState::Connected(Connected {
                 address: pending.address,
                 agent_address: pending.key.address(),
                 agent_name: grant.name,
                 valid_until: grant.valid_until,
                 network: self.network,
+                max_builder_fee,
             }),
             Err(error) => {
                 // A revoked or expired agent will not come back; a network failure might pass.

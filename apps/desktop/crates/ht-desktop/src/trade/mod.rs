@@ -22,7 +22,7 @@ use ht_core::order_plan::{ActionError, PlanId, PlanLeg, validate_l1_action};
 use ht_core::order_result::{
     OrderOutcome, OrderResult, interpret_order_reply, interpret_twap_reply,
 };
-use ht_core::signing::{L1Action, PrivateKey};
+use ht_core::signing::{BuilderFee, L1Action, PrivateKey};
 use ht_hl::Network;
 use ht_hl::exchange::{
     CancelStatus, ExchangeClient, ExchangeError, ExchangeResponse, MainnetOptIn,
@@ -169,6 +169,14 @@ pub enum Reading {
     },
 }
 
+/// What an order action carries besides its orders: the plan id its cloids come from, and the
+/// builder fee the account approved, if any.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stamp {
+    pub plan_id: PlanId,
+    pub builder: Option<BuilderFee>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Submission {
     pub action: L1Action,
@@ -287,8 +295,17 @@ impl Trading {
         &self.account
     }
 
-    pub fn plan_id(&self) -> PlanId {
-        (self.plan_ids)()
+    /// The builder fee the connected account's orders carry, if any.
+    pub fn builder(&self, cx: &App) -> Option<BuilderFee> {
+        self.account.read(cx).builder()
+    }
+
+    /// A fresh plan id and the account's builder fee, for the next order action.
+    pub fn stamp(&self, cx: &App) -> Stamp {
+        Stamp {
+            plan_id: (self.plan_ids)(),
+            builder: self.builder(cx),
+        }
     }
 
     pub fn toasts(&self) -> &[Toast] {

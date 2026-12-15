@@ -263,14 +263,14 @@ fn ticket_submission(
             submitting: false,
         },
     );
-    let plan_id = trading.read_with(cx, |trading, _| trading.plan_id());
+    let stamp = trading.read_with(cx, |trading, cx| trading.stamp(cx));
     ticket::submission(
         form,
         &ticket,
         market,
         mid,
         Settings::default().slippage_bps(),
-        &plan_id,
+        &stamp,
     )
     .expect("the ticket builds a plan")
 }
@@ -479,14 +479,9 @@ fn lifecycle(
     let position = poll("the BTC position", || live.position(market));
     let side = if position.is_long { "long" } else { "short" };
     println!("position: {side} {} BTC", position.size);
-    let plan_id = trading.read_with(cx, |trading, _| trading.plan_id());
-    let submission = close_submission(
-        &position,
-        false,
-        Settings::default().slippage_bps(),
-        &plan_id,
-    )
-    .expect("a close builds");
+    let stamp = trading.read_with(cx, |trading, cx| trading.stamp(cx));
+    let submission = close_submission(&position, false, Settings::default().slippage_bps(), &stamp)
+        .expect("a close builds");
     let toasts_before = trading.read_with(cx, |trading, _| trading.toasts().len());
     trading.update(cx, |trading, cx| trading.submit(submission, cx));
     wait_until(cx, "the close's reply", |cx| {

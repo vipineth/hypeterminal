@@ -19,7 +19,7 @@ use ht_core::big::js_number_to_fixed;
 use ht_core::display::{Locale, NumInput, NumberOpts, PriceOpts, TokenOpts};
 use ht_core::market::Market;
 use ht_core::order_format::Side;
-use ht_core::order_plan::{DEFAULT_BUILDER_FEE, OrderType, SizeMode};
+use ht_core::order_plan::{OrderType, SizeMode};
 use ht_core::signing::{L1Action, Tif, UpdateLeverageAction};
 use ht_hl::ws::user::UserData;
 
@@ -557,14 +557,14 @@ impl OrderEntryPanel {
             return;
         };
         let mark_px = self.mark_px(cx).unwrap_or_default();
-        let plan_id = self.trading.read(cx).plan_id();
+        let stamp = self.trading.read(cx).stamp(cx);
         let built = ticket::submission(
             &self.form,
             ticket,
             &market,
             &mark_px,
             self.preferences.read(cx).settings().slippage_bps(),
-            &plan_id,
+            &stamp,
         );
         let form = &self.form;
         self.trading.update(cx, |trading, cx| match built {
@@ -662,10 +662,10 @@ fn token_text(value: f64, decimals: u32, symbol: &str) -> String {
 }
 
 /// `convertFeeToPercentageString`: tenths of a basis point as a percent.
-fn builder_fee_text() -> String {
+fn builder_fee_text(fee: u32) -> String {
     format!(
         "{}%",
-        ht_core::big::js_number_string(f64::from(DEFAULT_BUILDER_FEE) / 1000.0)
+        ht_core::big::js_number_string(f64::from(fee) / 1000.0)
     )
 }
 
@@ -1220,7 +1220,11 @@ impl OrderEntryPanel {
             },
             None,
         ));
-        items.push(("Builder Fee", builder_fee_text(), None));
+        // Shown only when orders carry it: an account that never approved the builder trades
+        // without one.
+        if let Some(builder) = self.trading.read(cx).builder(cx) {
+            items.push(("Builder Fee", builder_fee_text(builder.fee), None));
+        }
         v_flex()
             .id("order-summary")
             .test_support()

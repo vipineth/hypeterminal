@@ -21,13 +21,11 @@ use ht_core::display::{
 use ht_core::market::Market;
 use ht_core::order_form::trigger_message;
 use ht_core::order_format::{Side, TpSl};
-use ht_core::order_plan::{
-    LimitClose, MarketClose, OrderIntent, Plan, PlanId, PositionTpSl, build_plan, default_builder,
-};
+use ht_core::order_plan::{LimitClose, MarketClose, OrderIntent, Plan, PositionTpSl, build_plan};
 use ht_core::signing::{Address, CancelAction, CancelWire, L1Action, TwapCancelAction};
 
 use super::ticket::{accept_number, is_number_text};
-use super::{Reading, Submission, Trading};
+use super::{Reading, Stamp, Submission, Trading};
 use crate::markets::Markets;
 use crate::positions::RowAction;
 use crate::settings::Preferences;
@@ -311,7 +309,7 @@ fn stale_note(id: &'static str, text: Option<&String>, cx: &App) -> Option<impl 
 fn row_submission(
     market: &Market,
     intent: &OrderIntent,
-    plan_id: &PlanId,
+    stamp: &Stamp,
     (title, partial): (Option<String>, Option<String>),
     description: Option<String>,
     failure: &str,
@@ -333,7 +331,7 @@ fn row_submission(
             .collect(),
     };
     Some(Submission {
-        action: Plan::Orders(orders).into_action(plan_id, Some(default_builder())),
+        action: Plan::Orders(orders).into_action(&stamp.plan_id, stamp.builder.clone()),
         reading,
     })
 }
@@ -348,7 +346,7 @@ pub fn close_submission(
     position: &OpenPosition,
     reverse: bool,
     slippage_bps: f64,
-    plan_id: &PlanId,
+    stamp: &Stamp,
 ) -> Option<Submission> {
     if reverse && position.market.is_delisted() {
         return None;
@@ -378,7 +376,7 @@ pub fn close_submission(
     row_submission(
         &position.market,
         &intent,
-        plan_id,
+        stamp,
         (Some(title), Some(partial)),
         Some(position.close_description()),
         failure,
@@ -390,7 +388,7 @@ pub fn limit_close_submission(
     position: &OpenPosition,
     price: &str,
     size: &str,
-    plan_id: &PlanId,
+    stamp: &Stamp,
 ) -> Option<Submission> {
     row_submission(
         &position.market,
@@ -399,7 +397,7 @@ pub fn limit_close_submission(
             is_long: position.is_long,
             price: price.to_owned(),
         }),
-        plan_id,
+        stamp,
         (
             Some(format!("Limit close order placed — {}", position.coin)),
             None,
@@ -414,7 +412,7 @@ pub fn tpsl_submission(
     position: &OpenPosition,
     tp: &str,
     sl: &str,
-    plan_id: &PlanId,
+    stamp: &Stamp,
 ) -> Option<Submission> {
     row_submission(
         &position.market,
@@ -423,7 +421,7 @@ pub fn tpsl_submission(
             tp_price: is_positive(tp).then(|| tp.to_owned()),
             sl_price: is_positive(sl).then(|| sl.to_owned()),
         }),
-        plan_id,
+        stamp,
         (None, None),
         None,
         "Failed to update TP/SL orders",
@@ -522,7 +520,7 @@ impl CloseDialog {
     /// Builds the write for the live position, or shows why there is none.
     fn send(
         &mut self,
-        build: impl FnOnce(&OpenPosition, &PlanId, &mut App) -> Option<Submission>,
+        build: impl FnOnce(&OpenPosition, &Stamp, &mut App) -> Option<Submission>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -530,8 +528,8 @@ impl CloseDialog {
             cx.notify();
             return;
         };
-        let plan_id = self.trading.read(cx).plan_id();
-        let Some(submission) = build(&position, &plan_id, cx) else {
+        let stamp = self.trading.read(cx).stamp(cx);
+        let Some(submission) = build(&position, &stamp, cx) else {
             return;
         };
         window.close_dialog(cx);
@@ -591,9 +589,9 @@ impl Render for CloseDialog {
                             .disabled(busy)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.send(
-                                    |position, plan_id, cx| {
+                                    |position, stamp, cx| {
                                         let slippage = slippage_bps(cx);
-                                        close_submission(position, false, slippage, plan_id)
+                                        close_submission(position, false, slippage, stamp)
                                     },
                                     window,
                                     cx,
@@ -609,9 +607,9 @@ impl Render for CloseDialog {
                             .disabled(busy || p.market.is_delisted())
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.send(
-                                    |position, plan_id, cx| {
+                                    |position, stamp, cx| {
                                         let slippage = slippage_bps(cx);
-                                        close_submission(position, true, slippage, plan_id)
+                                        close_submission(position, true, slippage, stamp)
                                     },
                                     window,
                                     cx,
@@ -694,8 +692,8 @@ impl Render for CloseDialog {
                                 let price = this.price.read(cx).value().to_string();
                                 let size = this.size.read(cx).value().to_string();
                                 this.send(
-                                    |position, plan_id, _| {
-                                        limit_close_submission(position, &price, &size, plan_id)
+                                    |position, stamp, _| {
+                                        limit_close_submission(position, &price, &size, stamp)
                                     },
                                     window,
                                     cx,
@@ -918,9 +916,8 @@ impl Render for TpSlDialog {
                                 }
                                 let tp = this.tp.read(cx).value().to_string();
                                 let sl = this.sl.read(cx).value().to_string();
-                                let plan_id = this.trading.read(cx).plan_id();
-                                let Some(submission) =
-                                    tpsl_submission(&position, &tp, &sl, &plan_id)
+                                let stamp = this.trading.read(cx).stamp(cx);
+                                let Some(submission) = tpsl_submission(&position, &tp, &sl, &stamp)
                                 else {
                                     return;
                                 };

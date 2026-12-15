@@ -15,7 +15,7 @@ use ht_hl::ws::ConnectionState;
 use tokio::sync::{mpsc, oneshot, watch};
 
 use super::keystore::{MemoryStore, SecretStore};
-use super::{Account, AccountState, AgentCheck, CheckResult, now_ms, short_address};
+use super::{Account, AccountState, AgentCheck, Approval, CheckResult, now_ms, short_address};
 use crate::hl::Connection;
 use crate::markets::Markets;
 use crate::shell::{Shell, bind_keys};
@@ -41,9 +41,12 @@ impl AgentCheck for FakeCheck {
 }
 
 fn approves() -> CheckResult {
-    Ok(Some(AgentGrant {
-        name: Some("HT Mobile".into()),
-        valid_until: Some(now_ms() + 30 * DAY_MS),
+    Ok(Some(Approval {
+        grant: AgentGrant {
+            name: Some("HT Mobile".into()),
+            valid_until: Some(now_ms() + 30 * DAY_MS),
+        },
+        max_builder_fee: Some(10),
     }))
 }
 

@@ -49,6 +49,11 @@ pub enum InfoRequest {
     ClearinghouseState {
         user: Address,
     },
+    /// The most `builder` may charge `user` per order, in tenths of a basis point.
+    MaxBuilderFee {
+        user: Address,
+        builder: Address,
+    },
 }
 
 /// The candles of one coin and interval that open within `[start_time, end_time]`, in ms.
@@ -158,6 +163,11 @@ mod tests {
         assert_eq!(
             serde_json::to_value(InfoRequest::AllMids).unwrap(),
             json!({"type": "allMids"})
+        );
+        let builder = Address::from_bytes([0xcd; 20]);
+        assert_eq!(
+            serde_json::to_value(InfoRequest::MaxBuilderFee { user, builder }).unwrap(),
+            json!({"type": "maxBuilderFee", "user": hex, "builder": format!("0x{}", "cd".repeat(20))})
         );
     }
 

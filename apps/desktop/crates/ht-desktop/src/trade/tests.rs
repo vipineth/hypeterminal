@@ -15,8 +15,8 @@ use gpui_kit::{
 use ht_core::market::Market;
 use ht_core::order_format::{Side, TpSl};
 use ht_core::order_plan::{
-    AttachedTpSl, LimitEntry, MarketEntry, OrderIntent, PLAN_ID_BYTES, PlanId, ScaleEntry,
-    TriggerEntry, TwapEntry, build_plan, default_builder,
+    AttachedTpSl, DEFAULT_BUILDER_FEE, LimitEntry, MarketEntry, OrderIntent, PLAN_ID_BYTES, PlanId,
+    ScaleEntry, TriggerEntry, TwapEntry, build_plan, default_builder,
 };
 use ht_core::signing::{Address, L1Action, PrivateKey, Tif, UpdateLeverageAction};
 use ht_core::wire_account::{ActiveAssetData, AllDexsClearinghouseState, Leverage};
@@ -31,7 +31,7 @@ use super::fake::FakeExchange;
 use super::panel::OrderEntryPanel;
 use super::{TradeOverlay, Trading};
 use crate::account::keystore::MemoryStore;
-use crate::account::{Account, AgentCheck, CheckResult, Credentials};
+use crate::account::{Account, AgentCheck, Approval, CheckResult, Credentials};
 use crate::book::OrderEntryDraft;
 use crate::markets::tests::{ctx, fake_model};
 use crate::markets::{AssetCtx, Markets, MarketsUpdate};
@@ -47,14 +47,18 @@ const AGENT_KEY: &str = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784
 const ACCOUNT: &str = "0x00000000000000000000000000000000000000aa";
 const PLAN: [u8; PLAN_ID_BYTES] = [7; PLAN_ID_BYTES];
 
-struct Approves;
+/// Approves every agent; the account approved the builder up to the fee it holds.
+struct Approves(Option<u32>);
 
 impl AgentCheck for Approves {
     fn check(&self, _: Address, _: Address) -> oneshot::Receiver<CheckResult> {
         let (tx, rx) = oneshot::channel();
-        tx.send(Ok(Some(AgentGrant {
-            name: Some("HT Desktop".into()),
-            valid_until: None,
+        tx.send(Ok(Some(Approval {
+            grant: AgentGrant {
+                name: Some("HT Desktop".into()),
+                valid_until: None,
+            },
+            max_builder_fee: self.0,
         })))
         .ok();
         rx
@@ -91,6 +95,16 @@ struct Harness {
 }
 
 fn open(cx: &mut TestAppContext, name: &str, network: Network) -> Harness {
+    open_with_builder(cx, name, network, Some(DEFAULT_BUILDER_FEE))
+}
+
+/// With the most the account approved the app's builder to charge, if Hyperliquid said.
+fn open_with_builder(
+    cx: &mut TestAppContext,
+    name: &str,
+    network: Network,
+    max_builder_fee: Option<u32>,
+) -> Harness {
     cx.update(|cx| {
         gpui_kit::init(cx);
         theme::init(cx);
@@ -125,7 +139,7 @@ fn open(cx: &mut TestAppContext, name: &str, network: Network) -> Harness {
             network,
             store.clone(),
             Arc::<MemoryStore>::default(),
-            Arc::new(Approves),
+            Arc::new(Approves(max_builder_fee)),
             exchange.clone(),
             cx,
         )
@@ -888,4 +902,42 @@ async fn market_triggers_show_the_exchange_slippage(cx: &mut TestAppContext) {
     }
     h.click(cx, "order-type-stop-limit");
     assert_eq!(h.label(cx, "order-summary-slippage"), None);
+}
+
+/// Orders carry the builder fee only when the account approved at least that much; otherwise
+/// they go without it, and the summary does not list it.
+#[gpui_kit::test]
+async fn the_builder_fee_rides_only_on_an_approved_account(cx: &mut TestAppContext) {
+    for (name, max_builder_fee, carried) in [
+        ("builder-more", Some(100), true),
+        ("builder-less", Some(DEFAULT_BUILDER_FEE - 1), false),
+        ("builder-never", Some(0), false),
+        ("builder-unknown", None, false),
+    ] {
+        let h = open_with_builder(cx, name, Network::Testnet, max_builder_fee);
+        h.connect(cx);
+        h.click(cx, "order-type-market");
+        h.fill(cx, "order-size", "0.02");
+        assert_eq!(
+            h.label(cx, "order-summary-builder-fee").as_deref(),
+            carried.then_some("0.01%"),
+            "{name}"
+        );
+        h.exchange.reply(Ok(resting(1)));
+        h.click(cx, "order-submit");
+        let btc = h.market(cx, "BTC");
+        let builder = carried.then(default_builder);
+        let intent = OrderIntent::Market(MarketEntry {
+            side: Side::Buy,
+            size: "0.02".into(),
+            mark_px: "100000".into(),
+            slippage_bps: 250.,
+            reduce_only: false,
+            tp_sl: None,
+        });
+        let expected = build_plan(&btc, &intent)
+            .unwrap()
+            .into_action(&PlanId::from_bytes(PLAN), builder);
+        assert_eq!(h.sent_actions(), vec![expected], "{name}");
+    }
 }
