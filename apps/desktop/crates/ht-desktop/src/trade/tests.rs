@@ -941,3 +941,40 @@ async fn the_builder_fee_rides_only_on_an_approved_account(cx: &mut TestAppConte
         assert_eq!(h.sent_actions(), vec![expected], "{name}");
     }
 }
+
+#[gpui_kit::test]
+async fn the_leverage_editor_applies_only_to_the_asset_it_opened_for(cx: &mut TestAppContext) {
+    let h = open(cx, "leverage-bound", Network::Testnet);
+    h.connect(cx);
+    h.click(cx, "leverage-button");
+    h.click(cx, "margin-isolated");
+    h.fill(cx, "leverage-input", "5");
+    h.select(cx, "ETH");
+    assert!(
+        !h.exists(cx, "leverage-editor"),
+        "a new market closes the BTC editor"
+    );
+    assert!(h.sent_actions().is_empty());
+
+    // Reopened on ETH, Apply signs for ETH.
+    h.click(cx, "leverage-button");
+    h.fill(cx, "leverage-input", "3");
+    h.exchange.reply(Ok(ExchangeResponse::Default));
+    h.click(cx, "leverage-apply");
+    let eth = h.market(cx, "ETH");
+    assert_eq!(
+        h.sent_actions(),
+        vec![L1Action::UpdateLeverage(UpdateLeverageAction {
+            asset: eth.asset_id().get(),
+            is_cross: true,
+            leverage: 3,
+        })]
+    );
+
+    // An account change closes it too.
+    h.click(cx, "leverage-button");
+    assert!(h.exists(cx, "leverage-editor"));
+    h.account.update(cx, |account, cx| account.disconnect(cx));
+    cx.run_until_parked();
+    assert!(!h.exists(cx, "leverage-editor"));
+}
