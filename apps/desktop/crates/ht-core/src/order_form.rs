@@ -144,6 +144,30 @@ fn run<F>(rules: &[Rule<F>], base: &BaseOrderInput, fields: &F) -> Vec<Validatio
     failed.into_iter().map(|(_, error)| error).collect()
 }
 
+/// `getTriggerMessage` (`lib/errors/definitions/tpsl.ts`): why a TP or SL on a `side` position
+/// would be refused, or `None` when it would not fire at once.
+pub fn trigger_message(
+    verdict: TriggerVerdict,
+    tpsl: TpSl,
+    side: Side,
+    source: TriggerReferenceSource,
+) -> Option<&'static str> {
+    let buy = side == Side::Buy;
+    Some(match (verdict, tpsl, source) {
+        (TriggerVerdict::Uncrossed, _, _) => return None,
+        (TriggerVerdict::Invalid, TpSl::Tp, _) => "Enter a valid TP price",
+        (TriggerVerdict::Invalid, TpSl::Sl, _) => "Enter a valid SL price",
+        (_, TpSl::Tp, TriggerReferenceSource::Limit) if buy => "TP must be above limit price",
+        (_, TpSl::Tp, TriggerReferenceSource::Limit) => "TP must be below limit price",
+        (_, TpSl::Sl, TriggerReferenceSource::Limit) if buy => "SL must be below limit price",
+        (_, TpSl::Sl, TriggerReferenceSource::Limit) => "SL must be above limit price",
+        (_, TpSl::Tp, TriggerReferenceSource::Mark) if buy => "TP must be above mark",
+        (_, TpSl::Tp, TriggerReferenceSource::Mark) => "TP must be below mark",
+        (_, TpSl::Sl, TriggerReferenceSource::Mark) if buy => "SL must be below mark",
+        (_, TpSl::Sl, TriggerReferenceSource::Mark) => "SL must be above mark",
+    })
+}
+
 fn fail_unless(ok: bool, message: &str) -> Option<String> {
     (!ok).then(|| message.to_owned())
 }
@@ -265,20 +289,7 @@ impl PerpOrderFields {
             Ok(found) => found,
             Err(()) => (TriggerVerdict::Invalid, TriggerReferenceSource::Mark),
         };
-        let buy = base.side == Side::Buy;
-        let message = match (verdict, tpsl, source) {
-            (TriggerVerdict::Invalid, TpSl::Tp, _) => "Enter a valid TP price",
-            (TriggerVerdict::Invalid, TpSl::Sl, _) => "Enter a valid SL price",
-            (_, TpSl::Tp, TriggerReferenceSource::Limit) if buy => "TP must be above limit price",
-            (_, TpSl::Tp, TriggerReferenceSource::Limit) => "TP must be below limit price",
-            (_, TpSl::Sl, TriggerReferenceSource::Limit) if buy => "SL must be below limit price",
-            (_, TpSl::Sl, TriggerReferenceSource::Limit) => "SL must be above limit price",
-            (_, TpSl::Tp, TriggerReferenceSource::Mark) if buy => "TP must be above mark",
-            (_, TpSl::Tp, TriggerReferenceSource::Mark) => "TP must be below mark",
-            (_, TpSl::Sl, TriggerReferenceSource::Mark) if buy => "SL must be below mark",
-            (_, TpSl::Sl, TriggerReferenceSource::Mark) => "SL must be above mark",
-        };
-        Some(message.into())
+        trigger_message(verdict, tpsl, base.side, source).map(str::to_owned)
     }
 
     fn has_trigger_input(&self) -> bool {
