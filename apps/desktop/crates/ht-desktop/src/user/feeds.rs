@@ -101,6 +101,8 @@ pub mod fake {
                 UserData::OpenOrders(_) => UserStream::OpenOrders,
                 UserData::UserFills(_) => UserStream::UserFills,
                 UserData::UserFundings(_) => UserStream::UserFundings,
+                UserData::TwapStates(_) => UserStream::TwapStates,
+                UserData::UserHistoricalOrders(_) => UserStream::UserHistoricalOrders,
                 UserData::ActiveAssetData(data) => return self.send_quote((**data).clone()),
             };
             let subs = self.subs.borrow();

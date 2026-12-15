@@ -187,7 +187,7 @@ feed_data! {
 }
 
 /// The account streams the web's account views subscribe to, with the web's parameters:
-/// `openOrders` across every dex, `userFills` aggregated by time.
+/// `openOrders` and `twapStates` across every dex, `userFills` aggregated by time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum UserStream {
     WebData3,
@@ -196,16 +196,20 @@ pub enum UserStream {
     OpenOrders,
     UserFills,
     UserFundings,
+    TwapStates,
+    UserHistoricalOrders,
 }
 
 impl UserStream {
-    pub const ALL: [UserStream; 6] = [
+    pub const ALL: [UserStream; 8] = [
         UserStream::WebData3,
         UserStream::AllDexsClearinghouseState,
         UserStream::SpotState,
         UserStream::OpenOrders,
         UserStream::UserFills,
         UserStream::UserFundings,
+        UserStream::TwapStates,
+        UserStream::UserHistoricalOrders,
     ];
 }
 
@@ -403,6 +407,11 @@ impl WsClient {
                 aggregate_by_time: true,
             },
             UserStream::UserFundings => UserSubscription::UserFundings { user },
+            UserStream::TwapStates => UserSubscription::TwapStates {
+                user,
+                dex: user::ALL_DEXS.into(),
+            },
+            UserStream::UserHistoricalOrders => UserSubscription::UserHistoricalOrders { user },
         }))
     }
 

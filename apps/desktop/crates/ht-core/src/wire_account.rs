@@ -208,6 +208,43 @@ pub struct FillLiquidation {
     pub method: String,
 }
 
+/// `TwapState`: one running TWAP, as `twapStates` and `twapHistory` carry it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TwapState {
+    pub coin: String,
+    pub executed_ntl: String,
+    pub executed_sz: String,
+    pub minutes: u64,
+    pub randomize: Option<bool>,
+    pub reduce_only: bool,
+    /// `"B"` buys, `"A"` sells.
+    pub side: String,
+    pub stop_px: Option<String>,
+    pub sz: String,
+    /// Start time, ms since epoch.
+    pub timestamp: u64,
+    pub trigger: Option<TwapTrigger>,
+    pub user: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TwapTrigger {
+    pub px: String,
+    pub above: bool,
+}
+
+/// `{"type":"historicalOrders"}`, one order at one status.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistoricalOrder {
+    pub order: FrontendOpenOrder,
+    /// `OrderProcessingStatus`: `"filled"`, `"canceled"`, `"outcomeSettledCanceled"`, ... Shown
+    /// as sent, so it stays a string.
+    pub status: String,
+    pub status_timestamp: u64,
+}
+
 /// `{"type":"userFunding"}`, one payment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserFunding {
