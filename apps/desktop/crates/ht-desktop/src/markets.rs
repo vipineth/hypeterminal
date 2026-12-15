@@ -33,6 +33,8 @@ pub struct AssetCtx {
     pub day_ntl_vlm: Option<String>,
     pub open_interest: Option<String>,
     pub funding: Option<String>,
+    /// The book mid. The web's positions and balances tables price with it (`allMids`).
+    pub mid_px: Option<String>,
 }
 
 impl From<PerpAssetCtx> for AssetCtx {
@@ -44,6 +46,7 @@ impl From<PerpAssetCtx> for AssetCtx {
             day_ntl_vlm: Some(ctx.day_ntl_vlm),
             open_interest: Some(ctx.open_interest),
             funding: Some(ctx.funding),
+            mid_px: ctx.mid_px,
         }
     }
 }
@@ -54,6 +57,7 @@ impl From<SpotAssetCtx> for AssetCtx {
             mark_px: Some(ctx.mark_px),
             prev_day_px: Some(ctx.prev_day_px),
             day_ntl_vlm: Some(ctx.day_ntl_vlm),
+            mid_px: ctx.mid_px,
             ..Self::default()
         }
     }
@@ -318,6 +322,7 @@ pub mod tests {
             day_ntl_vlm: Some(volume.into()),
             open_interest: Some("10".into()),
             funding: Some("0.0000125".into()),
+            mid_px: None,
         }
     }
 
