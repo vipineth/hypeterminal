@@ -369,11 +369,13 @@ fn kind(body: &ToastBody) -> &'static str {
     }
 }
 
-/// The ticket's plan for `form`, as the panel's submit builds it.
+/// The ticket's plan for `form`, as the panel's submit builds it; with no builder fee when
+/// `unbuilt`, as for an account that never approved it.
 fn ticket_submission(
     form: &Form,
     market: &Market,
     mid: &str,
+    unbuilt: bool,
     trading: &Entity<Trading>,
     cx: &mut TestAppContext,
 ) -> super::Submission {
@@ -389,7 +391,10 @@ fn ticket_submission(
             submitting: false,
         },
     );
-    let stamp = trading.read_with(cx, |trading, cx| trading.stamp(cx));
+    let mut stamp = trading.read_with(cx, |trading, cx| trading.stamp(cx));
+    if unbuilt {
+        stamp.builder = None;
+    }
     ticket::submission(
         form,
         &ticket,
@@ -516,8 +521,19 @@ fn lifecycle(
         )
     });
     wait_until(cx, "the account to connect", |cx| {
-        account.read_with(cx, |account, _| {
-            matches!(account.state(), Connected::Connected(_))
+        account.read_with(cx, |account, _| match account.state() {
+            Connected::Connected(_) => true,
+            // The error text can name the signer: only its kind is shown.
+            Connected::Failed(error) => panic!(
+                "the testnet account did not connect: {}",
+                match error {
+                    crate::account::ConnectError::Check(_) =>
+                        "Hyperliquid did not answer the check",
+                    crate::account::ConnectError::NotApproved => "the agent is not approved",
+                    _ => "the credentials were refused",
+                }
+            ),
+            _ => false,
         })
     });
     let trading = cx.new(|_| Trading::new(account.clone(), Arc::new(suite_plan_id)));
@@ -527,7 +543,8 @@ fn lifecycle(
     cx.run_until_parked();
     let sz_decimals = market.sz_decimals();
 
-    // 1. An ALO limit buy at half the mid: it rests and cannot fill.
+    // 1. An ALO limit buy at half the mid: it rests and cannot fill. It goes without the builder
+    // fee, as an account that never approved it sends orders, so testnet checks that signature.
     let mid = live.mid();
     let price = (mid.parse::<f64>().unwrap() * 0.5).floor();
     let price_text = ht_core::big::js_number_string(price);
@@ -539,7 +556,11 @@ fn lifecycle(
     };
     form.set_order_type(OrderType::Limit);
     ticket::set_size(&mut form, Some(market), min_size(price, sz_decimals));
-    let submission = ticket_submission(&form, market, &mid, &trading, cx);
+    let submission = ticket_submission(&form, market, &mid, true, &trading, cx);
+    assert!(
+        matches!(&submission.action, L1Action::Order(order) if order.builder.is_none()),
+        "the ALO buy carries no builder"
+    );
     trading.update(cx, |trading, cx| trading.submit(submission, cx));
     wait_until(cx, "the limit order's reply", |cx| {
         settled(&trading, cx).is_some()
@@ -594,7 +615,7 @@ fn lifecycle(
         min_size(mid.parse().unwrap(), sz_decimals),
     );
     let toasts_before = trading.read_with(cx, |trading, cx| trading.toasts(cx).len());
-    let submission = ticket_submission(&form, market, &mid, &trading, cx);
+    let submission = ticket_submission(&form, market, &mid, false, &trading, cx);
     trading.update(cx, |trading, cx| trading.submit(submission, cx));
     wait_until(cx, "the market order's reply", |cx| {
         trading.read_with(cx, |trading, cx| trading.toasts(cx).len() > toasts_before)
