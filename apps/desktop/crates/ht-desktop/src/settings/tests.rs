@@ -471,7 +471,7 @@ async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) 
             "Connect",
             "the saved agent is testnet's"
         );
-        assert!(window.try_find("network-badge").is_none());
+        assert!(window.try_find("testnet-banner").is_none());
         assert_eq!(favorite_chips(window), ["BTC-USDC", "ETH-USDC"]);
         assert_eq!(label(window, ("favorite-price", 0usize)), "$100,000");
     });
@@ -529,7 +529,7 @@ async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) 
             "$45,000",
             "markets come from testnet"
         );
-        assert_eq!(label(window, "network-badge"), "Testnet");
+        assert_eq!(label(window, "testnet-banner"), "You are on Testnet");
         assert_eq!(label(window, "account-button"), account);
         assert_eq!(
             favorite_chips(window),
@@ -560,7 +560,7 @@ async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) 
     h.on(cx, |window, _| {
         assert_eq!(label(window, "market-price"), "$100,000");
         assert_eq!(label(window, "account-button"), "Connect");
-        assert!(window.try_find("network-badge").is_none());
+        assert!(window.try_find("testnet-banner").is_none());
     });
     assert_eq!(h.store.load().account.unwrap().network, "testnet");
 }

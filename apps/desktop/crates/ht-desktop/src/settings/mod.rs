@@ -7,8 +7,7 @@ mod session;
 mod tests;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, WindowExt as _, h_flex};
-use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::component::{IconName, Sizable as _, WindowExt as _, h_flex};
 use gpui_kit::*;
 use ht_hl::Network;
 
@@ -163,12 +162,7 @@ fn slippage_from_input(percent: f64) -> f64 {
     clamp_slippage((percent * 100.).round() / 100.)
 }
 
-/// The network the data layer runs on now. The header's badge reads it.
-pub struct RunningNetwork(pub Network);
-
-impl Global for RunningNetwork {}
-
-/// The header's network badge, theme toggle and settings button.
+/// The header's theme toggle and settings button. The shell's banner shows the network.
 pub struct HeaderControls {
     preferences: Entity<Preferences>,
     _observe: Subscription,
@@ -192,29 +186,9 @@ impl Render for HeaderControls {
         } else {
             (IconName::Moon, "Switch to dark mode", Theme::Dark)
         };
-        let testnet = cx
-            .try_global::<RunningNetwork>()
-            .is_some_and(|running| running.0 == Network::Testnet);
-        let theme = cx.theme();
         let preferences = self.preferences.clone();
         h_flex()
             .gap_1()
-            .when(testnet, |row| {
-                row.child(
-                    div()
-                        .id("network-badge")
-                        .aria_label("Testnet")
-                        .test_support()
-                        .px_1p5()
-                        .rounded(theme.radius)
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(theme.warning)
-                        .border_1()
-                        .border_color(theme.warning)
-                        .child("Testnet"),
-                )
-            })
             .child(
                 Button::new("theme-toggle")
                     .ghost()
