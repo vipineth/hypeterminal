@@ -76,6 +76,10 @@ pub enum RowAction {
         oid: u64,
     },
     CancelAll,
+    CancelTwap {
+        coin: String,
+        twap_id: u64,
+    },
 }
 
 impl RowAction {
@@ -86,6 +90,7 @@ impl RowAction {
             RowAction::TpSl(coin) => format!("tpsl-{coin}").into(),
             RowAction::Cancel { oid, .. } => format!("cancel-order-{oid}").into(),
             RowAction::CancelAll => "cancel-all".into(),
+            RowAction::CancelTwap { twap_id, .. } => format!("cancel-twap-{twap_id}").into(),
         }
     }
 }

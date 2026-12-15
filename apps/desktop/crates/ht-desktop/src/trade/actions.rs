@@ -1,6 +1,6 @@
 //! The account panels' writes, as the web's `positions-tab.tsx`, `orders-tab.tsx`,
 //! `position-limit-close-modal.tsx` and `position-tpsl-modal.tsx` make them: market close,
-//! reverse, limit close, position TP/SL, cancel and cancel all. Each goes through
+//! reverse, limit close, position TP/SL, cancel, cancel all and TWAP cancel. Each goes through
 //! [`Trading::submit`], like the order ticket.
 
 use gpui_kit::component::ActiveTheme as _;
@@ -24,7 +24,7 @@ use ht_core::order_format::{Side, TpSl};
 use ht_core::order_plan::{
     LimitClose, MarketClose, OrderIntent, Plan, PlanId, PositionTpSl, build_plan, default_builder,
 };
-use ht_core::signing::{CancelAction, CancelWire, L1Action};
+use ht_core::signing::{CancelAction, CancelWire, L1Action, TwapCancelAction};
 
 use super::ticket::{accept_number, is_number_text};
 use super::{Reading, Submission, Trading};
@@ -77,6 +77,11 @@ pub fn run(
                 trading.update(cx, |trading, cx| trading.submit(submission, cx));
             }
         }
+        RowAction::CancelTwap { coin, twap_id } => {
+            if let Some(submission) = twap_cancel(coin, *twap_id, markets.read(cx)) {
+                trading.update(cx, |trading, cx| trading.submit(submission, cx));
+            }
+        }
         RowAction::CancelAll => {
             let orders: Vec<(String, u64)> = data
                 .read(cx)
@@ -91,6 +96,15 @@ pub fn run(
             }
         }
     }
+}
+
+/// `twapCancel` with `{ a: assetId, t: twapId }`; nothing when the coin has no asset id.
+pub fn twap_cancel(coin: &str, twap_id: u64, markets: &Markets) -> Option<Submission> {
+    let asset = markets.model().market(coin)?.asset_id().get();
+    Some(Submission {
+        action: L1Action::TwapCancel(TwapCancelAction { asset, twap_id }),
+        reading: Reading::TwapCancel,
+    })
 }
 
 /// `getOrderCancels`: nothing when any coin has no asset id.

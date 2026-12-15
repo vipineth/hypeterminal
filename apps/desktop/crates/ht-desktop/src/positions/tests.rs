@@ -21,8 +21,8 @@ use ht_core::account::{
     parse_account_mode,
 };
 use ht_core::display::{
-    Locale, NumInput, NumberOpts, PriceOpts, SignDisplay, TokenOpts, format_percent, format_price,
-    format_token, format_usd,
+    Locale, NumInput, NumberOpts, PriceOpts, SignDisplay, TokenOpts, format_number, format_percent,
+    format_price, format_token, format_usd,
 };
 use ht_core::order_plan::{
     LimitClose, MarketClose, OrderIntent, PLAN_ID_BYTES, PlanId, PositionTpSl, build_plan,
@@ -39,12 +39,14 @@ use ht_hl::agents::AgentGrant;
 use ht_hl::exchange::{CancelStatus, ExchangeResponse, OrderStatus};
 use ht_hl::ws::UserStream;
 use ht_hl::ws::types::{ServerFrame, WsData, parse_frame};
-use ht_hl::ws::user::{OpenOrders, SpotState, UserData, WebData3};
+use ht_hl::ws::user::{OpenOrders, SpotState, TwapStates, UserData, WebData3};
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
 
 // Not `super::*`: its `gpui_kit::*` would make `#[test]` inside `#[gpui_kit::test]` recurse.
-use super::format::{date_time, liquidation_price, local_offset};
+use super::format::{
+    clock_duration, date_time, date_time_seconds, duration, liquidation_price, local_offset,
+};
 use super::{summary, tabs};
 use crate::account::keystore::MemoryStore;
 use crate::account::{Account, AgentCheck, CheckResult, Credentials};
@@ -227,6 +229,37 @@ fn recorded_orders() -> OpenOrders {
         panic!("an openOrders frame")
     };
     orders
+}
+
+/// The recorded `twapStates` frame: a public address's running 12-hour TWAP on `xyz:XYZ100`.
+fn recorded_twaps() -> TwapStates {
+    let path = repo().join("apps/desktop/crates/ht-hl/tests/fixtures/user/twapStates.jsonl");
+    let text = std::fs::read_to_string(path).unwrap();
+    let line = text.lines().next().unwrap();
+    let ServerFrame::Data(WsData::User(UserData::TwapStates(twaps))) = parse_frame(line).unwrap()
+    else {
+        panic!("a twapStates frame")
+    };
+    twaps
+}
+
+/// The recording plus a copy on BTC, a coin the fake model knows, both moved a day or two back so
+/// their clocks have run out and the elapsed column reads the total.
+fn known_twaps() -> TwapStates {
+    let mut twaps = recorded_twaps();
+    twaps.states[0].1.timestamp -= 86_400_000;
+    let (id, state) = twaps.states[0].clone();
+    twaps.states.push((
+        id + 1,
+        ht_core::wire_account::TwapState {
+            coin: "BTC".into(),
+            side: "A".into(),
+            reduce_only: true,
+            timestamp: state.timestamp - 86_400_000,
+            ..state
+        },
+    ));
+    twaps
 }
 
 impl Harness {
@@ -597,6 +630,83 @@ async fn open_orders_rows_read_like_ht_core(cx: &mut TestAppContext) {
         h.label(cx, "tab-open-orders"),
         Some(format!("Open Orders ({count})"))
     );
+}
+
+#[gpui_kit::test]
+async fn twap_rows_read_like_ht_core(cx: &mut TestAppContext) {
+    let h = open(cx, "twap");
+    h.watch(cx, WATCHED);
+    h.show(cx, "twap");
+    assert_eq!(
+        h.label(cx, "twap-message").as_deref(),
+        Some("Loading TWAP orders...")
+    );
+    let twaps = known_twaps();
+    h.feeds.send(UserData::TwapStates(twaps.clone()));
+    h.settle(cx);
+    let model = fake_model();
+    let mut states = twaps.states.clone();
+    states.sort_by_key(|(_, state)| std::cmp::Reverse(state.timestamp));
+    let expected: Vec<String> = states
+        .iter()
+        .map(|(_, state)| {
+            let market = model.market(&state.coin);
+            let sz = NumberOpts {
+                decimals: market.map(|m| m.sz_decimals() as u8),
+                ..NumberOpts::default()
+            };
+            let avg = number(&state.executed_ntl) / number(&state.executed_sz);
+            [
+                super::rows::asset_name(&model, &state.coin),
+                format_number(L, NumInput::Num(number(&state.sz)), sz),
+                format_number(L, NumInput::Num(number(&state.executed_sz)), sz),
+                format_price(
+                    L,
+                    NumInput::Num(avg),
+                    PriceOpts {
+                        number: NumberOpts {
+                            decimals: market.map(|m| m.price_decimals() as u8),
+                            ..NumberOpts::default()
+                        },
+                        trim_zeros: None,
+                    },
+                ),
+                format!(
+                    "{} / {}",
+                    clock_duration(state.minutes * 60_000),
+                    duration(state.minutes)
+                ),
+                if state.reduce_only { "Yes" } else { "No" }.into(),
+                date_time_seconds(state.timestamp, local_offset(state.timestamp)),
+                "Cancel".into(),
+            ]
+            .join(" | ")
+        })
+        .collect();
+    assert_eq!(h.rows(cx, "twap"), expected);
+    // Pinned by hand: the recorded 12-hour TWAP of 15 had bought 4.341 at $26,045.22 on average;
+    // the unknown coin falls back to the formatters' defaults.
+    assert!(
+        expected[0].starts_with("xyz:XYZ100 | 15 | 4.341 | $26,045.22 | 12:00:00 / 12h | No | "),
+        "{}",
+        expected[0]
+    );
+    assert_eq!(h.label(cx, "twap-caption").as_deref(), Some("2 active"));
+    assert_eq!(h.label(cx, "tab-twap").as_deref(), Some("TWAP (2)"));
+    assert!(
+        !h.exists(cx, &format!("cancel-twap-{}", states[0].0)),
+        "a watched TWAP offers no cancel"
+    );
+    h.feeds.send(UserData::TwapStates(TwapStates {
+        states: Vec::new(),
+        ..twaps
+    }));
+    h.settle(cx);
+    assert_eq!(
+        h.label(cx, "twap-message").as_deref(),
+        Some("No active TWAP orders.")
+    );
+    assert_eq!(h.label(cx, "tab-twap").as_deref(), Some("TWAP (0)"));
 }
 
 #[gpui_kit::test]
@@ -1103,6 +1213,51 @@ async fn cancel_and_cancel_all_send_one_cancel(cx: &mut TestAppContext) {
         })
     );
     let toasts = h.toasts(cx);
+    assert!(toasts[0].contains("already canceled"), "{toasts:?}");
+}
+
+#[gpui_kit::test]
+async fn twap_cancel_sends_twap_cancel_for_the_row(cx: &mut TestAppContext) {
+    let h = open_on(cx, "twap-cancel", Network::Testnet);
+    h.connect_with_positions(cx, known_orders());
+    let twaps = known_twaps();
+    h.feeds.send(UserData::TwapStates(twaps.clone()));
+    h.settle(cx);
+    h.show(cx, "twap");
+    let (btc_id, _) = twaps.states[1];
+    let (unknown_id, _) = twaps.states[0];
+    assert!(
+        !h.exists(cx, &format!("cancel-twap-{unknown_id}")),
+        "no asset id, no cancel"
+    );
+    h.click(cx, &format!("cancel-twap-{btc_id}"));
+    let asset = fake_model().market("BTC").unwrap().asset_id().get();
+    assert_eq!(
+        h.sent(),
+        vec![L1Action::TwapCancel(ht_core::signing::TwapCancelAction {
+            asset,
+            twap_id: btc_id,
+        })]
+    );
+    assert!(
+        !h.exists(cx, &format!("cancel-twap-{btc_id}")),
+        "Cancel waits while the cancel is in flight"
+    );
+    h.exchange.answer(Ok(ExchangeResponse::Other {
+        kind: "twapCancel".into(),
+        data: serde_json::json!({ "status": "success" }),
+    }));
+    h.settle(cx);
+    assert!(h.toasts(cx).is_empty(), "a good cancel shows no toast");
+    assert!(h.exists(cx, &format!("cancel-twap-{btc_id}")));
+
+    h.exchange.reply(Ok(ExchangeResponse::Other {
+        kind: "twapCancel".into(),
+        data: serde_json::json!({ "status": { "error": "TWAP was never placed, already canceled, or filled." } }),
+    }));
+    h.click(cx, &format!("cancel-twap-{btc_id}"));
+    let toasts = h.toasts(cx);
+    assert_eq!(toasts.len(), 1);
     assert!(toasts[0].contains("already canceled"), "{toasts:?}");
 }
 

@@ -157,6 +157,8 @@ pub enum Reading {
     Cancel {
         oids: Vec<u64>,
     },
+    /// A TWAP's cancel: no toast when it works, the error when it does not.
+    TwapCancel,
     Leverage {
         asset: u64,
     },
@@ -210,6 +212,7 @@ enum Busy {
     Ticket,
     Row(u64),
     Oid(u64),
+    TwapCancel,
     Leverage(u64),
 }
 
@@ -219,6 +222,7 @@ impl Reading {
             Reading::Ticket { .. } | Reading::Twap { .. } => vec![Busy::Ticket],
             Reading::Row { asset, .. } => vec![Busy::Row(*asset)],
             Reading::Cancel { oids } => oids.iter().map(|oid| Busy::Oid(*oid)).collect(),
+            Reading::TwapCancel => vec![Busy::TwapCancel],
             Reading::Leverage { asset } => vec![Busy::Leverage(*asset)],
         }
     }
@@ -314,6 +318,11 @@ impl Trading {
                 _ => None,
             })
             .collect()
+    }
+
+    /// The web's `twapCancel` mutation is pending: every TWAP's Cancel waits for it.
+    pub fn is_cancelling_twap(&self) -> bool {
+        self.busy.contains(&Busy::TwapCancel)
     }
 
     pub fn is_updating_leverage(&self, asset: u64) -> bool {
@@ -478,7 +487,8 @@ impl Trading {
                     description: None,
                 },
             }),
-            Reading::Cancel { .. } | Reading::Leverage { .. } => match result {
+            Reading::Cancel { .. } | Reading::TwapCancel | Reading::Leverage { .. } => match result
+            {
                 // The web shows nothing on a good cancel or leverage change: the row or the
                 // header updates.
                 OrderResult::Placed { .. } => {
@@ -576,6 +586,14 @@ fn read_raw_reply(reading: &Reading, reply: Reply) -> OrderResult {
                 placed()
             } else {
                 OrderResult::Failed(errors.join("; "))
+            }
+        }
+        (Reading::TwapCancel, ExchangeResponse::Other { kind, data }) if kind == "twapCancel" => {
+            // `{"status":"success"}` or `{"status":{"error":"..."}}`.
+            match data["status"]["error"].as_str() {
+                Some(error) => OrderResult::Failed(plain_error(error)),
+                None if data["status"] == "success" => placed(),
+                None => OrderResult::Failed(format!("Unexpected TWAP cancel reply: {data}")),
             }
         }
         (Reading::Leverage { .. }, ExchangeResponse::Default) => placed(),

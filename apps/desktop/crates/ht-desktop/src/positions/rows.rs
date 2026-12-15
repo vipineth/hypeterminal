@@ -13,9 +13,12 @@ use ht_core::display::{
     format_percent, format_price, format_token, format_usd,
 };
 use ht_core::market::{Market, MarketModel};
-use ht_core::wire_account::{FrontendOpenOrder, FundingPayment, Position, UserFill};
+use ht_core::wire_account::{FrontendOpenOrder, FundingPayment, Position, TwapState, UserFill};
 
-use super::format::{date_time, date_time_short, liquidation_price, local_offset, to_fixed_1};
+use super::format::{
+    clock_duration, date_time, date_time_seconds, date_time_short, duration, liquidation_price,
+    local_offset, to_fixed_1,
+};
 use super::table::{Cell, Column, Part, Row, RowAction, Tone, left, right};
 use crate::markets::{Load, Markets};
 use crate::user::{AccountData, Viewing};
@@ -58,6 +61,17 @@ const OPEN_ORDERS: [Column; 7] = [
     right("Actions", 12.),
 ];
 
+const TWAP: [Column; 8] = [
+    left("Asset", 18.),
+    right("Size", 10.),
+    right("Executed", 10.),
+    right("Avg Price", 14.),
+    left("Time / Total", 14.),
+    left("Reduce Only", 10.),
+    left("Created", 14.),
+    right("Actions", 10.),
+];
+
 const TRADE_HISTORY: [Column; 7] = [
     left("Asset", 14.),
     left("Type", 12.),
@@ -81,16 +95,18 @@ pub enum Tab {
     Balances,
     Positions,
     OpenOrders,
+    Twap,
     TradeHistory,
     FundingHistory,
 }
 
 impl Tab {
     /// The web's `POSITIONS_TABS` order.
-    pub const ALL: [Tab; 5] = [
+    pub const ALL: [Tab; 6] = [
         Tab::Balances,
         Tab::Positions,
         Tab::OpenOrders,
+        Tab::Twap,
         Tab::TradeHistory,
         Tab::FundingHistory,
     ];
@@ -101,6 +117,7 @@ impl Tab {
             Tab::Balances => "balances",
             Tab::Positions => "positions",
             Tab::OpenOrders => "open-orders",
+            Tab::Twap => "twap",
             Tab::TradeHistory => "trade-history",
             Tab::FundingHistory => "funding-history",
         }
@@ -111,6 +128,7 @@ impl Tab {
             Tab::Balances => "Balances",
             Tab::Positions => "Positions",
             Tab::OpenOrders => "Open Orders",
+            Tab::Twap => "TWAP",
             Tab::TradeHistory => "Trade History",
             Tab::FundingHistory => "Funding History",
         }
@@ -121,6 +139,7 @@ impl Tab {
             Tab::Balances => &BALANCES,
             Tab::Positions => &POSITIONS,
             Tab::OpenOrders => &OPEN_ORDERS,
+            Tab::Twap => &TWAP,
             Tab::TradeHistory => &TRADE_HISTORY,
             Tab::FundingHistory => &FUNDING_HISTORY,
         }
@@ -139,6 +158,7 @@ impl Tab {
             Tab::Balances => "Connect your wallet to view balances.",
             Tab::Positions => "Connect your wallet to view positions.",
             Tab::OpenOrders => "Connect your wallet to view open orders.",
+            Tab::Twap => "Connect your wallet to view TWAP orders.",
             Tab::TradeHistory => "Connect your wallet to view trade history.",
             Tab::FundingHistory => "Connect your wallet to view funding payments.",
         }
@@ -149,6 +169,7 @@ impl Tab {
             Tab::Balances => "Loading balances...",
             Tab::Positions => "Loading positions...",
             Tab::OpenOrders => "Loading open orders...",
+            Tab::Twap => "Loading TWAP orders...",
             Tab::TradeHistory => "Loading trade history...",
             Tab::FundingHistory => "Loading funding history...",
         }
@@ -159,6 +180,7 @@ impl Tab {
             Tab::Balances => "No balances found. Deposit funds to start trading.",
             Tab::Positions => "No active positions.",
             Tab::OpenOrders => "No open orders.",
+            Tab::Twap => "No active TWAP orders.",
             Tab::TradeHistory => "No fills found.",
             Tab::FundingHistory => "No funding payments found.",
         }
@@ -197,6 +219,8 @@ pub struct Writes {
     pub busy_assets: Vec<u64>,
     /// Orders with a cancel in flight.
     pub cancelling: Vec<u64>,
+    /// A TWAP cancel in flight, which holds every TWAP's Cancel, as the web's one mutation does.
+    pub cancelling_twap: bool,
 }
 
 impl Writes {
@@ -212,6 +236,7 @@ pub fn view(
     markets: &Markets,
     hide_small: bool,
     writes: &Writes,
+    now_ms: u64,
 ) -> TabView {
     if data.viewing() == Viewing::Nobody {
         let caption = match tab {
@@ -228,6 +253,7 @@ pub fn view(
         Tab::Balances => balances(data, markets, hide_small),
         Tab::Positions => positions(data, markets, writes),
         Tab::OpenOrders => open_orders(data, markets, writes),
+        Tab::Twap => twaps(data, markets, writes, now_ms),
         Tab::TradeHistory => trade_history(data, markets),
         Tab::FundingHistory => funding_history(data, markets),
     }
@@ -256,6 +282,7 @@ pub fn count(tab: Tab, data: &AccountData, markets: &Markets, hide_small: bool) 
         }
         Tab::Positions => Some(data.positions().map_or(0, |positions| positions.len())),
         Tab::OpenOrders => Some(data.open_orders().map_or(0, <[_]>::len)),
+        Tab::Twap => Some(data.twap_states().map_or(0, <[_]>::len)),
         Tab::TradeHistory | Tab::FundingHistory => None,
     }
 }
@@ -711,6 +738,91 @@ fn order_row(order: &FrontendOpenOrder, model: &MarketModel, writes: &Writes) ->
             )],
             writes.off_reason(),
         ),
+    ])
+}
+
+fn twaps(data: &AccountData, markets: &Markets, writes: &Writes, now_ms: u64) -> TabView {
+    let Some(states) = data.twap_states() else {
+        return TabView {
+            caption: Vec::new(),
+            body: Body::Message(Tab::Twap.loading()),
+        };
+    };
+    let mut states: Vec<&(u64, TwapState)> = states.iter().collect();
+    states.sort_by_key(|(_, state)| std::cmp::Reverse(state.timestamp));
+    let rows = states
+        .iter()
+        .map(|(twap_id, state)| twap_row(*twap_id, state, markets.model(), writes, now_ms))
+        .collect::<Vec<_>>();
+    TabView {
+        caption: vec![count_caption(rows.len(), "active")],
+        body: body(Tab::Twap, Some(rows)),
+    }
+}
+
+/// `getAvgPrice`: notional over size, `None` for a zero or unreadable size.
+fn avg_price(notional: &str, size: &str) -> Option<f64> {
+    let (ntl, sz) = (Big::to_big(notional)?, Big::to_big(size)?);
+    if sz.is_zero() {
+        return None;
+    }
+    ntl.div(&sz).map(|avg| avg.to_number())
+}
+
+fn twap_row(
+    twap_id: u64,
+    state: &TwapState,
+    model: &MarketModel,
+    writes: &Writes,
+    now_ms: u64,
+) -> Row {
+    let is_buy = state.side == "B";
+    let market = model.market(&state.coin);
+    let sz_decimals = decimals(market.map(Market::sz_decimals));
+    let amount = |value: NumInput| {
+        format_number(
+            LOCALE,
+            value,
+            NumberOpts {
+                decimals: sz_decimals,
+                ..NumberOpts::default()
+            },
+        )
+    };
+    let total = big_number(&state.sz).unwrap_or(f64::NAN);
+    let executed = big_number(&state.executed_sz).unwrap_or(0.0);
+    let total_ms = state.minutes.saturating_mul(60_000);
+    let elapsed = now_ms.saturating_sub(state.timestamp).min(total_ms);
+    let cancel = (writes.enabled && !writes.cancelling_twap && market.is_some()).then(|| {
+        RowAction::CancelTwap {
+            coin: state.coin.clone(),
+            twap_id,
+        }
+    });
+    Row::Data(vec![
+        Cell::strong(asset_name(model, &state.coin), Tone::Default).with_side(is_buy),
+        Cell::text(amount(NumInput::Num(total)), Tone::Default),
+        Cell::text(
+            amount(NumInput::Num(executed)),
+            if is_buy { Tone::Success } else { Tone::Error },
+        ),
+        Cell::text(
+            price(
+                avg_price(&state.executed_ntl, &state.executed_sz).into(),
+                market.map(Market::price_decimals),
+            ),
+            Tone::Default,
+        ),
+        Cell::text(
+            format!("{} / {}", clock_duration(elapsed), duration(state.minutes)),
+            Tone::Default,
+        ),
+        Cell::text(if state.reduce_only { "Yes" } else { "No" }, Tone::Default),
+        Cell::text(
+            date_time_seconds(state.timestamp, local_offset(state.timestamp)),
+            Tone::Default,
+        ),
+        Cell::buttons(vec![("Cancel", cancel)], writes.off_reason()),
     ])
 }
 

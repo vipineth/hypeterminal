@@ -83,6 +83,55 @@ pub fn date_time_short(epoch_ms: u64, offset: FixedOffset) -> String {
     )
 }
 
+/// `formatDateTime` with two-digit day, month, hour, minute and second, four-digit year and a
+/// 24-hour clock: `12/15/2026, 00:05:09`.
+pub fn date_time_seconds(epoch_ms: u64, offset: FixedOffset) -> String {
+    let Some(time) = at(epoch_ms, offset) else {
+        return FALLBACK.into();
+    };
+    format!(
+        "{:02}/{:02}/{}, {:02}:{:02}:{:02}",
+        time.month(),
+        time.day(),
+        time.year(),
+        time.hour(),
+        time.minute(),
+        time.second()
+    )
+}
+
+/// `formatClockDuration`: whole elapsed seconds as `HH:MM:SS`, hours unbounded.
+pub fn clock_duration(ms: u64) -> String {
+    let seconds = ms / 1000;
+    format!(
+        "{:02}:{:02}:{:02}",
+        seconds / 3600,
+        seconds % 3600 / 60,
+        seconds % 60
+    )
+}
+
+/// `formatDuration`: `45m`, `2h 5m`, `3d 4h`.
+pub fn duration(minutes: u64) -> String {
+    if minutes < 60 {
+        return format!("{minutes}m");
+    }
+    if minutes < 1440 {
+        let (hours, mins) = (minutes / 60, minutes % 60);
+        return if mins > 0 {
+            format!("{hours}h {mins}m")
+        } else {
+            format!("{hours}h")
+        };
+    }
+    let (days, hours) = (minutes / 1440, minutes % 1440 / 60);
+    if hours > 0 {
+        format!("{days}d {hours}h")
+    } else {
+        format!("{days}d")
+    }
+}
+
 /// `Number.prototype.toFixed(1)`: the exact binary value, with ties away from zero.
 pub fn to_fixed_1(value: f64) -> String {
     let quarters = value.abs() * 4.0;
@@ -115,6 +164,30 @@ mod tests {
         assert_eq!(date_time(afternoon, utc()), "1/5/26, 2:07 PM");
         let east = FixedOffset::east_opt(5 * 3600 + 1800).unwrap();
         assert_eq!(date_time_short(jan5, east), "01/05, 05:37");
+    }
+
+    /// Node's `Intl.DateTimeFormat("en-US", { day: "2-digit", month: "2-digit", year: "numeric",
+    /// hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "UTC" })`.
+    #[test]
+    fn twap_times_match_the_web() {
+        let midnight = 1_797_293_109_000; // 2026-12-15T00:05:09Z
+        assert_eq!(date_time_seconds(midnight, utc()), "12/15/2026, 00:05:09");
+        let afternoon = 1_767_622_023_000; // 2026-01-05T14:07:03Z
+        assert_eq!(date_time_seconds(afternoon, utc()), "01/05/2026, 14:07:03");
+        assert_eq!(clock_duration(65_000), "00:01:05");
+        assert_eq!(clock_duration(65_999), "00:01:05");
+        assert_eq!(clock_duration(43_200_000), "12:00:00");
+        assert_eq!(clock_duration(100 * 3_600_000), "100:00:00");
+        for (minutes, text) in [
+            (5, "5m"),
+            (60, "1h"),
+            (125, "2h 5m"),
+            (720, "12h"),
+            (1440, "1d"),
+            (1500, "1d 1h"),
+        ] {
+            assert_eq!(duration(minutes), text);
+        }
     }
 
     #[test]
