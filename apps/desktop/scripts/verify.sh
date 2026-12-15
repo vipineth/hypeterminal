@@ -3,7 +3,8 @@
 #   verify.sh            static checks, unit and parity tests, build
 #   verify.sh --vectors  also regenerate golden vectors from the TS code and fail on drift
 #   verify.sh --live     also run live network tests (read-only mainnet, testnet for orders)
-#   verify.sh --ui       also launch the real app and run every driver scenario
+#   verify.sh --ui       also launch the real app, run every driver scenario, and prove a driven
+#                        key leaves no copy behind
 #   verify.sh --bundle   also build the macOS .app and .dmg, check them, and launch the bundled binary
 #   verify.sh --all      everything
 set -euo pipefail
@@ -54,6 +55,8 @@ fi
 if ((ui)); then
 	step ui
 	scripts/drive.sh
+	step secret-sentinel
+	scripts/secret-sentinel.sh
 fi
 
 if ((bundle)); then
