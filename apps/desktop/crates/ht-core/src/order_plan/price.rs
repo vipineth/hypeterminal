@@ -1,8 +1,8 @@
 //! Prices the order ticket shows before a plan exists. Port of `getOrderPrice` and
 //! `getMarketPrice` in `apps/terminal/src/domain/trade/order/price.ts`.
 
-use super::big::{Big, Rounding};
-use super::{PlanError, to_big};
+use super::{PlanError, div, to_big};
+use crate::big::{Big, Rounding};
 use crate::js;
 use crate::order_format::Side;
 
@@ -21,9 +21,9 @@ pub enum OrderType {
 
 fn bps_fraction(slippage_bps: f64) -> Result<Option<Big>, PlanError> {
     Big::from_f64(slippage_bps)
-        .map(|bps| bps.div(&Big::from_int(10_000), Rounding::HalfUp))
+        .ok()
+        .map(|bps| div(&bps, &Big::from_int(10_000), Rounding::HalfUp))
         .transpose()
-        .map_err(PlanError::from)
 }
 
 /// `getMarketPrice`: the mark moved by the slippage against the taker. No mark gives `""`; a
@@ -36,17 +36,17 @@ pub fn market_price(side: Side, mark_px: &str, slippage_bps: f64) -> Result<Stri
     };
     let one = Big::from_int(1);
     let factor = match side {
-        Side::Buy => one.plus(&slip)?,
-        Side::Sell => one.minus(&slip)?,
+        Side::Buy => one.plus(&slip),
+        Side::Sell => one.minus(&slip),
     };
-    Ok(px.times(&factor)?.to_fixed())
+    Ok(px.times(&factor).to_fixed())
 }
 
 /// `toBig(value)?.toNumber()`. Past the exponent range big.js still parses, and the double
 /// overflows or underflows the same way.
 fn to_number(value: &str) -> Option<f64> {
     match to_big(value) {
-        Ok(big) => big.map(|big| big.to_f64()),
+        Ok(big) => big.map(|big| big.to_number()),
         Err(_) => js::trim(value).parse().ok(),
     }
 }
@@ -73,11 +73,10 @@ pub fn order_price(
             to_number(limit_price).unwrap_or(0.0)
         }
         OrderType::Scale => match (to_positive(scale_start)?, to_positive(scale_end)?) {
-            (Some(start), Some(end)) => start
-                .plus(&end)?
-                .div(&Big::from_int(2), Rounding::HalfUp)?
-                .to_f64(),
-            (Some(start), None) => start.to_f64(),
+            (Some(start), Some(end)) => {
+                div(&start.plus(&end), &Big::from_int(2), Rounding::HalfUp)?.to_number()
+            }
+            (Some(start), None) => start.to_number(),
             (None, _) => to_number(scale_end).unwrap_or(0.0),
         },
     })

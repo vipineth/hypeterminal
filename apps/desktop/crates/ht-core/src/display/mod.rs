@@ -2,15 +2,12 @@
 //! `Intl.NumberFormat` in the user's locale; this is that output for `en-US`, rounded the way ICU
 //! rounds (shortest round-trip digits, ties away from zero).
 
-mod big;
 mod calc;
 mod digits;
 
+use crate::big::Big;
 pub use calc::{get_24h_change, get_avg_price, get_oi_usd, get_percent};
-pub use digits::js_string;
-pub(crate) use digits::js_to_fixed;
-
-use digits::{Digits, big_to_number};
+use digits::Digits;
 
 /// `FALLBACK_VALUE_PLACEHOLDER` in `apps/terminal/src/config/app.ts`.
 pub const FALLBACK: &str = "-";
@@ -99,7 +96,9 @@ fn parse_input(value: NumInput) -> Option<(f64, Option<usize>)> {
     let (number, string_decimals) = match value {
         NumInput::Str(text) => {
             let trimmed = crate::js::trim(text);
-            let number = big_to_number(trimmed)?;
+            let number = Big::to_big(trimmed)
+                .map(|big| big.to_number())
+                .filter(|n| n.is_finite())?;
             let decimals = trimmed
                 .find('.')
                 .map_or(0, |at| trimmed[at + 1..].encode_utf16().count());

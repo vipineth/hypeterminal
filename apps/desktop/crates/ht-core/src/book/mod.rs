@@ -14,7 +14,8 @@ pub use trades::{
 
 use serde::Deserialize;
 
-use crate::display::{self, Locale, NumInput, NumberOpts, js_string};
+use crate::big::{js_number_string, js_number_to_fixed};
+use crate::display::{self, Locale, NumInput, NumberOpts};
 
 /// Rows per side the panel shows at most and at least (`use-orderbook-rows.ts`).
 pub const MAX_ROWS_PER_SIDE: usize = 20;
@@ -254,9 +255,9 @@ pub fn price_grouping_key(selection: Option<(u8, Option<u8>)>) -> String {
 
 fn tick_label(tick_size: f64, decimals: u32) -> String {
     if decimals == 0 {
-        return js_string(tick_size.trunc());
+        return js_number_string(tick_size.trunc());
     }
-    let fixed = display::js_to_fixed(tick_size, decimals as usize);
+    let fixed = js_number_to_fixed(tick_size, decimals);
     let trimmed = fixed.trim_end_matches('0');
     trimmed.strip_suffix('.').unwrap_or(trimmed).into()
 }
