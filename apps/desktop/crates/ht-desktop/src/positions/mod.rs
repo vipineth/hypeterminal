@@ -28,7 +28,7 @@ use crate::store::SelectedMarket;
 use crate::trade::{Trading, actions};
 use crate::user::{AccountData, Viewing};
 pub use rows::Tab;
-use rows::{Body, Caption, TabView, Writes, view};
+use rows::{Body, Caption, TabView, Writes, count, view};
 pub use summary::AccountSummary;
 pub use table::RowAction;
 use table::{OnAction, Row};
@@ -406,7 +406,13 @@ impl BasePanel for AccountPanel {
 
 impl Panel for AccountPanel {
     fn title(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let title: SharedString = match self.view(cx).count {
+        let count = count(
+            self.tab,
+            self.data.read(cx),
+            self.markets.read(cx),
+            self.hide_small,
+        );
+        let title: SharedString = match count {
             Some(count) => format!("{} ({count})", self.tab.title()),
             None => self.tab.title().to_owned(),
         }
