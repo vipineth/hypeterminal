@@ -16,7 +16,7 @@ use ht_core::market::{Market, MarketModel};
 use ht_core::wire_account::{FrontendOpenOrder, FundingPayment, Position, UserFill};
 
 use super::format::{date_time, date_time_short, liquidation_price, local_offset, to_fixed_1};
-use super::table::{Cell, Column, Part, Row, Tone, left, right};
+use super::table::{Cell, Column, Part, Row, RowAction, Tone, left, right};
 use crate::markets::{Load, Markets};
 use crate::user::{AccountData, Viewing};
 
@@ -168,8 +168,8 @@ impl Tab {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Caption {
     Text(Part),
-    /// A write action, disabled until order entry lands.
-    Action(&'static str),
+    /// A write action; `None` shows it disabled.
+    Action(&'static str, Option<RowAction>),
     /// The balances table's `Hide small` switch.
     HideSmall(bool),
 }
@@ -190,11 +190,35 @@ pub struct TabView {
     pub count: Option<usize>,
 }
 
-pub fn view(tab: Tab, data: &AccountData, markets: &Markets, hide_small: bool) -> TabView {
+/// Which writes the rows may offer: only on the connected account's own rows, and not twice
+/// while one is in flight.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Writes {
+    pub enabled: bool,
+    /// Assets with a close, reverse or TP/SL in flight.
+    pub busy_assets: Vec<u64>,
+    /// Orders with a cancel in flight.
+    pub cancelling: Vec<u64>,
+}
+
+impl Writes {
+    fn off_reason(&self) -> Option<&'static str> {
+        (!self.enabled)
+            .then_some("Connect a trading account to trade. Watched accounts are read-only.")
+    }
+}
+
+pub fn view(
+    tab: Tab,
+    data: &AccountData,
+    markets: &Markets,
+    hide_small: bool,
+    writes: &Writes,
+) -> TabView {
     if data.viewing() == Viewing::Nobody {
         let caption = match tab {
             Tab::Balances => vec![Caption::HideSmall(hide_small)],
-            Tab::OpenOrders => cancel_captions(),
+            Tab::OpenOrders => cancel_captions(None),
             _ => Vec::new(),
         };
         return TabView {
@@ -205,8 +229,8 @@ pub fn view(tab: Tab, data: &AccountData, markets: &Markets, hide_small: bool) -
     }
     match tab {
         Tab::Balances => balances(data, markets, hide_small),
-        Tab::Positions => positions(data, markets),
-        Tab::OpenOrders => open_orders(data, markets),
+        Tab::Positions => positions(data, markets, writes),
+        Tab::OpenOrders => open_orders(data, markets, writes),
         Tab::TradeHistory => trade_history(data, markets),
         Tab::FundingHistory => funding_history(data, markets),
     }
@@ -224,10 +248,11 @@ fn count_caption(count: usize, noun: &str) -> Caption {
     Caption::Text(Part::new(format!("{count} {noun}"), Tone::Muted))
 }
 
-fn cancel_captions() -> Vec<Caption> {
+/// `Cancel selected` needs row selection, which the desktop table does not have yet.
+fn cancel_captions(cancel_all: Option<RowAction>) -> Vec<Caption> {
     vec![
-        Caption::Action("Cancel selected"),
-        Caption::Action("Cancel all"),
+        Caption::Action("Cancel selected", None),
+        Caption::Action("Cancel all", cancel_all),
     ]
 }
 
@@ -443,7 +468,7 @@ fn balance_row(row: &BalanceRow, model: &MarketModel, markets: &Markets) -> Row 
     ])
 }
 
-fn positions(data: &AccountData, markets: &Markets) -> TabView {
+fn positions(data: &AccountData, markets: &Markets, writes: &Writes) -> TabView {
     let Some(positions) = data.positions() else {
         return TabView {
             caption: Vec::new(),
@@ -459,7 +484,7 @@ fn positions(data: &AccountData, markets: &Markets) -> TabView {
                 .iter()
                 .find(|(coin, _)| *coin == position.coin)
                 .map(|(_, info)| *info);
-            position_row(position, markets, info)
+            position_row(position, markets, info, writes)
         })
         .collect::<Vec<_>>();
     TabView {
@@ -469,7 +494,12 @@ fn positions(data: &AccountData, markets: &Markets) -> TabView {
     }
 }
 
-fn position_row(p: &Position, markets: &Markets, tpsl: Option<TpSlOrderInfo>) -> Row {
+fn position_row(
+    p: &Position,
+    markets: &Markets,
+    tpsl: Option<TpSlOrderInfo>,
+    writes: &Writes,
+) -> Row {
     let model = markets.model();
     let market = model.market(&p.coin);
     let size = big_number(&p.szi).unwrap_or(f64::NAN);
@@ -490,6 +520,13 @@ fn position_row(p: &Position, markets: &Markets, tpsl: Option<TpSlOrderInfo>) ->
     // `cumFunding ? -cumFunding : null`: zero and NaN show no funding.
     let funding = (cum_funding != 0.0 && !cum_funding.is_nan()).then_some(-cum_funding);
     let pnl_tone = Tone::of(Some(pnl).filter(|pnl| pnl.is_finite()));
+    // `canClose`: a perp with a size and a mark; TP/SL needs only the perp.
+    let perp = market.filter(|m| m.perp().is_some());
+    let busy = perp.is_some_and(|m| writes.busy_assets.contains(&m.asset_id().get()));
+    let can_write = writes.enabled && !busy && perp.is_some();
+    let close_action = (can_write && size != 0.0 && size.is_finite() && mark > 0.0)
+        .then(|| RowAction::Close(p.coin.clone()));
+    let tpsl_action = can_write.then(|| RowAction::TpSl(p.coin.clone()));
     let margin_kind = match p.leverage {
         ht_core::wire_account::Leverage::Isolated { .. } => "Isolated",
         ht_core::wire_account::Leverage::Cross { .. } => "Cross",
@@ -527,8 +564,11 @@ fn position_row(p: &Position, markets: &Markets, tpsl: Option<TpSlOrderInfo>) ->
             ),
             pnl_tone,
         ),
-        tpsl_cell(tpsl, price_decimals),
-        Cell::actions(&["Close"]),
+        tpsl_cell(tpsl, price_decimals).on_click(tpsl_action),
+        Cell::buttons(
+            vec![(if busy { "Closing..." } else { "Close" }, close_action)],
+            writes.off_reason(),
+        ),
     ])
 }
 
@@ -553,20 +593,30 @@ fn tpsl_cell(info: Option<TpSlOrderInfo>, price_decimals: Option<u32>) -> Cell {
     }
 }
 
-fn open_orders(data: &AccountData, markets: &Markets) -> TabView {
+fn open_orders(data: &AccountData, markets: &Markets, writes: &Writes) -> TabView {
     let Some(orders) = data.open_orders() else {
         return TabView {
-            caption: cancel_captions(),
+            caption: cancel_captions(None),
             body: Body::Message(Tab::OpenOrders.loading()),
             count: None,
         };
     };
     let rows = orders
         .iter()
-        .map(|order| order_row(order, markets.model()))
+        .map(|order| order_row(order, markets.model(), writes))
         .collect::<Vec<_>>();
     let mut caption = vec![count_caption(orders.len(), "orders")];
-    caption.extend(cancel_captions());
+    // `disableCancelAll`: nothing to cancel, one already going, or an order of an unknown coin.
+    let all_known = orders
+        .iter()
+        .all(|order| markets.model().market(&order.coin).is_some());
+    let any_cancelling = orders
+        .iter()
+        .any(|order| writes.cancelling.contains(&order.oid));
+    caption.extend(cancel_captions(
+        (writes.enabled && !orders.is_empty() && all_known && !any_cancelling)
+            .then_some(RowAction::CancelAll),
+    ));
     TabView {
         caption,
         count: Some(orders.len()),
@@ -574,10 +624,11 @@ fn open_orders(data: &AccountData, markets: &Markets) -> TabView {
     }
 }
 
-fn order_row(order: &FrontendOpenOrder, model: &MarketModel) -> Row {
+fn order_row(order: &FrontendOpenOrder, model: &MarketModel, writes: &Writes) -> Row {
     let coin_decimals = model.coin_decimals(&order.coin);
     let sz_decimals = coin_decimals.map(|d| d.sz_decimals);
     let price_decimals = coin_decimals.map(|d| d.price_decimals);
+    let cancelling = writes.cancelling.contains(&order.oid);
     let config = get_order_type_config(order);
     let mut kind = Vec::new();
     match config.trigger_label {
@@ -632,7 +683,18 @@ fn order_row(order: &FrontendOpenOrder, model: &MarketModel) -> Row {
         Cell::strong(order_price, Tone::Default),
         size,
         Cell::text(trigger, Tone::Muted),
-        Cell::actions(&["Cancel"]),
+        Cell::buttons(
+            vec![(
+                if cancelling { "Canceling..." } else { "Cancel" },
+                (writes.enabled && !cancelling && model.market(&order.coin).is_some()).then(|| {
+                    RowAction::Cancel {
+                        coin: order.coin.clone(),
+                        oid: order.oid,
+                    }
+                }),
+            )],
+            writes.off_reason(),
+        ),
     ])
 }
 

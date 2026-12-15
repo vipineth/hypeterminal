@@ -7,11 +7,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::base::Root;
+use gpui_kit::component::dock::DockArea;
 use gpui_kit::component::dock::{DockLayout, DockSkin, panel_handle};
 use gpui_kit::test::{TestAppContextExt as _, TestQueryExt as _, TestWindowExt as _};
 use gpui_kit::{
-    AnyWindowHandle, AppContext as _, Entity, SharedString, TestAppContext, Window, px, size,
+    AnyWindowHandle, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    SharedString, Styled as _, TestAppContext, Window, div, px, size,
 };
+use ht_core::account::truncate_decimals;
 use ht_core::account::{
     AccountState, AccountStreams, BalanceKind, Balances, Venue, build_account_state,
     build_tp_sl_orders_by_coin, get_balance_decimals, get_balances, get_order_value,
@@ -21,12 +24,19 @@ use ht_core::display::{
     Locale, NumInput, NumberOpts, PriceOpts, SignDisplay, TokenOpts, format_percent, format_price,
     format_token, format_usd,
 };
+use ht_core::order_plan::{
+    LimitClose, MarketClose, OrderIntent, PLAN_ID_BYTES, PlanId, PositionTpSl, build_plan,
+    default_builder,
+};
 use ht_core::signing::{Address, PrivateKey};
+use ht_core::signing::{CancelAction, CancelWire, L1Action};
+use ht_core::wire_account::Position;
 use ht_core::wire_account::{
     AllDexsClearinghouseState, FrontendOpenOrder, SpotClearinghouseState, WebData3UserState,
 };
 use ht_hl::Network;
 use ht_hl::agents::AgentGrant;
+use ht_hl::exchange::{CancelStatus, ExchangeResponse, OrderStatus};
 use ht_hl::ws::UserStream;
 use ht_hl::ws::types::{ServerFrame, WsData, parse_frame};
 use ht_hl::ws::user::{OpenOrders, SpotState, UserData, WebData3};
@@ -42,6 +52,8 @@ use crate::markets::tests::{ctx, fake_model};
 use crate::markets::{AssetCtx, Markets, MarketsUpdate};
 use crate::store::{SelectedMarket, Store};
 use crate::theme;
+use crate::trade::fake::FakeExchange;
+use crate::trade::{TradeOverlay, Trading};
 use crate::user::feeds::UserFeeds;
 use crate::user::feeds::fake::FakeUserFeeds;
 use crate::user::{AccountData, Viewing};
@@ -52,6 +64,7 @@ const L: Locale = Locale::EnUs;
 const AGENT_KEY: &str = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
 const ACCOUNT: &str = "0x00000000000000000000000000000000000000aa";
 const WATCHED: &str = "0x010461c14e146ac35fe42271bdc1134ee31c703a";
+const PLAN: [u8; PLAN_ID_BYTES] = [9; PLAN_ID_BYTES];
 
 struct Approves;
 
@@ -73,10 +86,32 @@ struct Harness {
     data: Entity<AccountData>,
     account: Entity<Account>,
     store: Store,
+    exchange: Arc<FakeExchange>,
+    trading: Entity<Trading>,
     _markets: mpsc::UnboundedSender<MarketsUpdate>,
 }
 
+/// The dock and the trade overlay, as the shell stacks them.
+struct Host {
+    area: Entity<DockArea>,
+    overlay: Entity<TradeOverlay>,
+}
+
+impl Render for Host {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .relative()
+            .child(self.area.clone())
+            .child(self.overlay.clone())
+    }
+}
+
 fn open(cx: &mut TestAppContext, name: &str) -> Harness {
+    open_on(cx, name, Network::Mainnet)
+}
+
+fn open_on(cx: &mut TestAppContext, name: &str, network: Network) -> Harness {
     cx.update(|cx| {
         gpui_kit::init(cx);
         theme::init(cx);
@@ -108,16 +143,18 @@ fn open(cx: &mut TestAppContext, name: &str) -> Harness {
     .unwrap();
     let markets = cx.new(|cx| Markets::new(rx, cx));
     let selected = cx.new(|_| SelectedMarket::new(store.clone()));
+    let exchange = Arc::new(FakeExchange::default());
     let account = cx.new(|cx| {
         Account::new(
-            Network::Mainnet,
+            network,
             store.clone(),
             Arc::<MemoryStore>::default(),
             Arc::new(Approves),
-            Arc::new(crate::trade::fake::FakeExchange::default()),
+            exchange.clone(),
             cx,
         )
     });
+    let trading = cx.new(|_| Trading::new(account.clone(), Arc::new(|| PlanId::from_bytes(PLAN))));
     let feeds = Rc::new(FakeUserFeeds::default());
     let data = cx.new(|cx| {
         AccountData::new(
@@ -130,13 +167,15 @@ fn open(cx: &mut TestAppContext, name: &str) -> Harness {
     // The shell's arrangement: the account tabs in one dock group, the summary beside them.
     let window = cx.open_window(size(px(1280.), px(900.)), |window, cx| {
         let (area, _) = DockSkin::dock_area("account-test", None, window, cx);
-        let tabs = tabs(&data, &markets, window, cx);
+        let tabs = tabs(&data, &markets, Some(&trading), window, cx);
         let summary = panel_handle(summary(&data, &markets, &selected, cx));
         let layout = DockLayout::h_split()
             .child(tabs, None)
             .child(DockLayout::tabs().panel_view(summary, cx), Some(px(320.)));
         area.update(cx, |area, cx| area.set_center(layout, window, cx));
-        Root::new(area, window, cx)
+        let overlay = cx.new(|cx| TradeOverlay::new(trading.clone(), cx));
+        let host = cx.new(|_| Host { area, overlay });
+        Root::new(host, window, cx)
     });
     Harness {
         window: window.into(),
@@ -144,6 +183,8 @@ fn open(cx: &mut TestAppContext, name: &str) -> Harness {
         data,
         account,
         store,
+        exchange,
+        trading,
         _markets: tx,
     }
 }
@@ -756,4 +797,305 @@ async fn histories_keep_the_web_ring_buffers(cx: &mut TestAppContext) {
         h.label(cx, "funding-history-message").as_deref(),
         Some("Loading funding history...")
     );
+}
+
+// Row actions: they write through `Trading` on the connected account only.
+
+impl Harness {
+    /// Connects the API wallet, then sends a mainnet account's positions and recorded orders as
+    /// if they were its own.
+    fn connect_with_positions(&self, cx: &mut TestAppContext, orders: OpenOrders) -> Fixture {
+        self.account.update(cx, |account, cx| {
+            account.connect(
+                Credentials::ApiWallet {
+                    address: ACCOUNT.into(),
+                    key: zeroize::Zeroizing::new(AGENT_KEY.to_owned()),
+                },
+                cx,
+            )
+        });
+        cx.run_until_parked();
+        let fixture = fixture("mainnet-disabled-main-only");
+        self.send_fixture(cx, &fixture);
+        self.feeds.send(UserData::OpenOrders(orders));
+        self.settle(cx);
+        fixture
+    }
+
+    fn click(&self, cx: &mut TestAppContext, id: &str) {
+        let id = SharedString::from(id.to_owned());
+        cx.update_window(self.window, |_, window, cx| {
+            window.render_frame(cx);
+            window.click(id, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
+    fn fill(&self, cx: &mut TestAppContext, id: &str, text: &str) {
+        let id = SharedString::from(id.to_owned());
+        let text = text.to_owned();
+        cx.update_window(self.window, |_, window, cx| {
+            window.render_frame(cx);
+            window.click(id, cx);
+            window.press("cmd-a", cx);
+            window.press("backspace", cx);
+            window.input(&text, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
+    fn exists(&self, cx: &mut TestAppContext, id: &str) -> bool {
+        self.label(cx, id).is_some()
+            || cx
+                .update_window(self.window, |_, window, cx| {
+                    window.render_frame(cx);
+                    window.try_find(SharedString::from(id.to_owned())).is_some()
+                })
+                .unwrap()
+    }
+
+    fn toasts(&self, cx: &mut TestAppContext) -> Vec<String> {
+        let toasts = self.trading.read_with(cx, |t, _| t.toasts().to_vec());
+        toasts
+            .iter()
+            .map(crate::trade::toast_label)
+            .collect()
+    }
+
+    fn sent(&self) -> Vec<L1Action> {
+        self.exchange
+            .sent()
+            .into_iter()
+            .map(|sent| sent.action)
+            .collect()
+    }
+}
+
+fn btc_position(fixture: &Fixture) -> Position {
+    fixture
+        .perp
+        .clearinghouse_states
+        .iter()
+        .flat_map(|(_, state)| &state.asset_positions)
+        .map(|asset| asset.position.clone())
+        .find(|p| p.coin == "BTC")
+        .unwrap()
+}
+
+fn planned(intent: &OrderIntent) -> L1Action {
+    let model = fake_model();
+    build_plan(model.market("BTC").unwrap(), intent)
+        .unwrap()
+        .into_action(&PlanId::from_bytes(PLAN), Some(default_builder()))
+}
+
+fn filled() -> ExchangeResponse {
+    ExchangeResponse::Order(vec![OrderStatus::Filled {
+        total_sz: "6.8458".into(),
+        avg_px: "66901".into(),
+        oid: 1,
+        cloid: None,
+    }])
+}
+
+fn known_orders() -> OpenOrders {
+    let model = fake_model();
+    let mut orders = recorded_orders();
+    orders
+        .orders
+        .retain(|order| model.market(&order.coin).is_some());
+    assert!(
+        !orders.orders.is_empty(),
+        "the recording has orders on BTC, ETH or SOL"
+    );
+    orders
+}
+
+#[gpui_kit::test]
+async fn closing_reversing_and_limit_closing_send_the_web_plans(cx: &mut TestAppContext) {
+    let h = open_on(cx, "close", Network::Testnet);
+    let fixture = h.connect_with_positions(cx, known_orders());
+    let btc = btc_position(&fixture);
+    assert!(
+        btc.szi.starts_with('-'),
+        "the fixture's BTC position is a short"
+    );
+    let size = btc.szi.trim_start_matches('-').to_owned();
+    h.show(cx, "positions");
+
+    h.exchange.reply(Ok(filled()));
+    h.click(cx, "close-BTC");
+    assert!(h.exists(cx, "close-dialog"));
+    h.click(cx, "close-market");
+    assert!(!h.exists(cx, "close-dialog"), "the dialog closes on send");
+    let close = MarketClose {
+        size: size.clone(),
+        is_long: false,
+        mark_px: "66900.5".into(),
+        slippage_bps: 250.0,
+    };
+    assert_eq!(
+        h.sent(),
+        vec![planned(&OrderIntent::MarketClose(close.clone()))]
+    );
+    let toasts = h.toasts(cx);
+    assert_eq!(toasts.len(), 1);
+    assert!(
+        toasts[0].starts_with("Position closed — BTC · 6.846 BTC · "),
+        "{toasts:?}"
+    );
+
+    h.exchange.reply(Ok(filled()));
+    h.click(cx, "close-BTC");
+    h.click(cx, "close-reverse");
+    assert_eq!(h.sent()[1], planned(&OrderIntent::Reverse(close)));
+    assert!(
+        h.toasts(cx)
+            .last()
+            .unwrap()
+            .starts_with("Position reversed — BTC")
+    );
+
+    h.exchange
+        .reply(Ok(ExchangeResponse::Order(vec![OrderStatus::Error(
+            "Order could not immediately match".into(),
+        )])));
+    h.click(cx, "close-BTC");
+    h.fill(cx, "limit-close-price", "60000");
+    h.click(cx, "limit-close-submit");
+    assert_eq!(
+        h.sent()[2],
+        planned(&OrderIntent::LimitClose(LimitClose {
+            size: truncate_decimals(&size, 3),
+            is_long: false,
+            price: "60000".into(),
+        }))
+    );
+    let last = h.toasts(cx).pop().unwrap();
+    assert!(last.contains("Order could not immediately match"), "{last}");
+}
+
+#[gpui_kit::test]
+async fn position_tpsl_checks_the_mark_then_sends_position_tpsl(cx: &mut TestAppContext) {
+    let h = open_on(cx, "tpsl", Network::Testnet);
+    h.connect_with_positions(cx, known_orders());
+    h.show(cx, "positions");
+    h.click(cx, "tpsl-BTC");
+    assert!(h.exists(cx, "tpsl-dialog"));
+    h.fill(cx, "tpsl-tp-price", "");
+    h.fill(cx, "tpsl-sl-price", "");
+    assert_eq!(
+        h.label(cx, "tpsl-blocked").as_deref(),
+        Some("Enter TP or SL price")
+    );
+    // A short's take profit sits below the mark (100,000 in the asset context).
+    h.fill(cx, "tpsl-tp-price", "150000");
+    assert_eq!(
+        h.label(cx, "tpsl-tp-error").as_deref(),
+        Some("TP must be below mark")
+    );
+    h.click(cx, "tpsl-submit");
+    assert!(h.sent().is_empty(), "an invalid TP is not sent");
+
+    h.fill(cx, "tpsl-tp-price", "60000");
+    h.fill(cx, "tpsl-sl-price", "120000");
+    h.exchange.reply(Ok(ExchangeResponse::Order(vec![
+        OrderStatus::WaitingForTrigger,
+        OrderStatus::WaitingForTrigger,
+    ])));
+    h.click(cx, "tpsl-submit");
+    assert_eq!(
+        h.sent(),
+        vec![planned(&OrderIntent::PositionTpSl(PositionTpSl {
+            is_long: false,
+            tp_price: Some("60000".into()),
+            sl_price: Some("120000".into()),
+        }))]
+    );
+    assert!(
+        h.toasts(cx).is_empty(),
+        "the web shows no toast for a good TP/SL"
+    );
+}
+
+#[gpui_kit::test]
+async fn cancel_and_cancel_all_send_one_cancel(cx: &mut TestAppContext) {
+    let h = open_on(cx, "cancel", Network::Testnet);
+    let orders = known_orders();
+    h.connect_with_positions(cx, orders.clone());
+    h.show(cx, "open-orders");
+    let model = fake_model();
+    let wire = |order: &FrontendOpenOrder| CancelWire {
+        asset: model.market(&order.coin).unwrap().asset_id().get(),
+        oid: order.oid,
+    };
+    let first = &orders.orders[0];
+    h.exchange
+        .reply(Ok(ExchangeResponse::Cancel(vec![CancelStatus::Success])));
+    h.click(cx, &format!("cancel-order-{}", first.oid));
+    assert_eq!(
+        h.sent(),
+        vec![L1Action::Cancel(CancelAction {
+            cancels: vec![wire(first)],
+            fast: false,
+        })]
+    );
+    assert!(h.toasts(cx).is_empty(), "a good cancel shows no toast");
+
+    h.exchange.reply(Ok(ExchangeResponse::Cancel(
+        orders
+            .orders
+            .iter()
+            .map(|_| {
+                CancelStatus::Error("Order was never placed, already canceled, or filled.".into())
+            })
+            .collect(),
+    )));
+    h.click(cx, "cancel-all");
+    assert_eq!(
+        h.sent()[1],
+        L1Action::Cancel(CancelAction {
+            cancels: orders.orders.iter().map(wire).collect(),
+            fast: false,
+        })
+    );
+    let toasts = h.toasts(cx);
+    assert!(toasts[0].contains("already canceled"), "{toasts:?}");
+}
+
+#[gpui_kit::test]
+async fn watched_rows_offer_no_writes(cx: &mut TestAppContext) {
+    let h = open_on(cx, "watched-writes", Network::Testnet);
+    h.watch(cx, WATCHED);
+    let fixture = fixture("mainnet-disabled-main-only");
+    h.send_fixture(cx, &fixture);
+    h.feeds.send(UserData::OpenOrders(known_orders()));
+    h.settle(cx);
+    h.show(cx, "positions");
+    assert!(!h.rows(cx, "positions").is_empty());
+    assert!(!h.exists(cx, "close-BTC"), "no close on a watched position");
+    assert!(!h.exists(cx, "tpsl-BTC"));
+    h.show(cx, "open-orders");
+    assert!(!h.exists(cx, "cancel-all"));
+    assert!(h.sent().is_empty());
+}
+
+#[gpui_kit::test]
+async fn a_mainnet_close_waits_for_the_users_yes(cx: &mut TestAppContext) {
+    let h = open_on(cx, "mainnet-close", Network::Mainnet);
+    h.connect_with_positions(cx, known_orders());
+    h.show(cx, "positions");
+    h.click(cx, "close-BTC");
+    h.click(cx, "close-market");
+    assert!(
+        h.exists(cx, "mainnet-confirm"),
+        "the confirmation shows over the tables"
+    );
+    assert!(h.sent().is_empty(), "nothing signed before the yes");
+    h.click(cx, "mainnet-confirm-cancel");
+    assert!(!h.exists(cx, "mainnet-confirm"));
+    assert!(h.sent().is_empty());
+    assert!(h.toasts(cx).is_empty());
 }

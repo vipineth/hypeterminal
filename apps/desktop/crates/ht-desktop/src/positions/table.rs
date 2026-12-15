@@ -60,9 +60,38 @@ impl Part {
 #[derive(Debug, Clone, PartialEq)]
 pub enum CellKind {
     Text,
-    /// A row action that writes; order entry (M13) wires it.
+    /// Buttons, one per part. A part with no [`RowAction`] is shown disabled.
     Action,
 }
+
+/// A write a row offers. It names its row; the handler reads the live position or order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RowAction {
+    /// The close dialog: market close, limit close and reverse.
+    Close(String),
+    /// The position's TP/SL dialog.
+    TpSl(String),
+    Cancel {
+        coin: String,
+        oid: u64,
+    },
+    CancelAll,
+}
+
+impl RowAction {
+    /// The button's element id.
+    pub fn id(&self) -> SharedString {
+        match self {
+            RowAction::Close(coin) => format!("close-{coin}").into(),
+            RowAction::TpSl(coin) => format!("tpsl-{coin}").into(),
+            RowAction::Cancel { oid, .. } => format!("cancel-order-{oid}").into(),
+            RowAction::CancelAll => "cancel-all".into(),
+        }
+    }
+}
+
+/// Runs a row's action; the panel that owns the rows supplies it.
+pub type OnAction = std::rc::Rc<dyn Fn(&RowAction, &mut Window, &mut App)>;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cell {
@@ -73,6 +102,10 @@ pub struct Cell {
     pub side: Option<bool>,
     pub strong: bool,
     pub kind: CellKind,
+    /// For action cells, each part's action. For a text cell, a click on the whole cell.
+    pub actions: Vec<Option<RowAction>>,
+    /// Why the actions are off, as a tooltip.
+    pub off_reason: Option<&'static str>,
 }
 
 impl Cell {
@@ -83,6 +116,8 @@ impl Cell {
             side: None,
             strong: false,
             kind: CellKind::Text,
+            actions: Vec::new(),
+            off_reason: None,
         }
     }
 
@@ -106,6 +141,25 @@ impl Cell {
 
     pub fn with_sub(mut self, text: impl Into<SharedString>, tone: Tone) -> Self {
         self.sub = Some(Part::new(text, tone));
+        self
+    }
+
+    /// Buttons with their actions; `None` is a disabled button.
+    pub fn buttons(
+        buttons: Vec<(&str, Option<RowAction>)>,
+        off_reason: Option<&'static str>,
+    ) -> Self {
+        let (labels, actions): (Vec<&str>, Vec<Option<RowAction>>) = buttons.into_iter().unzip();
+        Self {
+            actions,
+            off_reason,
+            ..Self::actions(&labels)
+        }
+    }
+
+    /// The whole cell runs `action` on click.
+    pub fn on_click(mut self, action: Option<RowAction>) -> Self {
+        self.actions = vec![action];
         self
     }
 
@@ -201,6 +255,7 @@ pub fn row(
     row: &Row,
     columns: &[Column],
     height: Pixels,
+    on_action: &OnAction,
     cx: &App,
 ) -> AnyElement {
     let tokens = theme::tokens(cx);
@@ -236,13 +291,13 @@ pub fn row(
                     .iter()
                     .zip(columns)
                     .enumerate()
-                    .map(|(i, (cell, column))| render_cell(i, cell, column, cx)),
+                    .map(|(i, (cell, column))| render_cell(i, cell, column, on_action, cx)),
             )
             .into_any_element(),
     }
 }
 
-fn render_cell(index: usize, cell: &Cell, column: &Column, cx: &App) -> Div {
+fn render_cell(index: usize, cell: &Cell, column: &Column, on_action: &OnAction, cx: &App) -> Div {
     let tokens = theme::tokens(cx);
     let wrap = v_flex()
         .w(relative(column.width / 100.))
@@ -254,14 +309,57 @@ fn render_cell(index: usize, cell: &Cell, column: &Column, cx: &App) -> Div {
     if cell.kind == CellKind::Action {
         return wrap.child(h_flex().gap_1().children(cell.parts.iter().enumerate().map(
             |(i, part)| {
-                Button::new(("action", index * 8 + i))
+                let action = cell.actions.get(i).cloned().flatten();
+                let id: ElementId = match &action {
+                    Some(action) => action.id().into(),
+                    None => ("action", index * 8 + i).into(),
+                };
+                let button = Button::new(id)
                     .ghost()
                     .xsmall()
                     .label(part.text.clone())
-                    .tooltip("Trading from the desktop app comes with order entry")
-                    .disabled(true)
+                    .disabled(action.is_none());
+                let button = match cell.off_reason {
+                    Some(reason) if action.is_none() => button.tooltip(reason),
+                    _ => button,
+                };
+                match action {
+                    Some(action) => {
+                        let on_action = on_action.clone();
+                        button.on_click(move |_, window, cx| on_action(&action, window, cx))
+                    }
+                    None => button,
+                }
             },
         )));
+    }
+    if let Some(Some(action)) = cell.actions.first() {
+        let on_action = on_action.clone();
+        let action = action.clone();
+        let tokens = theme::tokens(cx);
+        let parts = cell.parts.clone();
+        return wrap.child(
+            h_flex()
+                .id(action.id())
+                .aria_label(SharedString::from(cell.label()))
+                .test_support()
+                .gap_1()
+                .cursor_pointer()
+                .rounded(px(4.))
+                .hover(|cell| cell.bg(tokens.fill_hover.hsla()))
+                .on_click(move |_, window, cx| on_action(&action, window, cx))
+                .children(
+                    parts
+                        .into_iter()
+                        .filter(|part| !part.text.is_empty())
+                        .map(|part| {
+                            div()
+                                .truncate()
+                                .text_color(part.tone.color(cx))
+                                .child(part.text.clone())
+                        }),
+                ),
+        );
     }
     let dot = cell.side.map(|long| {
         let color = if long {
