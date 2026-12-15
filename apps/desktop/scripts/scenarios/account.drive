@@ -1,6 +1,7 @@
 # Live mainnet, watch-only: no account is connected and no key is typed. The empty state offers
 # a field to view any address read-only; it views HLP Strategy A, a public Hyperliquid vault with
-# positions and resting orders, then every account tab is captured.
+# positions and resting orders, then every account tab is captured. Then it views a public address
+# with a TWAP running (account.prep finds one) for the TWAP and Order History tabs.
 windows
 wait 3000
 move id:positions-message label:"Connect your wallet to view positions."
@@ -33,4 +34,21 @@ move id:summary-balance
 click id:funding-history-watch-stop
 wait 500
 move id:funding-history-message label:"Connect your wallet to view funding payments."
+click id:tab-twap
+wait 500
+move id:twap-message label:"Connect your wallet to view TWAP orders."
+click id:twap-watch-address
+type $HT_DRIVE_TWAP_ADDRESS
+click id:twap-watch-submit
+wait 8000
+move id:twap-viewing
+move id:twap-caption
+screenshot $OUT/account-twap.png
+click id:tab-order-history
+wait 1500
+move id:order-history-row-0
+screenshot $OUT/account-order-history.png
+click id:order-history-watch-stop
+wait 500
+move id:order-history-message label:"Connect your wallet to view order history."
 quit
