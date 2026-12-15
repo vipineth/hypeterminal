@@ -69,9 +69,14 @@ pub struct OrderEntryDraft {
 }
 
 impl OrderEntryDraft {
-    #[cfg_attr(not(test), expect(dead_code, reason = "order entry (M13) reads it"))]
+    #[cfg(test)]
     pub fn price(&self) -> Option<f64> {
         self.price
+    }
+
+    /// The order ticket takes the clicked price once, like `clearSelectedPrice`.
+    pub fn take(&mut self) -> Option<f64> {
+        self.price.take()
     }
 
     pub fn set_price(&mut self, price: f64, cx: &mut Context<Self>) {

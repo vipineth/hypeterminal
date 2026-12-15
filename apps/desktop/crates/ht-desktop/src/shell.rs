@@ -22,6 +22,8 @@ use crate::positions;
 use crate::selector::{self, MarketSelector, SelectorEvent};
 use crate::store::{DEFAULT_MARKET, SelectedMarket};
 use crate::theme;
+use crate::trade::panel::OrderEntryPanel;
+use crate::trade::{TradeOverlay, Trading};
 use crate::user::AccountData;
 
 actions!(shell, [ToggleMarketSelector, Quit]);
@@ -67,6 +69,8 @@ pub struct Shell {
     focus: FocusHandle,
     selector: Option<(Entity<MarketSelector>, Subscription)>,
     account: Option<Entity<AccountButton>>,
+    /// Order toasts and the mainnet confirmation, over everything.
+    trade_overlay: Option<Entity<TradeOverlay>>,
     _observers: Vec<Subscription>,
 }
 
@@ -103,6 +107,8 @@ impl Shell {
             focus,
             selector: None,
             account: AccountButton::for_header(cx),
+            trade_overlay: Trading::for_app(cx)
+                .map(|trading| cx.new(|cx| TradeOverlay::new(trading, cx))),
             _observers: observers,
         };
         shell.fall_back_from_a_missing_market(&shell.markets, cx);
@@ -317,6 +323,7 @@ impl Render for Shell {
                         .child(selector),
                 ))
             })
+            .children(self.trade_overlay.clone())
     }
 }
 
@@ -336,7 +343,20 @@ fn trading_layout(
     let account = AccountData::for_app(cx);
     let account_tabs = positions::tabs(&account, markets, window, cx);
     let summary = panel_handle(positions::summary(&account, markets, selected, cx));
-    let order_entry = panel_handle(cx.new(|cx| Placeholder::new("order-entry", "Order entry", cx)));
+    let order_entry = match Trading::for_app(cx) {
+        Some(trading) => panel_handle(cx.new(|cx| {
+            OrderEntryPanel::for_app(
+                markets.clone(),
+                selected.clone(),
+                account.clone(),
+                trading,
+                draft.clone(),
+                window,
+                cx,
+            )
+        })),
+        None => panel_handle(cx.new(|cx| Placeholder::new("order-entry", "Order entry", cx))),
+    };
     let layout = DockLayout::h_split()
         .child(
             DockLayout::v_split()

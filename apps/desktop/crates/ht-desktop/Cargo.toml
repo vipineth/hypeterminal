@@ -23,6 +23,7 @@ driver = ["gpui-kit/driver"]
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 dirs = "6"
+getrandom = "0.3"
 gpui-kit.workspace = true
 ht-core.workspace = true
 ht-hl = { path = "../ht-hl" }

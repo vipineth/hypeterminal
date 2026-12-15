@@ -114,6 +114,7 @@ fn open(cx: &mut TestAppContext, name: &str) -> Harness {
             store.clone(),
             Arc::<MemoryStore>::default(),
             Arc::new(Approves),
+            Arc::new(crate::trade::fake::FakeExchange::default()),
             cx,
         )
     });
