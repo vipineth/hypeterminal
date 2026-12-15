@@ -4,6 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import {
 	CheckIcon,
 	CopyIcon,
+	DesktopIcon,
 	DeviceMobileIcon,
 	PlusCircleIcon,
 	SignOutIcon,
@@ -13,6 +14,7 @@ import {
 import { useEffect, useState } from "react";
 import { useConnection, useEnsName } from "wagmi";
 import { APP_BAR_BUTTON_HEIGHT_CLASS } from "@/config/layout";
+import type { LinkDevice } from "@/config/phone-link";
 import { useCopyToClipboard } from "@/hooks/ui/use-copy-to-clipboard";
 import { useDisconnectWallet } from "@/hooks/use-disconnect-wallet";
 import { useIsPhoneLinked } from "@/hooks/use-is-phone-linked";
@@ -32,7 +34,8 @@ export function UserMenu() {
 	const { data: ensName } = useEnsName({ address });
 	const { open: openDepositModal } = useDepositModalActions();
 	const [isOpen, setIsOpen] = useState(false);
-	const [phoneLinkOpen, setPhoneLinkOpen] = useState(false);
+	const [linkOpen, setLinkOpen] = useState(false);
+	const [linkDevice, setLinkDevice] = useState<LinkDevice>("phone");
 	const { isReady: isTradingReady } = useAgentStatus();
 	const isPhoneLinked = useIsPhoneLinked();
 	const [mounted, setMounted] = useState(false);
@@ -111,7 +114,18 @@ export function UserMenu() {
 					{
 						label: t`Link phone`,
 						icon: <DeviceMobileIcon className="size-3.5" />,
-						onSelect: () => setPhoneLinkOpen(true),
+						onSelect: () => {
+							setLinkDevice("phone");
+							setLinkOpen(true);
+						},
+					},
+					{
+						label: t`Link desktop app`,
+						icon: <DesktopIcon className="size-3.5" />,
+						onSelect: () => {
+							setLinkDevice("desktop");
+							setLinkOpen(true);
+						},
 					},
 				]
 			: []),
@@ -158,7 +172,7 @@ export function UserMenu() {
 					},
 				]}
 			/>
-			<PhoneLinkModal open={phoneLinkOpen} onOpenChange={setPhoneLinkOpen} />
+			<PhoneLinkModal device={linkDevice} open={linkOpen} onOpenChange={setLinkOpen} />
 		</>
 	);
 }

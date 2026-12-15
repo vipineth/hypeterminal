@@ -193,7 +193,7 @@ msgstr ""
 msgid "Account"
 msgstr "Compte"
 
-#: src/components/trade/header/user-menu.tsx:136
+#: src/components/trade/header/user-menu.tsx:150
 msgid "Account and wallet"
 msgstr ""
 
@@ -245,7 +245,7 @@ msgstr ""
 msgid "Add {0} to favorites"
 msgstr ""
 
-#: src/components/trade/header/user-menu.tsx:105
+#: src/components/trade/header/user-menu.tsx:108
 msgid "Add funds"
 msgstr "Ajouter des fonds"
 
@@ -313,8 +313,12 @@ msgstr ""
 msgid "Any portion that is not immediately filled will be canceled."
 msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:115
+#: src/config/phone-link.ts:44
 msgid "Anyone who scans this QR can trade this account until {expiryLabel}. It cannot withdraw or send funds. Do not share it or take a screenshot. Linking another phone replaces this one."
+msgstr ""
+
+#: src/config/phone-link.ts:59
+msgid "Anyone with this link can trade this account until {expiryLabel}. It cannot withdraw or send funds. Do not share it. Linking another desktop app replaces this one."
 msgstr ""
 
 #: src/components/trade/header/top-nav.tsx:
@@ -329,11 +333,15 @@ msgstr ""
 #~ msgid "Approve a builder to charge fees on orders placed on your behalf. Builder codes allow DeFi applications to receive a portion of trading fees."
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:150
+#: src/config/phone-link.ts:60
+msgid "Approve and create link"
+msgstr ""
+
+#: src/config/phone-link.ts:45
 msgid "Approve and show QR"
 msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:150
+#: src/components/trade/components/phone-link-modal.tsx:162
 msgid "Approve in wallet..."
 msgstr ""
 
@@ -730,7 +738,7 @@ msgstr ""
 #~ msgstr ""
 
 #: src/components/trade/components/wallet-modal.tsx:615
-#: src/components/trade/header/user-menu.tsx:81
+#: src/components/trade/header/user-menu.tsx:84
 #: src/components/trade/mobile/mobile-account-view.tsx:106
 #: src/components/trade/mobile/mobile-account-view.tsx:112
 #: src/components/trade/mobile/mobile-market-page.tsx:113
@@ -826,7 +834,7 @@ msgstr ""
 #~ msgid "Connecting desktop wallet"
 #~ msgstr ""
 
-#: src/components/trade/header/user-menu.tsx:60
+#: src/components/trade/header/user-menu.tsx:63
 msgid "Connecting..."
 msgstr "Connexion..."
 
@@ -838,6 +846,7 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
+#: src/components/trade/components/phone-link-modal.tsx:120
 #: src/components/trade/components/wallet-modal.tsx:484
 msgid "Copied"
 msgstr ""
@@ -846,7 +855,7 @@ msgstr ""
 msgid "Copied to clipboard"
 msgstr ""
 
-#: src/components/trade/header/user-menu.tsx:94
+#: src/components/trade/header/user-menu.tsx:97
 msgid "Copied!"
 msgstr ""
 
@@ -854,7 +863,7 @@ msgstr ""
 msgid "Copy address"
 msgstr ""
 
-#: src/components/trade/header/user-menu.tsx:94
+#: src/components/trade/header/user-menu.tsx:97
 msgid "Copy Address"
 msgstr "Copier l'adresse"
 
@@ -862,6 +871,7 @@ msgstr "Copier l'adresse"
 #~ msgid "Copy code"
 #~ msgstr ""
 
+#: src/components/trade/components/phone-link-modal.tsx:120
 #: src/components/trade/components/wallet-modal.tsx:484
 msgid "Copy link"
 msgstr ""
@@ -886,11 +896,15 @@ msgstr ""
 #~ msgid "Could not link mobile device."
 #~ msgstr ""
 
+#: src/config/phone-link.ts:61
+msgid "Could not link the desktop app."
+msgstr ""
+
 #: src/routes/link.tsx:78
 msgid "Could not link this phone. Try scanning the QR again."
 msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:72
+#: src/config/phone-link.ts:46
 msgid "Could not link your phone."
 msgstr ""
 
@@ -1046,7 +1060,7 @@ msgstr ""
 #~ msgid "Direct mode: Sign each order with wallet"
 #~ msgstr ""
 
-#: src/components/trade/header/user-menu.tsx:152
+#: src/components/trade/header/user-menu.tsx:166
 msgid "Disconnect"
 msgstr "Déconnecter"
 
@@ -1706,6 +1720,11 @@ msgstr "Prix limite"
 msgid "Link account"
 msgstr ""
 
+#: src/components/trade/header/user-menu.tsx:123
+#: src/config/phone-link.ts:55
+msgid "Link desktop app"
+msgstr ""
+
 #: src/components/trade/components/wallet-modal.tsx:133
 msgid "Link desktop wallet"
 msgstr ""
@@ -1715,8 +1734,8 @@ msgstr ""
 #~ msgid "Link mobile device"
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:85
-#: src/components/trade/header/user-menu.tsx:112
+#: src/components/trade/header/user-menu.tsx:115
+#: src/config/phone-link.ts:40
 msgid "Link phone"
 msgstr ""
 
@@ -2618,6 +2637,10 @@ msgstr ""
 #~ msgid "Paste the full phone link from desktop."
 #~ msgstr ""
 
+#: src/config/phone-link.ts:58
+msgid "Paste the link into HypeTerminal desktop under Connect, Web link."
+msgstr ""
+
 #: src/components/trade/components/wallet-modal.tsx:448
 #: src/components/trade/components/wallet-modal.tsx:451
 #~ msgid "Paste WalletConnect URI"
@@ -2695,7 +2718,7 @@ msgstr ""
 #~ msgid "Phone link QR"
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:97
+#: src/components/trade/components/phone-link-modal.tsx:108
 msgid "Phone link QR code"
 msgstr ""
 
@@ -3031,7 +3054,7 @@ msgstr ""
 #~ msgid "Scan desktop wallet QR"
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:100
+#: src/config/phone-link.ts:43
 msgid "Scan it with your phone camera, or in HypeTerminal on your phone under Connect Wallet, Link desktop wallet. This QR closes after {qrSeconds} seconds."
 msgstr ""
 
@@ -3936,7 +3959,11 @@ msgstr ""
 msgid "Trade History"
 msgstr "Historique des transactions"
 
-#: src/components/trade/components/phone-link-modal.tsx:89
+#: src/config/phone-link.ts:56
+msgid "Trade this account from HypeTerminal desktop without connecting your wallet there."
+msgstr ""
+
+#: src/config/phone-link.ts:41
 msgid "Trade this account from your phone without connecting your wallet there."
 msgstr ""
 
@@ -4386,6 +4413,10 @@ msgstr ""
 #~ msgid "Your wallet approves one trading key for this phone. It cannot withdraw funds."
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:108
+#: src/config/phone-link.ts:57
+msgid "Your wallet signs once to approve a trading key for the desktop app, then you can copy its link."
+msgstr ""
+
+#: src/config/phone-link.ts:42
 msgid "Your wallet signs once to approve a trading key for your phone, then this window shows a QR."
 msgstr ""
