@@ -92,6 +92,7 @@ struct Harness {
     store: Store,
     exchange: Arc<FakeExchange>,
     trading: Entity<Trading>,
+    selected: Entity<SelectedMarket>,
     _markets: mpsc::UnboundedSender<MarketsUpdate>,
 }
 
@@ -171,7 +172,7 @@ fn open_on(cx: &mut TestAppContext, name: &str, network: Network) -> Harness {
     // The shell's arrangement: the account tabs in one dock group, the summary beside them.
     let window = cx.open_window(size(px(1280.), px(900.)), |window, cx| {
         let (area, _) = DockSkin::dock_area("account-test", None, window, cx);
-        let tabs = tabs(&data, &markets, Some(&trading), window, cx);
+        let tabs = tabs(&data, &markets, &selected, Some(&trading), window, cx);
         let summary = panel_handle(summary(&data, &markets, &selected, cx));
         let layout = DockLayout::h_split()
             .child(tabs, None)
@@ -189,6 +190,7 @@ fn open_on(cx: &mut TestAppContext, name: &str, network: Network) -> Harness {
         store,
         exchange,
         trading,
+        selected,
         _markets: tx,
     }
 }
@@ -1096,6 +1098,18 @@ impl Harness {
         cx.run_until_parked();
     }
 
+    /// Clicks `id` inside `tab`'s row `index`, for ids that repeat across rows.
+    fn click_in(&self, cx: &mut TestAppContext, (tab, index): (&str, usize), id: &str) {
+        let row = gpui_kit::ElementId::from((SharedString::from(format!("{tab}-row")), index));
+        let id = SharedString::from(id.to_owned());
+        cx.update_window(self.window, |_, window, cx| {
+            window.render_frame(cx);
+            window.within(row).click(id, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
     fn fill(&self, cx: &mut TestAppContext, id: &str, text: &str) {
         let id = SharedString::from(id.to_owned());
         let text = text.to_owned();
@@ -1440,6 +1454,46 @@ async fn cancel_selected_sends_only_the_ticked_orders(cx: &mut TestAppContext) {
         })
     );
     assert_eq!(h.sent().len(), 3);
+}
+
+/// `AssetBadge`'s click, on every tab that has one, watched accounts included.
+#[gpui_kit::test]
+async fn a_row_asset_click_selects_its_market(cx: &mut TestAppContext) {
+    let h = open(cx, "select-market");
+    h.watch(cx, WATCHED);
+    h.send_fixture(cx, &fixture("mainnet-disabled-main-only"));
+    h.feeds.send(UserData::OpenOrders(known_orders()));
+    h.feeds.send(UserData::TwapStates(known_twaps()));
+    h.settle(cx);
+    let selected = |h: &Harness, cx: &mut TestAppContext| {
+        h.selected
+            .read_with(cx, |selected, _| selected.name().to_string())
+    };
+    h.selected
+        .update(cx, |selected, cx| selected.select("SOL", cx));
+    h.show(cx, "positions");
+    h.click_in(cx, ("positions", 0), "select-market-BTC");
+    assert_eq!(selected(&h, cx), "BTC");
+    h.show(cx, "open-orders");
+    let order = &known_orders().orders[0];
+    h.selected
+        .update(cx, |selected, cx| selected.select("SOL", cx));
+    h.click_in(
+        cx,
+        ("open-orders", 0),
+        &format!("select-market-{}", order.coin),
+    );
+    assert_eq!(selected(&h, cx), order.coin);
+    h.show(cx, "twap");
+    h.selected
+        .update(cx, |selected, cx| selected.select("SOL", cx));
+    h.click_in(cx, ("twap", 1), "select-market-BTC");
+    assert_eq!(selected(&h, cx), "BTC");
+    assert!(
+        !h.exists(cx, "select-market-xyz:XYZ100"),
+        "a coin with no market here is not a link"
+    );
+    assert!(h.sent().is_empty(), "selecting writes nothing");
 }
 
 #[gpui_kit::test]

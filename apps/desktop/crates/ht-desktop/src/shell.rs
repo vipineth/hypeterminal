@@ -385,7 +385,7 @@ fn trading_layout(
         cx.new(|cx| Chart::new(markets.clone(), selected.clone(), account.clone(), cx)),
     );
     let trading = Trading::for_app(cx);
-    let account_tabs = positions::tabs(&account, markets, trading.as_ref(), window, cx);
+    let account_tabs = positions::tabs(&account, markets, selected, trading.as_ref(), window, cx);
     let summary = panel_handle(positions::summary(&account, markets, selected, cx));
     let order_entry = match trading {
         Some(trading) => panel_handle(cx.new(|cx| {

@@ -406,6 +406,14 @@ pub fn asset_name(model: &MarketModel, coin: &str) -> String {
     }
 }
 
+/// `AssetBadge`'s click: the coin's market, unless it has none here or is an outcome.
+fn select_market(model: &MarketModel, coin: &str) -> Option<RowAction> {
+    match model.market(coin)? {
+        Market::Outcome(_) => None,
+        _ => Some(RowAction::SelectMarket(coin.to_owned())),
+    }
+}
+
 fn perp_like(market: Option<&Market>) -> Option<&Market> {
     market.filter(|market| matches!(market, Market::Perp(_) | Market::BuilderPerp(_)))
 }
@@ -619,7 +627,9 @@ fn position_row(
         ht_core::wire_account::Leverage::Cross { .. } => "Cross",
     };
     Row::Data(vec![
-        Cell::strong(asset_name(model, &p.coin), Tone::Default).with_side(long),
+        Cell::strong(asset_name(model, &p.coin), Tone::Default)
+            .with_side(long)
+            .on_click(select_market(model, &p.coin)),
         Cell::strong(
             token(NumInput::Num(size.abs()), sz_decimals, Some(&p.coin)),
             Tone::Default,
@@ -787,7 +797,9 @@ fn order_row(order: &FrontendOpenOrder, model: &MarketModel, writes: &Writes) ->
     Row::Data(vec![
         Cell::check(writes.selected.contains(&order.oid), toggle),
         Cell::text(date_time(order.timestamp, offset), Tone::Muted),
-        Cell::strong(asset_name(model, &order.coin), Tone::Default).with_side(order.side == "B"),
+        Cell::strong(asset_name(model, &order.coin), Tone::Default)
+            .with_side(order.side == "B")
+            .on_click(select_market(model, &order.coin)),
         Cell {
             parts: kind,
             ..Cell::text("", Tone::Default)
@@ -871,7 +883,9 @@ fn twap_row(
         }
     });
     Row::Data(vec![
-        Cell::strong(asset_name(model, &state.coin), Tone::Default).with_side(is_buy),
+        Cell::strong(asset_name(model, &state.coin), Tone::Default)
+            .with_side(is_buy)
+            .on_click(select_market(model, &state.coin)),
         Cell::text(amount(NumInput::Num(total)), Tone::Default),
         Cell::text(
             amount(NumInput::Num(executed)),
@@ -932,7 +946,9 @@ fn fill_row(fill: &UserFill, model: &MarketModel) -> Row {
         None => Cell::text(fill.dir.clone(), Tone::Default),
     };
     Row::Data(vec![
-        Cell::strong(asset_name(model, &fill.coin), Tone::Default).with_side(fill.side == "B"),
+        Cell::strong(asset_name(model, &fill.coin), Tone::Default)
+            .with_side(fill.side == "B")
+            .on_click(select_market(model, &fill.coin)),
         kind,
         Cell::text(
             price(
@@ -1003,7 +1019,8 @@ fn funding_row(update: &FundingPayment, model: &MarketModel) -> Row {
     let rate = to_number(&update.funding_rate);
     let usdc = to_number(&update.usdc);
     Row::Data(vec![
-        Cell::strong(asset_name(model, &update.coin), Tone::Default),
+        Cell::strong(asset_name(model, &update.coin), Tone::Default)
+            .on_click(select_market(model, &update.coin)),
         Cell::text(
             token(
                 szi.map(f64::abs).into(),
@@ -1088,7 +1105,9 @@ fn history_row(entry: &HistoricalOrder, model: &MarketModel) -> Row {
             date_time(order.timestamp, local_offset(order.timestamp)),
             Tone::Muted,
         ),
-        Cell::strong(asset_name(model, &order.coin), Tone::Default).with_side(order.side == "B"),
+        Cell::strong(asset_name(model, &order.coin), Tone::Default)
+            .with_side(order.side == "B")
+            .on_click(select_market(model, &order.coin)),
         Cell::text(capitalize(&order.order_type), Tone::Default),
         Cell::text(
             price(

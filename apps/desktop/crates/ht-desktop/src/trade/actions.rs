@@ -82,8 +82,11 @@ pub fn run(
                 trading.update(cx, |trading, cx| trading.submit(submission, cx));
             }
         }
-        // The panel keeps its own selection.
-        RowAction::ToggleOrder(_) | RowAction::ToggleAllOrders | RowAction::CancelSelected => {}
+        // The panel handles these itself.
+        RowAction::SelectMarket(_)
+        | RowAction::ToggleOrder(_)
+        | RowAction::ToggleAllOrders
+        | RowAction::CancelSelected => {}
         RowAction::CancelAll => {
             let orders: Vec<(String, u64)> = data
                 .read(cx)

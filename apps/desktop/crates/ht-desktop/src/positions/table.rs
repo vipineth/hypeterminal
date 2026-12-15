@@ -84,6 +84,8 @@ pub enum RowAction {
         coin: String,
         twap_id: u64,
     },
+    /// Shows this coin's market everywhere, like a click on the web's `AssetBadge`.
+    SelectMarket(String),
     /// Ticks or unticks one open order.
     ToggleOrder(u64),
     /// The header box: ticks every open order, or unticks them all once all are ticked.
@@ -100,6 +102,7 @@ impl RowAction {
             RowAction::Cancel { oid, .. } => format!("cancel-order-{oid}").into(),
             RowAction::CancelAll => "cancel-all".into(),
             RowAction::CancelTwap { twap_id, .. } => format!("cancel-twap-{twap_id}").into(),
+            RowAction::SelectMarket(coin) => format!("select-market-{coin}").into(),
             RowAction::ToggleOrder(oid) => format!("select-order-{oid}").into(),
             RowAction::ToggleAllOrders => "select-all-orders".into(),
             RowAction::CancelSelected => "cancel-selected".into(),
@@ -381,34 +384,6 @@ fn render_cell(index: usize, cell: &Cell, column: &Column, on_action: &OnAction,
             },
         )));
     }
-    if let Some(Some(action)) = cell.actions.first() {
-        let on_action = on_action.clone();
-        let action = action.clone();
-        let tokens = theme::tokens(cx);
-        let parts = cell.parts.clone();
-        return wrap.child(
-            h_flex()
-                .id(action.id())
-                .aria_label(SharedString::from(cell.label()))
-                .test_support()
-                .gap_1()
-                .cursor_pointer()
-                .rounded(px(4.))
-                .hover(|cell| cell.bg(tokens.fill_hover.hsla()))
-                .on_click(move |_, window, cx| on_action(&action, window, cx))
-                .children(
-                    parts
-                        .into_iter()
-                        .filter(|part| !part.text.is_empty())
-                        .map(|part| {
-                            div()
-                                .truncate()
-                                .text_color(part.tone.color(cx))
-                                .child(part.text.clone())
-                        }),
-                ),
-        );
-    }
     let dot = cell.side.map(|long| {
         let color = if long {
             tokens.market_up.hsla()
@@ -417,21 +392,34 @@ fn render_cell(index: usize, cell: &Cell, column: &Column, on_action: &OnAction,
         };
         div().flex_none().size(px(6.)).rounded_full().bg(color)
     });
-    wrap.child(
-        h_flex().gap_1().min_w_0().children(dot).children(
-            cell.parts
-                .iter()
-                .filter(|part| !part.text.is_empty())
-                .map(|part| {
-                    div()
-                        .truncate()
-                        .when(cell.strong, |text| text.font_weight(FontWeight::SEMIBOLD))
-                        .text_color(part.tone.color(cx))
-                        .child(part.text.clone())
-                }),
-        ),
-    )
-    .children(cell.sub.as_ref().map(|sub| {
+    let line = h_flex().gap_1().min_w_0().children(dot).children(
+        cell.parts
+            .iter()
+            .filter(|part| !part.text.is_empty())
+            .map(|part| {
+                div()
+                    .truncate()
+                    .when(cell.strong, |text| text.font_weight(FontWeight::SEMIBOLD))
+                    .text_color(part.tone.color(cx))
+                    .child(part.text.clone())
+            }),
+    );
+    let line = match cell.actions.first().cloned().flatten() {
+        // A click on the whole first line runs the action.
+        Some(action) => {
+            let on_action = on_action.clone();
+            line.id(action.id())
+                .aria_label(SharedString::from(cell.label()))
+                .test_support()
+                .cursor_pointer()
+                .rounded(px(4.))
+                .hover(|line| line.bg(tokens.fill_hover.hsla()))
+                .on_click(move |_, window, cx| on_action(&action, window, cx))
+                .into_any_element()
+        }
+        None => line.into_any_element(),
+    };
+    wrap.child(line).children(cell.sub.as_ref().map(|sub| {
         div()
             .truncate()
             .text_size(px(10.))

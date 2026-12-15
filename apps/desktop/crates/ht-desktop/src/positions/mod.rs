@@ -39,6 +39,7 @@ use table::{OnAction, Row};
 pub fn tabs(
     data: &Entity<AccountData>,
     markets: &Entity<Markets>,
+    selected: &Entity<SelectedMarket>,
     trading: Option<&Entity<Trading>>,
     window: &mut Window,
     cx: &mut App,
@@ -51,6 +52,7 @@ pub fn tabs(
                     *tab,
                     data.clone(),
                     markets.clone(),
+                    selected.clone(),
                     trading.cloned(),
                     window,
                     cx,
@@ -85,6 +87,8 @@ pub struct AccountPanel {
     tab: Tab,
     data: Entity<AccountData>,
     markets: Entity<Markets>,
+    /// The market every panel shows; a click on a row's asset picks it.
+    selected: Entity<SelectedMarket>,
     /// Where row actions go. None in views with no account (tests of the read-only tables).
     trading: Option<Entity<Trading>>,
     /// The web's `hideSmallBalances`, on by default. Balances only.
@@ -104,6 +108,7 @@ impl AccountPanel {
         tab: Tab,
         data: Entity<AccountData>,
         markets: Entity<Markets>,
+        selected: Entity<SelectedMarket>,
         trading: Option<Entity<Trading>>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -129,6 +134,7 @@ impl AccountPanel {
             tab,
             data,
             markets,
+            selected,
             trading,
             hide_small: true,
             selected_orders: Vec::new(),
@@ -218,7 +224,12 @@ impl AccountPanel {
             self.markets.clone(),
         );
         let this = cx.entity().downgrade();
+        let selected = self.selected.clone();
         Rc::new(move |action, window, cx| match action {
+            // Read-only too: watching an account still moves the chart and book.
+            RowAction::SelectMarket(coin) => {
+                selected.update(cx, |selected, cx| selected.select(coin, cx));
+            }
             RowAction::ToggleOrder(_) | RowAction::ToggleAllOrders | RowAction::CancelSelected => {
                 this.update(cx, |this, cx| this.on_selection(action, cx))
                     .ok();
