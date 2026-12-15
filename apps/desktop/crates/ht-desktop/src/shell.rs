@@ -22,17 +22,39 @@ use crate::selector::{self, MarketSelector, SelectorEvent};
 use crate::store::{DEFAULT_MARKET, SelectedMarket};
 use crate::theme;
 
-actions!(shell, [ToggleMarketSelector]);
+actions!(shell, [ToggleMarketSelector, Quit]);
 
 pub fn bind_keys(cx: &mut App) {
-    let toggle = if cfg!(target_os = "macos") {
-        "cmd-k"
+    let (toggle, quit) = if cfg!(target_os = "macos") {
+        ("cmd-k", "cmd-q")
     } else {
-        "ctrl-k"
+        ("ctrl-k", "ctrl-q")
     };
-    cx.bind_keys([KeyBinding::new(toggle, ToggleMarketSelector, None)]);
+    cx.bind_keys([
+        KeyBinding::new(toggle, ToggleMarketSelector, None),
+        KeyBinding::new(quit, Quit, None),
+    ]);
     selector::bind_keys(cx);
     crate::chart::bind_keys(cx);
+}
+
+/// The app menu, and quitting from it, from its shortcut, or by closing the last window.
+pub fn install_app_menu(cx: &mut App) {
+    cx.on_action(|_: &Quit, cx| cx.quit());
+    cx.set_menus([Menu {
+        name: ht_core::APP_NAME.into(),
+        items: vec![MenuItem::action(
+            format!("Quit {}", ht_core::APP_NAME),
+            Quit,
+        )],
+        disabled: false,
+    }]);
+    cx.on_window_closed(|cx, _| {
+        if cx.windows().is_empty() {
+            cx.quit();
+        }
+    })
+    .detach();
 }
 
 pub struct Shell {

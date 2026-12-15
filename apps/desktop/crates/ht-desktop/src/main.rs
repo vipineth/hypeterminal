@@ -52,6 +52,7 @@ fn main() {
             gpui_kit::init(cx);
             theme::init(cx);
             shell::bind_keys(cx);
+            shell::install_app_menu(cx);
             let markets = cx.new(|cx| Markets::new(hyperliquid.market_updates(), cx));
             let connection = cx.new(|cx| Connection::new(hyperliquid.ws.watch_state(), cx));
             let keys = keystore::for_this_launch();
