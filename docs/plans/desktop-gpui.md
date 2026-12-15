@@ -79,7 +79,7 @@ Each line: what it builds, then its pass predicate.
 - [x] **M10 account, read-only.** Enter an address, see positions, balances, open orders, fills. Pass: parity vectors for balances over the account fixtures. Live read of a known address.
 - [x] **M11 signing core.** L1 action hashing and agent signatures, user-signed EIP-712 actions. Pass: byte-for-byte parity with `@nktkas/hyperliquid` on fixed keys.
 - [x] **M12 agent key and approval.** Keychain storage, approval handed to the web app (open a URL that asks the main wallet to approve the desktop's agent address). Pass: testnet agent approved, key read back from Keychain.
-- [ ] **M13 order entry (testnet).** Limit and market orders, cancel. Pass: a testnet order placed, seen in open orders, cancelled.
+- [x] **M13 order entry (testnet).** Limit and market orders, cancel. Pass: a testnet order placed, seen in open orders, cancelled.
 - [x] **M14 packaging.** `.app` bundle with icon. Code signing and notarization wait on the operator's certificates.
 
 ## Out of scope
