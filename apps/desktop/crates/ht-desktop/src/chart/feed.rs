@@ -97,6 +97,79 @@ impl CandleSource {
         (self.0)(coin, interval)
     }
 
+    /// The network, or with `HT_CHART_BENCH=<n>` a synthetic market of `n` candles that ticks
+    /// every frame, for measuring the chart.
+    pub fn for_app(hyperliquid: &Hyperliquid) -> Self {
+        match std::env::var("HT_CHART_BENCH")
+            .ok()
+            .and_then(|n| n.parse().ok())
+        {
+            Some(count) => Self::synthetic(count),
+            None => Self::network(hyperliquid),
+        }
+    }
+
+    fn synthetic(count: u64) -> Self {
+        Self::new(move |_, interval| {
+            let (tx, updates) = unbounded_channel();
+            let (older, _) = unbounded_channel();
+            let step = interval.ms;
+            std::thread::spawn(move || {
+                let mut seed = 0x2545_f491_4f6c_dd1d_u64;
+                let mut noise = move || {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    (seed % 2001) as f64 / 1000. - 1.
+                };
+                let start = now_ms() / step * step - (count - 1) * step;
+                let mut price = 100_000.;
+                let mut history = Vec::with_capacity(count as usize);
+                for i in 0..count {
+                    let open = price;
+                    price += noise() * 150.;
+                    let (high, low) = (
+                        open.max(price) + noise().abs() * 80.,
+                        open.min(price) - noise().abs() * 80.,
+                    );
+                    history.push(Bar {
+                        time: start + i * step,
+                        open,
+                        high,
+                        low,
+                        close: price,
+                        volume: 50. + noise().abs() * 400.,
+                    });
+                }
+                let mut last = *history.last().expect("count > 0");
+                if tx.send(CandleUpdate::History(history)).is_err() {
+                    return;
+                }
+                for tick in 1.. {
+                    std::thread::sleep(Duration::from_millis(16));
+                    if tick % 60 == 0 {
+                        last = Bar {
+                            time: last.time + step,
+                            open: last.close,
+                            high: last.close,
+                            low: last.close,
+                            close: last.close,
+                            volume: 0.,
+                        };
+                    }
+                    last.close += noise() * 20.;
+                    last.high = last.high.max(last.close);
+                    last.low = last.low.min(last.close);
+                    last.volume += noise().abs();
+                    if tx.send(CandleUpdate::Live(last)).is_err() {
+                        return;
+                    }
+                }
+            });
+            CandleStream { updates, older }
+        })
+    }
+
     pub fn network(hyperliquid: &Hyperliquid) -> Self {
         let (runtime, info, ws) = (
             hyperliquid.runtime.clone(),
