@@ -1372,6 +1372,77 @@ async fn twap_cancel_sends_twap_cancel_for_the_row(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn cancel_selected_sends_only_the_ticked_orders(cx: &mut TestAppContext) {
+    let h = open_on(cx, "cancel-selected", Network::Testnet);
+    let orders = known_orders();
+    assert!(orders.orders.len() >= 3, "three known orders to pick from");
+    h.connect_with_positions(cx, orders.clone());
+    h.show(cx, "open-orders");
+    let model = fake_model();
+    let wire = |order: &FrontendOpenOrder| CancelWire {
+        asset: model.market(&order.coin).unwrap().asset_id().get(),
+        oid: order.oid,
+    };
+    let caption =
+        |h: &Harness, cx: &mut TestAppContext| h.label(cx, "open-orders-caption").unwrap();
+    let count = orders.orders.len();
+    assert!(
+        !h.exists(cx, "cancel-selected"),
+        "nothing ticked, nothing to cancel"
+    );
+    let (first, third) = (&orders.orders[0], &orders.orders[2]);
+    // Ticked out of table order: the cancel still lists them in table order.
+    h.click(cx, &format!("select-order-{}", third.oid));
+    h.click(cx, &format!("select-order-{}", first.oid));
+    assert_eq!(caption(&h, cx), format!("{count} orders | 2 selected"));
+    h.click(cx, "cancel-selected");
+    assert_eq!(
+        h.sent(),
+        vec![L1Action::Cancel(CancelAction {
+            cancels: vec![wire(first), wire(third)],
+            fast: false,
+        })]
+    );
+    assert!(
+        !h.exists(cx, "cancel-selected"),
+        "Cancel selected waits while its cancel is in flight"
+    );
+    assert!(
+        !h.exists(cx, &format!("select-order-{}", first.oid)),
+        "an order being canceled cannot be unticked"
+    );
+    h.exchange
+        .answer(Ok(ExchangeResponse::Cancel(vec![CancelStatus::Success; 2])));
+    h.settle(cx);
+
+    // The header box ticks every order, then unticks them all.
+    h.click(cx, "select-all-orders");
+    assert_eq!(
+        caption(&h, cx),
+        format!("{count} orders | {count} selected")
+    );
+    h.click(cx, "select-all-orders");
+    assert_eq!(caption(&h, cx), format!("{count} orders"));
+
+    // A ticked order whose own Cancel is already going is left out of Cancel selected.
+    let second = &orders.orders[1];
+    h.click(cx, &format!("select-order-{}", first.oid));
+    h.click(cx, &format!("select-order-{}", second.oid));
+    h.click(cx, &format!("cancel-order-{}", second.oid));
+    h.exchange
+        .reply(Ok(ExchangeResponse::Cancel(vec![CancelStatus::Success])));
+    h.click(cx, "cancel-selected");
+    assert_eq!(
+        h.sent().last().unwrap(),
+        &L1Action::Cancel(CancelAction {
+            cancels: vec![wire(first)],
+            fast: false,
+        })
+    );
+    assert_eq!(h.sent().len(), 3);
+}
+
+#[gpui_kit::test]
 async fn watched_rows_offer_no_writes(cx: &mut TestAppContext) {
     let h = open_on(cx, "watched-writes", Network::Testnet);
     h.watch(cx, WATCHED);

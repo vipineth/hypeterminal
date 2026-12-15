@@ -53,14 +53,15 @@ const POSITIONS: [Column; 10] = [
     right("Actions", 10.),
 ];
 
-const OPEN_ORDERS: [Column; 7] = [
-    left("Time", 14.),
+const OPEN_ORDERS: [Column; 8] = [
+    left("", 3.),
+    left("Time", 13.),
     left("Asset", 19.),
     left("Type", 15.),
     right("Price", 13.),
     right("Size", 15.),
     left("Trigger", 12.),
-    right("Actions", 12.),
+    right("Actions", 10.),
 ];
 
 const TWAP: [Column; 8] = [
@@ -224,10 +225,19 @@ pub enum Body {
     Rows(Vec<Row>),
 }
 
+/// The Open Orders header's select-all box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SelectAll {
+    pub checked: bool,
+    pub indeterminate: bool,
+    pub enabled: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct TabView {
     pub caption: Vec<Caption>,
     pub body: Body,
+    pub select_all: Option<SelectAll>,
 }
 
 /// Which writes the rows may offer: only on the connected account's own rows, and not twice
@@ -241,6 +251,8 @@ pub struct Writes {
     pub cancelling: Vec<u64>,
     /// A TWAP cancel in flight, which holds every TWAP's Cancel, as the web's one mutation does.
     pub cancelling_twap: bool,
+    /// Open orders the user ticked. Ticks on orders no longer open are ignored.
+    pub selected: Vec<u64>,
 }
 
 impl Writes {
@@ -261,12 +273,13 @@ pub fn view(
     if data.viewing() == Viewing::Nobody {
         let caption = match tab {
             Tab::Balances => vec![Caption::HideSmall(hide_small)],
-            Tab::OpenOrders => cancel_captions(None),
+            Tab::OpenOrders => cancel_captions(None, None),
             _ => Vec::new(),
         };
         return TabView {
             caption,
             body: Body::Nobody(tab.nobody()),
+            select_all: None,
         };
     }
     match tab {
@@ -320,10 +333,13 @@ fn count_caption(count: usize, noun: &str) -> Caption {
     Caption::Text(Part::new(format!("{count} {noun}"), Tone::Muted))
 }
 
-/// `Cancel selected` needs row selection, which the desktop table does not have yet.
-fn cancel_captions(cancel_all: Option<RowAction>) -> Vec<Caption> {
+/// `Cancel selected` and `Cancel all`, each off without its action.
+fn cancel_captions(
+    cancel_selected: Option<RowAction>,
+    cancel_all: Option<RowAction>,
+) -> Vec<Caption> {
     vec![
-        Caption::Action("Cancel selected", None),
+        Caption::Action("Cancel selected", cancel_selected),
         Caption::Action("Cancel all", cancel_all),
     ]
 }
@@ -420,6 +436,7 @@ fn balances(data: &AccountData, markets: &Markets, hide_small: bool) -> TabView 
                 return TabView {
                     caption,
                     body: Body::Message(Tab::Balances.empty()),
+                    select_all: None,
                 };
             }
             (perp, spot)
@@ -428,6 +445,7 @@ fn balances(data: &AccountData, markets: &Markets, hide_small: bool) -> TabView 
             return TabView {
                 caption,
                 body: Body::Message(Tab::Balances.loading()),
+                select_all: None,
             };
         }
     };
@@ -443,6 +461,7 @@ fn balances(data: &AccountData, markets: &Markets, hide_small: bool) -> TabView 
     TabView {
         caption,
         body: Body::Rows(rows),
+        select_all: None,
     }
 }
 
@@ -541,6 +560,7 @@ fn positions(data: &AccountData, markets: &Markets, writes: &Writes) -> TabView 
         return TabView {
             caption: Vec::new(),
             body: Body::Message(Tab::Positions.loading()),
+            select_all: None,
         };
     };
     let tpsl = build_tp_sl_orders_by_coin(data.open_orders().unwrap_or_default());
@@ -557,6 +577,7 @@ fn positions(data: &AccountData, markets: &Markets, writes: &Writes) -> TabView 
     TabView {
         caption: vec![count_caption(rows.len(), "positions")],
         body: body(Tab::Positions, Some(rows)),
+        select_all: None,
     }
 }
 
@@ -662,29 +683,54 @@ fn tpsl_cell(info: Option<TpSlOrderInfo>, price_decimals: Option<u32>) -> Cell {
 fn open_orders(data: &AccountData, markets: &Markets, writes: &Writes) -> TabView {
     let Some(orders) = data.open_orders() else {
         return TabView {
-            caption: cancel_captions(None),
+            caption: cancel_captions(None, None),
             body: Body::Message(Tab::OpenOrders.loading()),
+            select_all: None,
         };
     };
+    let model = markets.model();
     let rows = orders
         .iter()
-        .map(|order| order_row(order, markets.model(), writes))
+        .map(|order| order_row(order, model, writes))
         .collect::<Vec<_>>();
+    let known = |order: &&FrontendOpenOrder| model.market(&order.coin).is_some();
+    let cancelling = |order: &&FrontendOpenOrder| writes.cancelling.contains(&order.oid);
+    let selected: Vec<&FrontendOpenOrder> = orders
+        .iter()
+        .filter(|order| writes.selected.contains(&order.oid))
+        .collect();
     let mut caption = vec![count_caption(orders.len(), "orders")];
-    // `disableCancelAll`: nothing to cancel, one already going, or an order of an unknown coin.
-    let all_known = orders
-        .iter()
-        .all(|order| markets.model().market(&order.coin).is_some());
-    let any_cancelling = orders
-        .iter()
-        .any(|order| writes.cancelling.contains(&order.oid));
+    if !selected.is_empty() {
+        caption.push(count_caption(selected.len(), "selected"));
+    }
+    // `disableCancelAll`: nothing to cancel, a cancel already going, or an order of an unknown
+    // coin.
+    let all_known = orders.iter().all(|order| known(&order));
+    let cancel_all = writes.enabled
+        && !orders.is_empty()
+        && all_known
+        && !orders.iter().any(|order| cancelling(&order));
+    // `disableCancelSelected`, and `handleCancel`'s `fresh`: what is ticked and not already being
+    // canceled, all of known coins. With every ticked order being canceled it reads
+    // `Canceling...`.
+    let fresh: Vec<&&FrontendOpenOrder> = selected.iter().filter(|o| !cancelling(o)).collect();
+    let cancel_selected = writes.enabled && !fresh.is_empty() && selected.iter().all(known);
     caption.extend(cancel_captions(
-        (writes.enabled && !orders.is_empty() && all_known && !any_cancelling)
-            .then_some(RowAction::CancelAll),
+        cancel_selected.then_some(RowAction::CancelSelected),
+        cancel_all.then_some(RowAction::CancelAll),
     ));
+    if !selected.is_empty() && fresh.is_empty() {
+        let at = caption.len() - 2;
+        caption[at] = Caption::Action("Canceling...", None);
+    }
     TabView {
         caption,
         body: body(Tab::OpenOrders, Some(rows)),
+        select_all: Some(SelectAll {
+            checked: !selected.is_empty() && selected.len() == orders.len(),
+            indeterminate: !selected.is_empty() && selected.len() < orders.len(),
+            enabled: writes.enabled && !orders.is_empty(),
+        }),
     }
 }
 
@@ -737,7 +783,9 @@ fn order_row(order: &FrontendOpenOrder, model: &MarketModel, writes: &Writes) ->
     } else {
         order.trigger_condition.as_str()
     };
+    let toggle = (writes.enabled && !cancelling).then_some(RowAction::ToggleOrder(order.oid));
     Row::Data(vec![
+        Cell::check(writes.selected.contains(&order.oid), toggle),
         Cell::text(date_time(order.timestamp, offset), Tone::Muted),
         Cell::strong(asset_name(model, &order.coin), Tone::Default).with_side(order.side == "B"),
         Cell {
@@ -767,6 +815,7 @@ fn twaps(data: &AccountData, markets: &Markets, writes: &Writes, now_ms: u64) ->
         return TabView {
             caption: Vec::new(),
             body: Body::Message(Tab::Twap.loading()),
+            select_all: None,
         };
     };
     let mut states: Vec<&(u64, TwapState)> = states.iter().collect();
@@ -778,6 +827,7 @@ fn twaps(data: &AccountData, markets: &Markets, writes: &Writes, now_ms: u64) ->
     TabView {
         caption: vec![count_caption(rows.len(), "active")],
         body: body(Tab::Twap, Some(rows)),
+        select_all: None,
     }
 }
 
@@ -852,6 +902,7 @@ fn trade_history(data: &AccountData, markets: &Markets) -> TabView {
         return TabView {
             caption: Vec::new(),
             body: Body::Message(Tab::TradeHistory.loading()),
+            select_all: None,
         };
     };
     let mut fills: Vec<&UserFill> = fills.iter().take(MAX_HISTORY_ROWS).collect();
@@ -864,6 +915,7 @@ fn trade_history(data: &AccountData, markets: &Markets) -> TabView {
     TabView {
         caption: vec![count_caption(rows.len(), "trades")],
         body: body(Tab::TradeHistory, Some(rows)),
+        select_all: None,
     }
 }
 
@@ -917,6 +969,7 @@ fn funding_history(data: &AccountData, markets: &Markets) -> TabView {
         return TabView {
             caption: Vec::new(),
             body: Body::Message(Tab::FundingHistory.loading()),
+            select_all: None,
         };
     };
     let mut updates: Vec<&FundingPayment> = fundings.iter().take(MAX_HISTORY_ROWS).collect();
@@ -936,6 +989,7 @@ fn funding_history(data: &AccountData, markets: &Markets) -> TabView {
             Tone::of(Some(total)),
         ))],
         body: body(Tab::FundingHistory, Some(rows)),
+        select_all: None,
     }
 }
 
@@ -983,6 +1037,7 @@ fn order_history(data: &AccountData, markets: &Markets) -> TabView {
         return TabView {
             caption: Vec::new(),
             body: Body::Message(Tab::OrderHistory.loading()),
+            select_all: None,
         };
     };
     // Sorted, then cut to the newest 200, as the web does here (Trade History cuts first).
@@ -997,6 +1052,7 @@ fn order_history(data: &AccountData, markets: &Markets) -> TabView {
     TabView {
         caption: vec![count_caption(rows.len(), "orders")],
         body: body(Tab::OrderHistory, Some(rows)),
+        select_all: None,
     }
 }
 
