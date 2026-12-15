@@ -18,7 +18,8 @@ const PRICE_PADDING: f64 = 0.08;
 /// A candle body's share of its slot.
 const BODY_SHARE: f32 = 0.7;
 const FONT_SIZE: f32 = 11.;
-const DASH: f32 = 4.;
+/// The last-price tag's height; the crosshair's price tag is as tall.
+pub const PRICE_TAG_HEIGHT: f32 = FONT_SIZE + 8.;
 
 /// The canvas split into panes, and the price range of the candles on screen.
 #[derive(Debug, Clone, PartialEq)]
@@ -93,6 +94,15 @@ impl Layout {
         self.high - share * (self.high - self.low)
     }
 
+    /// The last-price tag's center: at `close`, kept whole on the candle pane while the price is
+    /// off it. `max` then `min`: a pane shorter than the tag has top + edge > bottom - edge.
+    pub fn last_tag_y(&self, close: f64) -> Pixels {
+        let edge = px(PRICE_TAG_HEIGHT / 2.);
+        self.y_of(close)
+            .max(self.candles.top() + edge)
+            .min(self.candles.bottom() - edge)
+    }
+
     pub fn x_of(&self, viewport: &Viewport, index: usize, n: usize) -> Pixels {
         self.candles.origin.x + px(viewport.x_of(index, n, self.width()))
     }
@@ -142,7 +152,15 @@ pub struct Scene {
     pub price_decimals: u32,
     pub last: Option<Bar>,
     pub crosshair: Option<Point<Pixels>>,
+    /// The account's lines on the pane, and their colors; lines pinned to an edge are left out.
+    pub price_lines: Vec<(Pixels, Hsla)>,
     pub colors: Colors,
+}
+
+/// Whether the crosshair's price tag, centered at `crosshair_y`, covers the last-price tag at
+/// `last_y`. The covered tag is not painted, so the two never show half over each other.
+pub fn crosshair_covers_last(crosshair_y: Pixels, last_y: Pixels) -> bool {
+    (crosshair_y - last_y).abs() < px(PRICE_TAG_HEIGHT)
 }
 
 impl Scene {
@@ -273,7 +291,19 @@ impl Scene {
             Some(ContentMask {
                 bounds: layout.candles.union(&layout.volume),
             }),
-            |window| self.paint_candles(window),
+            |window| {
+                for (y, color) in &self.price_lines {
+                    dashed_h(
+                        window,
+                        layout.candles.origin.x,
+                        layout.candles.right(),
+                        *y,
+                        *color,
+                        (4., 3.),
+                    );
+                }
+                self.paint_candles(window);
+            },
         );
 
         // The last price stays on the candle pane's edge while it is off the price range on screen.
@@ -289,42 +319,45 @@ impl Scene {
                 bounds: candle_rows,
             }),
             |window| {
+                let covered = |y| {
+                    self.crosshair.is_some_and(|at| {
+                        layout.candles.contains(&at) && crosshair_covers_last(at.y, y)
+                    })
+                };
                 if let Some(last) = self.last {
-                    let edge = line_height / 2. + px(2.);
-                    // `max` then `min`: a pane shorter than the tag has top + edge > bottom - edge.
-                    let y = layout
-                        .y_of(last.close)
-                        .max(layout.candles.top() + edge)
-                        .min(layout.candles.bottom() - edge);
+                    let y = layout.last_tag_y(last.close);
                     dashed_h(
                         window,
                         layout.candles.origin.x,
                         layout.candles.right(),
                         y,
                         colors.tag,
+                        (4., 4.),
                     );
-                    let text = label(
-                        legend_price(last.close, self.price_decimals),
-                        colors.tag_text,
-                        window,
-                    );
-                    let tag = Bounds::new(
-                        point(
-                            layout.price_axis.origin.x + px(1.),
-                            y - line_height / 2. - px(2.),
-                        ),
-                        size(text.width() + px(10.), line_height + px(4.)),
-                    );
-                    window.paint_quad(fill(tag, colors.tag).corner_radii(px(2.)));
-                    text.paint(
-                        point(tag.origin.x + px(5.), tag.origin.y + px(2.)),
-                        line_height,
-                        TextAlign::Left,
-                        None,
-                        window,
-                        cx,
-                    )
-                    .ok();
+                    if !covered(y) {
+                        let text = label(
+                            legend_price(last.close, self.price_decimals),
+                            colors.tag_text,
+                            window,
+                        );
+                        let tag = Bounds::new(
+                            point(
+                                layout.price_axis.origin.x + px(1.),
+                                y - px(PRICE_TAG_HEIGHT / 2.),
+                            ),
+                            size(text.width() + px(10.), px(PRICE_TAG_HEIGHT)),
+                        );
+                        window.paint_quad(fill(tag, colors.tag).corner_radii(px(2.)));
+                        text.paint(
+                            point(tag.origin.x + px(5.), tag.origin.y + px(2.)),
+                            line_height,
+                            TextAlign::Left,
+                            None,
+                            window,
+                            cx,
+                        )
+                        .ok();
+                    }
                 }
             },
         );
@@ -345,6 +378,7 @@ impl Scene {
                         layout.candles.origin.y,
                         layout.volume.bottom(),
                         colors.crosshair,
+                        (4., 2.),
                     );
                     if layout.candles.contains(&at) {
                         dashed_h(
@@ -353,6 +387,7 @@ impl Scene {
                             layout.candles.right(),
                             at.y,
                             colors.crosshair,
+                            (4., 2.),
                         );
                     }
                 },
@@ -410,25 +445,40 @@ impl Scene {
     }
 }
 
-fn dashed_h(window: &mut Window, from: Pixels, to: Pixels, y: Pixels, color: Hsla) {
+/// A dashed line: `(dash, gap)` like the web's `dashedValue`.
+fn dashed_h(
+    window: &mut Window,
+    from: Pixels,
+    to: Pixels,
+    y: Pixels,
+    color: Hsla,
+    (dash, gap): (f32, f32),
+) {
     let mut x = from;
     while x < to {
         window.paint_quad(fill(
-            Bounds::new(point(x, y), size(px(DASH).min(to - x), px(1.))),
+            Bounds::new(point(x, y), size(px(dash).min(to - x), px(1.))),
             color,
         ));
-        x += px(DASH * 2.);
+        x += px(dash + gap);
     }
 }
 
-fn dashed_v(window: &mut Window, x: Pixels, from: Pixels, to: Pixels, color: Hsla) {
+fn dashed_v(
+    window: &mut Window,
+    x: Pixels,
+    from: Pixels,
+    to: Pixels,
+    color: Hsla,
+    (dash, gap): (f32, f32),
+) {
     let mut y = from;
     while y < to {
         window.paint_quad(fill(
-            Bounds::new(point(x, y), size(px(1.), px(DASH).min(to - y))),
+            Bounds::new(point(x, y), size(px(1.), px(dash).min(to - y))),
             color,
         ));
-        y += px(DASH * 2.);
+        y += px(dash + gap);
     }
 }
 
