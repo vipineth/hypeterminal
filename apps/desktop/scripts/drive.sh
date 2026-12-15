@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Launch the real app under the gpui-kit driver and run scenario files.
 # Each scenario in scripts/scenarios/*.drive is one driver command per line ('#' comments allowed).
-# $OUT in a scenario expands to target/verify. Every reply must be {"ok":true...}.
+# $OUT in a scenario expands to target/verify. Every reply must be {"ok":true...}. An executable
+# scripts/scenarios/<name>.check then gets the replies file and must exit 0.
 #   drive.sh                 run every scenario
 #   drive.sh shell market    run named scenarios
 set -euo pipefail
@@ -29,7 +30,8 @@ for file in "${scenarios[@]}"; do
 			perl -e 'alarm shift; exec @ARGV' "${HT_DRIVE_TIMEOUT:-120}" "$bin" 2>"$out/$name.stderr" | grep '^{' || true)
 	printf '%s\n' "$replies" >"$out/$name.replies"
 	got=$(printf '%s\n' "$replies" | grep -c '"ok":true' || true)
-	if [[ "$got" == "$expected" ]]; then
+	check="scripts/scenarios/$name.check"
+	if [[ "$got" == "$expected" ]] && { [[ ! -x "$check" ]] || "$check" "$out/$name.replies"; }; then
 		echo "drive $name: $got/$expected ok"
 	else
 		echo "drive $name: FAIL $got/$expected ok (see $out/$name.replies, $out/$name.stderr)" >&2

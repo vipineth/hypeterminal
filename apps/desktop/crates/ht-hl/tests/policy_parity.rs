@@ -84,6 +84,23 @@ fn staleness_matches_the_web() {
         .map(|(method, threshold)| (method.to_string(), *threshold))
         .collect();
     assert_eq!(desktop, web);
+
+    // Methods with a typed feed resolve like the web, default included (`activeSpotAssetCtx`, `bbo`).
+    let default = policy::DEFAULT_STALE_THRESHOLD;
+    for method in [
+        "allMids",
+        "l2Book",
+        "trades",
+        "candle",
+        "activeAssetCtx",
+        "activeSpotAssetCtx",
+        "allDexsAssetCtxs",
+        "spotAssetCtxs",
+        "bbo",
+    ] {
+        let expected = web.get(method).copied().unwrap_or(Some(default));
+        assert_eq!(policy::stale_threshold(method), expected, "{method}");
+    }
 }
 
 #[test]

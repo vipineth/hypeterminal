@@ -282,6 +282,46 @@ async fn frames_reach_only_the_subscriptions_they_match() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn context_frames_reach_their_feeds() {
+    let mut server = FakeServer::start().await;
+    let client = WsClient::with_config(&Handle::current(), server.config());
+    let mut btc = client.active_asset_ctx("BTC");
+    let mut eth = client.active_asset_ctx("ETH");
+    let mut hype = client.active_spot_asset_ctx("@107");
+    let mut dexs = client.all_dexs_asset_ctxs();
+    let mut spot = client.spot_asset_ctxs();
+    let mut bbo = client.bbo("BTC");
+    let mut wire = Vec::new();
+    for _ in 0..6 {
+        wire.push(server.next_frame().await.1["subscription"].clone());
+    }
+    assert!(wire.contains(&json!({ "type": "activeAssetCtx", "coin": "@107" })));
+
+    for channel in [
+        "activeAssetCtx",
+        "activeSpotAssetCtx",
+        "allDexsAssetCtxs",
+        "spotAssetCtxs",
+        "bbo",
+    ] {
+        server.send(0, &fixture(channel, 0));
+    }
+
+    let btc = timeout(WAIT, btc.recv()).await.unwrap().unwrap();
+    assert_eq!(btc.coin, "BTC");
+    assert!(!btc.ctx.mark_px.is_empty());
+    let hype = timeout(WAIT, hype.recv()).await.unwrap().unwrap();
+    assert_eq!(hype.coin, "@107");
+    let dexs = timeout(WAIT, dexs.recv()).await.unwrap().unwrap();
+    assert_eq!(dexs.ctxs[0].0, "", "the main dex comes first");
+    let spot = timeout(WAIT, spot.recv()).await.unwrap().unwrap();
+    assert_eq!(spot[0].coin, "PURR/USDC");
+    let bbo = timeout(WAIT, bbo.recv()).await.unwrap().unwrap();
+    assert!(bbo.bbo.iter().all(Option::is_some));
+    assert_eq!(eth.try_recv(), None);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn pings_on_an_idle_connection_and_reconnects_when_no_pong_comes_back() {
     let mut server = FakeServer::start().await;
     let config = WsConfig {

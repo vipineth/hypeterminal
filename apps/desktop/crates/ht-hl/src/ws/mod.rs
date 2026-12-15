@@ -20,7 +20,10 @@ use tokio::sync::{broadcast, mpsc, watch};
 use crate::Network;
 use connection::{Command, Connection, FeedTx};
 use policy::ReconnectPolicy;
-use types::{AllMids, Candle, L2Book, Trade, WsData};
+use types::{
+    ActiveAssetCtx, ActiveSpotAssetCtx, AllDexsAssetCtxs, AllMids, Bbo, Candle, L2Book,
+    SpotAssetCtx, Trade, WsData,
+};
 
 /// Connection lifecycle. `Connecting -> Open`; a failure from either goes to `Backoff`, or to
 /// `Cooldown` once the attempt limit is spent; both wait, then go back to `Connecting`.
@@ -86,6 +89,19 @@ pub(crate) enum Subscription {
         coin: String,
         interval: String,
     },
+    ActiveAssetCtx {
+        coin: String,
+    },
+    /// Same request as a perp's; the server answers on `activeSpotAssetCtx`.
+    #[serde(rename = "activeAssetCtx")]
+    ActiveSpotAssetCtx {
+        coin: String,
+    },
+    AllDexsAssetCtxs,
+    SpotAssetCtxs,
+    Bbo {
+        coin: String,
+    },
 }
 
 impl Subscription {
@@ -95,6 +111,11 @@ impl Subscription {
             Subscription::L2Book { .. } => "l2Book",
             Subscription::Trades { .. } => "trades",
             Subscription::Candle { .. } => "candle",
+            Subscription::ActiveAssetCtx { .. } => "activeAssetCtx",
+            Subscription::ActiveSpotAssetCtx { .. } => "activeSpotAssetCtx",
+            Subscription::AllDexsAssetCtxs => "allDexsAssetCtxs",
+            Subscription::SpotAssetCtxs => "spotAssetCtxs",
+            Subscription::Bbo { .. } => "bbo",
         }
     }
 
@@ -114,6 +135,15 @@ impl Subscription {
             (Subscription::Candle { coin, interval }, WsData::Candle(candle)) => {
                 *coin == candle.coin && *interval == candle.interval
             }
+            (Subscription::ActiveAssetCtx { coin }, WsData::ActiveAssetCtx(ctx)) => {
+                *coin == ctx.coin
+            }
+            (Subscription::ActiveSpotAssetCtx { coin }, WsData::ActiveSpotAssetCtx(ctx)) => {
+                *coin == ctx.coin
+            }
+            (Subscription::AllDexsAssetCtxs, WsData::AllDexsAssetCtxs(_)) => true,
+            (Subscription::SpotAssetCtxs, WsData::SpotAssetCtxs(_)) => true,
+            (Subscription::Bbo { coin }, WsData::Bbo(bbo)) => *coin == bbo.coin,
             _ => false,
         }
     }
@@ -124,40 +154,29 @@ pub trait FeedData: Sized {
     fn from_data(data: WsData) -> Option<Self>;
 }
 
-impl FeedData for AllMids {
-    fn from_data(data: WsData) -> Option<Self> {
-        match data {
-            WsData::AllMids(value) => Some(value),
-            _ => None,
+macro_rules! feed_data {
+    ($($variant:ident => $type:ty),* $(,)?) => {$(
+        impl FeedData for $type {
+            fn from_data(data: WsData) -> Option<Self> {
+                match data {
+                    WsData::$variant(value) => Some(value),
+                    _ => None,
+                }
+            }
         }
-    }
+    )*};
 }
 
-impl FeedData for L2Book {
-    fn from_data(data: WsData) -> Option<Self> {
-        match data {
-            WsData::L2Book(value) => Some(value),
-            _ => None,
-        }
-    }
-}
-
-impl FeedData for Vec<Trade> {
-    fn from_data(data: WsData) -> Option<Self> {
-        match data {
-            WsData::Trades(value) => Some(value),
-            _ => None,
-        }
-    }
-}
-
-impl FeedData for Candle {
-    fn from_data(data: WsData) -> Option<Self> {
-        match data {
-            WsData::Candle(value) => Some(value),
-            _ => None,
-        }
-    }
+feed_data! {
+    AllMids => AllMids,
+    L2Book => L2Book,
+    Trades => Vec<Trade>,
+    Candle => Candle,
+    ActiveAssetCtx => ActiveAssetCtx,
+    ActiveSpotAssetCtx => ActiveSpotAssetCtx,
+    AllDexsAssetCtxs => AllDexsAssetCtxs,
+    SpotAssetCtxs => Vec<SpotAssetCtx>,
+    Bbo => Bbo,
 }
 
 /// A live subscription. Dropping the last `Feed` for a subscription unsubscribes it.
@@ -299,6 +318,35 @@ impl WsClient {
         })
     }
 
+    /// A perp's live context, main dex or builder dex (`xyz:XYZ100`).
+    pub fn active_asset_ctx(&self, coin: &str) -> Feed<ActiveAssetCtx> {
+        self.subscribe(Subscription::ActiveAssetCtx {
+            coin: coin.to_owned(),
+        })
+    }
+
+    /// A spot pair's live context. `coin` is the pair's API name: `PURR/USDC` or `@<index>`. The
+    /// server refuses `@0`, the form the web uses for PURR/USDC.
+    pub fn active_spot_asset_ctx(&self, coin: &str) -> Feed<ActiveSpotAssetCtx> {
+        self.subscribe(Subscription::ActiveSpotAssetCtx {
+            coin: coin.to_owned(),
+        })
+    }
+
+    pub fn all_dexs_asset_ctxs(&self) -> Feed<AllDexsAssetCtxs> {
+        self.subscribe(Subscription::AllDexsAssetCtxs)
+    }
+
+    pub fn spot_asset_ctxs(&self) -> Feed<Vec<SpotAssetCtx>> {
+        self.subscribe(Subscription::SpotAssetCtxs)
+    }
+
+    pub fn bbo(&self, coin: &str) -> Feed<Bbo> {
+        self.subscribe(Subscription::Bbo {
+            coin: coin.to_owned(),
+        })
+    }
+
     fn subscribe<T: FeedData>(&self, subscription: Subscription) -> Feed<T> {
         let id = self.next_feed_id.fetch_add(1, Ordering::Relaxed);
         let (data_tx, data) = broadcast::channel(self.feed_capacity);
@@ -360,6 +408,25 @@ mod tests {
                     interval: "1m".into(),
                 },
                 r#"{"type":"candle","coin":"BTC","interval":"1m"}"#,
+            ),
+            (
+                Subscription::ActiveAssetCtx { coin: "BTC".into() },
+                r#"{"type":"activeAssetCtx","coin":"BTC"}"#,
+            ),
+            (
+                Subscription::ActiveSpotAssetCtx {
+                    coin: "@107".into(),
+                },
+                r#"{"type":"activeAssetCtx","coin":"@107"}"#,
+            ),
+            (
+                Subscription::AllDexsAssetCtxs,
+                r#"{"type":"allDexsAssetCtxs"}"#,
+            ),
+            (Subscription::SpotAssetCtxs, r#"{"type":"spotAssetCtxs"}"#),
+            (
+                Subscription::Bbo { coin: "BTC".into() },
+                r#"{"type":"bbo","coin":"BTC"}"#,
             ),
         ];
         for (subscription, expected) in cases {
