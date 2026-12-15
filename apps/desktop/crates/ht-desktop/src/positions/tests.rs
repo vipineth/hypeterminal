@@ -39,7 +39,7 @@ use super::{summary, tabs};
 use crate::account::keystore::MemoryStore;
 use crate::account::{Account, AgentCheck, CheckResult, Credentials};
 use crate::markets::tests::{ctx, fake_model};
-use crate::markets::{Markets, MarketsUpdate};
+use crate::markets::{AssetCtx, Markets, MarketsUpdate};
 use crate::store::{SelectedMarket, Store};
 use crate::theme;
 use crate::user::feeds::UserFeeds;
@@ -89,19 +89,22 @@ fn open(cx: &mut TestAppContext, name: &str) -> Harness {
     let store = Store::in_dir(&dir);
     let (tx, rx) = mpsc::unbounded_channel();
     tx.send(MarketsUpdate::Model(fake_model())).unwrap();
+    // The web prices positions and balances with the book mid, which arrives in each context.
+    let with_mid = |mid: &str, ctx: AssetCtx| AssetCtx {
+        mid_px: Some(mid.into()),
+        ..ctx
+    };
     tx.send(MarketsUpdate::Ctxs(vec![
-        ("BTC".into(), ctx("100000", "95000", "900")),
-        ("ETH".into(), ctx("3000", "3100", "500")),
+        (
+            "BTC".into(),
+            with_mid("66900.5", ctx("100000", "95000", "900")),
+        ),
+        (
+            "ETH".into(),
+            with_mid("1990.25", ctx("3000", "3100", "500")),
+        ),
+        ("SOL".into(), with_mid("131.1", AssetCtx::default())),
     ]))
-    .unwrap();
-    tx.send(MarketsUpdate::Mids(
-        [
-            ("BTC".to_string(), "66900.5".to_string()),
-            ("ETH".to_string(), "1990.25".to_string()),
-            ("SOL".to_string(), "131.1".to_string()),
-        ]
-        .into(),
-    ))
     .unwrap();
     let markets = cx.new(|cx| Markets::new(rx, cx));
     let selected = cx.new(|_| SelectedMarket::new(store.clone()));
