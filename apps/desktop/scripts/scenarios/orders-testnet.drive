@@ -1,8 +1,11 @@
-# Testnet only: drive.sh starts the app from orders-testnet.settings.json, and the first command
-# fails the run unless the testnet banner shows. The API wallet comes from orders-testnet.prep
-# (the web app's .env.local); it is typed into masked fields and no screenshot is taken while the
-# account dialog is open. orders-testnet.after crops the header (it shows the short account
-# address) from every screenshot and leaves BTC flat. Nothing here can confirm a mainnet order.
+# Testnet only: drive.sh starts the app from orders-testnet.settings.json, and the run fails if
+# the testnet banner is missing. The driver keeps going after a failed command, so what keeps
+# mainnet safe is that nothing here clicks mainnet-confirm-send: a mainnet order would wait on
+# that dialog unsent (and the testnet agent is not approved on mainnet). The API wallet comes
+# from orders-testnet.prep (the web app's .env.local); it is typed into masked fields and no
+# screenshot is taken while the account dialog is open. orders-testnet.after crops the banner
+# and header (the header shows the short account address) from every screenshot and leaves BTC
+# flat.
 windows
 wait 8000
 move id:testnet-banner label:"You are on Testnet"
@@ -29,6 +32,7 @@ click id:order-size
 type $HT_DRIVE_MIN_SIZE
 wait 3000
 find id:order-submit
+screenshot $OUT/orders-ticket.png
 click id:order-submit
 wait 2500
 find id:order-toast-1
