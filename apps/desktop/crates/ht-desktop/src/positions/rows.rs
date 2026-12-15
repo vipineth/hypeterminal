@@ -13,7 +13,9 @@ use ht_core::display::{
     format_percent, format_price, format_token, format_usd,
 };
 use ht_core::market::{Market, MarketModel};
-use ht_core::wire_account::{FrontendOpenOrder, FundingPayment, Position, TwapState, UserFill};
+use ht_core::wire_account::{
+    FrontendOpenOrder, FundingPayment, HistoricalOrder, Position, TwapState, UserFill,
+};
 
 use super::format::{
     clock_duration, date_time, date_time_seconds, date_time_short, duration, liquidation_price,
@@ -90,6 +92,16 @@ const FUNDING_HISTORY: [Column; 5] = [
     right("Time", 20.),
 ];
 
+const ORDER_HISTORY: [Column; 7] = [
+    left("Time", 14.),
+    left("Asset", 18.),
+    left("Type", 12.),
+    right("Price", 14.),
+    right("Size", 14.),
+    left("Status", 12.),
+    right("Updated", 16.),
+];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     Balances,
@@ -98,17 +110,19 @@ pub enum Tab {
     Twap,
     TradeHistory,
     FundingHistory,
+    OrderHistory,
 }
 
 impl Tab {
     /// The web's `POSITIONS_TABS` order.
-    pub const ALL: [Tab; 6] = [
+    pub const ALL: [Tab; 7] = [
         Tab::Balances,
         Tab::Positions,
         Tab::OpenOrders,
         Tab::Twap,
         Tab::TradeHistory,
         Tab::FundingHistory,
+        Tab::OrderHistory,
     ];
 
     /// The dock panel's name and its elements' id prefix.
@@ -120,6 +134,7 @@ impl Tab {
             Tab::Twap => "twap",
             Tab::TradeHistory => "trade-history",
             Tab::FundingHistory => "funding-history",
+            Tab::OrderHistory => "order-history",
         }
     }
 
@@ -131,6 +146,7 @@ impl Tab {
             Tab::Twap => "TWAP",
             Tab::TradeHistory => "Trade History",
             Tab::FundingHistory => "Funding History",
+            Tab::OrderHistory => "Order History",
         }
     }
 
@@ -142,6 +158,7 @@ impl Tab {
             Tab::Twap => &TWAP,
             Tab::TradeHistory => &TRADE_HISTORY,
             Tab::FundingHistory => &FUNDING_HISTORY,
+            Tab::OrderHistory => &ORDER_HISTORY,
         }
     }
 
@@ -161,6 +178,7 @@ impl Tab {
             Tab::Twap => "Connect your wallet to view TWAP orders.",
             Tab::TradeHistory => "Connect your wallet to view trade history.",
             Tab::FundingHistory => "Connect your wallet to view funding payments.",
+            Tab::OrderHistory => "Connect your wallet to view order history.",
         }
     }
 
@@ -172,6 +190,7 @@ impl Tab {
             Tab::Twap => "Loading TWAP orders...",
             Tab::TradeHistory => "Loading trade history...",
             Tab::FundingHistory => "Loading funding history...",
+            Tab::OrderHistory => "Loading order history...",
         }
     }
 
@@ -183,6 +202,7 @@ impl Tab {
             Tab::Twap => "No active TWAP orders.",
             Tab::TradeHistory => "No fills found.",
             Tab::FundingHistory => "No funding payments found.",
+            Tab::OrderHistory => "No order history found.",
         }
     }
 }
@@ -256,6 +276,7 @@ pub fn view(
         Tab::Twap => twaps(data, markets, writes, now_ms),
         Tab::TradeHistory => trade_history(data, markets),
         Tab::FundingHistory => funding_history(data, markets),
+        Tab::OrderHistory => order_history(data, markets),
     }
 }
 
@@ -283,7 +304,7 @@ pub fn count(tab: Tab, data: &AccountData, markets: &Markets, hide_small: bool) 
         Tab::Positions => Some(data.positions().map_or(0, |positions| positions.len())),
         Tab::OpenOrders => Some(data.open_orders().map_or(0, <[_]>::len)),
         Tab::Twap => Some(data.twap_states().map_or(0, <[_]>::len)),
-        Tab::TradeHistory | Tab::FundingHistory => None,
+        Tab::TradeHistory | Tab::FundingHistory | Tab::OrderHistory => None,
     }
 }
 
@@ -952,6 +973,88 @@ fn funding_row(update: &FundingPayment, model: &MarketModel) -> Row {
         Cell::text(token(usdc.into(), None, Some("USDC")), Tone::of(usdc)),
         Cell::text(
             date_time_short(update.time, local_offset(update.time)),
+            Tone::Muted,
+        ),
+    ])
+}
+
+fn order_history(data: &AccountData, markets: &Markets) -> TabView {
+    let Some(history) = data.order_history() else {
+        return TabView {
+            caption: Vec::new(),
+            body: Body::Message(Tab::OrderHistory.loading()),
+        };
+    };
+    // Sorted, then cut to the newest 200, as the web does here (Trade History cuts first).
+    let mut entries: Vec<&HistoricalOrder> = history.iter().collect();
+    entries.sort_by_key(|entry| std::cmp::Reverse(entry.status_timestamp));
+    entries.truncate(MAX_HISTORY_ROWS);
+    let model = markets.model();
+    let rows = entries
+        .iter()
+        .map(|entry| history_row(entry, model))
+        .collect::<Vec<_>>();
+    TabView {
+        caption: vec![count_caption(rows.len(), "orders")],
+        body: body(Tab::OrderHistory, Some(rows)),
+    }
+}
+
+/// `formatOrderHistoryStatus`: Hyperliquid's status, except a settled outcome's cancel.
+pub fn order_history_status(status: &str) -> &str {
+    match status {
+        "outcomeSettledCanceled" => "Canceled: Market settled",
+        other => other,
+    }
+}
+
+/// CSS `text-transform: capitalize`: each word's first letter upper case.
+pub fn capitalize(text: &str) -> String {
+    let mut word_start = true;
+    text.chars()
+        .map(|c| {
+            let out = if word_start {
+                c.to_uppercase().next().unwrap_or(c)
+            } else {
+                c
+            };
+            word_start = c.is_whitespace();
+            out
+        })
+        .collect()
+}
+
+fn history_row(entry: &HistoricalOrder, model: &MarketModel) -> Row {
+    let order = &entry.order;
+    let coin_decimals = model.coin_decimals(&order.coin);
+    Row::Data(vec![
+        Cell::text(
+            date_time(order.timestamp, local_offset(order.timestamp)),
+            Tone::Muted,
+        ),
+        Cell::strong(asset_name(model, &order.coin), Tone::Default).with_side(order.side == "B"),
+        Cell::text(capitalize(&order.order_type), Tone::Default),
+        Cell::text(
+            price(
+                NumInput::Str(&order.limit_px),
+                coin_decimals.map(|d| d.price_decimals),
+            ),
+            Tone::Default,
+        ),
+        Cell::text(
+            token(
+                NumInput::Str(&order.orig_sz),
+                coin_decimals.map(|d| d.sz_decimals),
+                None,
+            ),
+            Tone::Default,
+        ),
+        Cell::text(
+            capitalize(order_history_status(&entry.status)),
+            Tone::Default,
+        ),
+        Cell::text(
+            date_time(entry.status_timestamp, local_offset(entry.status_timestamp)),
             Tone::Muted,
         ),
     ])
