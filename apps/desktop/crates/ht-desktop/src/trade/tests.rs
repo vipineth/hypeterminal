@@ -607,6 +607,11 @@ async fn the_button_follows_the_web_until_the_order_is_valid(cx: &mut TestAppCon
 
     h.select(cx, "PURR/USDC");
     h.settle(cx);
+    assert_eq!(
+        h.input_text(cx, "order-size"),
+        "",
+        "a size typed for BTC is gone"
+    );
     // A spot pair: Buy and Sell, no leverage, and this account holds no PURR to sell.
     assert_eq!(h.label(cx, "side-sell").as_deref(), Some("Sell"));
     assert!(!h.exists(cx, "leverage-button"));

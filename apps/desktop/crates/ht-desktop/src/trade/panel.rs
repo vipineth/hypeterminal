@@ -10,6 +10,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::dock::{BasePanel, Panel, PanelEvent};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -128,6 +129,9 @@ pub struct OrderEntryPanel {
     _quote: Option<Live>,
     /// The margin and leverage editor (the web's `MarginModeModal`), open or not.
     leverage_open: Option<MarginMode>,
+    /// The size slider, 0-100% of the max size. While dragged it shows the drag, not the size.
+    slider: Entity<SliderState>,
+    dragging: bool,
     focus: FocusHandle,
     _observers: Vec<Subscription>,
 }
@@ -187,9 +191,22 @@ impl OrderEntryPanel {
                 )
             })
             .collect();
+        let slider = cx.new(|_| SliderState::new().min(0.0).max(100.0).step(0.1));
         let mut observers = vec![
+            // `onValueChange` drags, `onValueCommitted` applies the percent.
+            cx.subscribe_in(&slider, window, |this, _, event, window, cx| match event {
+                SliderEvent::Change(_) => this.dragging = true,
+                SliderEvent::Release(value) => {
+                    this.dragging = false;
+                    this.apply_percent(f64::from(value.end()), window, cx);
+                }
+            }),
             cx.observe(&markets, |this, _, cx| this.follow(cx)),
-            cx.observe(&selected, |this, _, cx| this.follow(cx)),
+            // `sizeInput` is empty once the size was typed for another market.
+            cx.observe_in(&selected, window, |this, _, window, cx| {
+                this.follow(cx);
+                this.sync_input(Field::Size, window, cx);
+            }),
             cx.observe(&data, |this, _, cx| this.follow(cx)),
             cx.observe(&account, |this, _, cx| this.follow(cx)),
             cx.observe(&trading, |_, _, cx| cx.notify()),
@@ -232,6 +249,8 @@ impl OrderEntryPanel {
             quote_stale: false,
             _quote: None,
             leverage_open: None,
+            slider,
+            dragging: false,
             focus: cx.focus_handle(),
             _observers: observers,
         };
@@ -487,9 +506,9 @@ impl OrderEntryPanel {
         cx.notify();
     }
 
-    fn apply_percent(&mut self, pct: u32, window: &mut Window, cx: &mut Context<Self>) {
+    fn apply_percent(&mut self, pct: f64, window: &mut Window, cx: &mut Context<Self>) {
         let ticket = self.ticket(cx);
-        if let Some(size) = ticket::size_for_percent_of(&self.form, &ticket, f64::from(pct)) {
+        if let Some(size) = ticket::size_for_percent_of(&self.form, &ticket, pct) {
             let market = self.market(cx).cloned();
             ticket::set_size(&mut self.form, market.as_ref(), size);
             self.sync_input(Field::Size, window, cx);
@@ -965,16 +984,12 @@ impl OrderEntryPanel {
                         js_number_to_fixed(ticket.slider_value(), 1)
                     )))
                     .test_support()
-                    .h(px(4.))
-                    .w_full()
-                    .rounded_full()
-                    .bg(theme.border)
+                    .py_1()
                     .child(
-                        div()
-                            .h_full()
-                            .rounded_full()
-                            .bg(theme.primary)
-                            .w(relative((ticket.slider_value() / 100.0) as f32)),
+                        Slider::new(&self.slider)
+                            .horizontal()
+                            .disabled(disabled)
+                            .accessibility_label("Size percent"),
                     ),
             )
             .child(
@@ -989,7 +1004,7 @@ impl OrderEntryPanel {
                             .label(format!("{pct}%"))
                             .disabled(disabled)
                             .on_click(cx.listener(move |this, _, window, cx| {
-                                this.apply_percent(pct, window, cx)
+                                this.apply_percent(f64::from(pct), window, cx)
                             }))
                     })),
             )
@@ -1231,13 +1246,18 @@ fn order_type_id(order_type: OrderType) -> &'static str {
 }
 
 impl Render for OrderEntryPanel {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ticket = self.ticket(cx);
         let theme = cx.theme().clone();
         let order_type = self.form.order_type;
         self.input(Field::Size)
             .max_decimals
             .set(ticket.size_input_decimals as usize);
+        let percent = ticket.slider_value() as f32;
+        if !self.dragging && self.slider.read(cx).value().end() != percent {
+            self.slider
+                .update(cx, |slider, cx| slider.set_value(percent, window, cx));
+        }
         let errors =
             (ticket.show_validation_errors && !ticket.validation.errors.is_empty()).then(|| {
                 ticket
