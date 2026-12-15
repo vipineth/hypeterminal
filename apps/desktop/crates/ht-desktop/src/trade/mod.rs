@@ -19,7 +19,9 @@ use std::time::Duration;
 
 use gpui_kit::{App, AppContext as _, Context, Entity, EventEmitter, Global};
 use ht_core::order_plan::{ActionError, PlanId, PlanLeg, validate_l1_action};
-use ht_core::order_result::{OrderResult, interpret_order_reply, interpret_twap_reply};
+use ht_core::order_result::{
+    OrderOutcome, OrderResult, interpret_order_reply, interpret_twap_reply,
+};
 use ht_core::signing::{L1Action, PrivateKey};
 use ht_hl::Network;
 use ht_hl::exchange::{
@@ -145,10 +147,13 @@ pub enum Reading {
         label: OrderLabel,
     },
     /// A position row's market close, reverse, limit close or TP/SL: a toast with `title` on
-    /// success (none for TP/SL, as on the web), the error (or `failure`) otherwise.
+    /// success (none for TP/SL, as on the web), the error (or `failure`) otherwise. A close or
+    /// reverse that filled only in part shows `partial` with the fill, and stays until dismissed:
+    /// the web says "closed" whatever filled.
     Row {
         asset: u64,
         title: Option<String>,
+        partial: Option<String>,
         description: Option<String>,
         failure: String,
         legs: Vec<PlanLeg>,
@@ -466,10 +471,23 @@ impl Trading {
             }
             Reading::Row {
                 title,
+                partial,
                 description,
                 failure,
                 ..
             } => self.push(match (result, title) {
+                (
+                    OrderResult::Placed {
+                        outcome: OrderOutcome::PartiallyFilled,
+                        detail,
+                        ..
+                    },
+                    _,
+                ) if partial.is_some() => ToastBody::Message {
+                    success: false,
+                    title: partial.clone().unwrap_or_default(),
+                    description: detail,
+                },
                 (OrderResult::Placed { .. }, None) => {
                     cx.notify();
                     return;
@@ -603,7 +621,7 @@ fn read_raw_reply(reading: &Reading, reply: Reply) -> OrderResult {
 
 fn placed() -> OrderResult {
     OrderResult::Placed {
-        outcome: ht_core::order_result::OrderOutcome::Resting,
+        outcome: OrderOutcome::Resting,
         detail: None,
         avg_px: None,
     }

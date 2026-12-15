@@ -1316,10 +1316,21 @@ async fn closing_reversing_and_limit_closing_send_the_web_plans(cx: &mut TestApp
         "{toasts:?}"
     );
 
-    h.exchange.reply(Ok(filled()));
+    // A reverse fills twice the position.
+    let reverse = planned(&OrderIntent::Reverse(close));
+    let L1Action::Order(order) = &reverse else {
+        panic!("a reverse is an order")
+    };
+    h.exchange
+        .reply(Ok(ExchangeResponse::Order(vec![OrderStatus::Filled {
+            total_sz: order.orders[0].size.as_str().into(),
+            avg_px: "66901".into(),
+            oid: 2,
+            cloid: None,
+        }])));
     h.click(cx, "close-BTC");
     h.click(cx, "close-reverse");
-    assert_eq!(h.sent()[1], planned(&OrderIntent::Reverse(close)));
+    assert_eq!(h.sent()[1], reverse);
     assert!(
         h.toasts(cx)
             .last()
@@ -1736,4 +1747,52 @@ async fn a_limit_close_or_tpsl_sends_nothing_once_the_position_changed(cx: &mut 
         h.label(cx, "tpsl-stale")
             .is_some_and(|why| why.contains("no BTC position"))
     );
+}
+
+#[gpui_kit::test]
+async fn a_partial_close_says_how_much_filled(cx: &mut TestAppContext) {
+    let h = open_on(cx, "partial-close", Network::Testnet);
+    h.connect_with_positions(cx, known_orders());
+    h.show(cx, "positions");
+    let partial = |filled: &str| {
+        ExchangeResponse::Order(vec![OrderStatus::Filled {
+            total_sz: filled.into(),
+            avg_px: "66901".into(),
+            oid: 1,
+            cloid: None,
+        }])
+    };
+
+    h.exchange.reply(Ok(partial("2.5")));
+    h.click(cx, "close-BTC");
+    h.click(cx, "close-market");
+    let toast = h.toasts(cx).pop().unwrap();
+    assert!(!toast.contains("Position closed"), "{toast}");
+    assert!(
+        toast.starts_with("Position partially closed — BTC"),
+        "{toast}"
+    );
+    assert!(toast.contains("2.5 of 6.845,"), "{toast}");
+    assert!(toast.contains("4.345 not filled"), "{toast}");
+    let success = h
+        .trading
+        .read_with(cx, |t, _| t.toasts().last().unwrap().clone());
+    assert!(
+        matches!(
+            success.body,
+            crate::trade::ToastBody::Message { success: false, .. }
+        ),
+        "a partial close stays until dismissed"
+    );
+
+    h.exchange.reply(Ok(partial("3")));
+    h.click(cx, "close-BTC");
+    h.click(cx, "close-reverse");
+    let toast = h.toasts(cx).pop().unwrap();
+    assert!(!toast.contains("Position reversed"), "{toast}");
+    assert!(
+        toast.starts_with("Reverse partially filled — BTC"),
+        "{toast}"
+    );
+    assert!(toast.contains("3 of 13.69"), "{toast}");
 }

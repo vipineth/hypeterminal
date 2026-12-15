@@ -312,7 +312,7 @@ fn row_submission(
     market: &Market,
     intent: &OrderIntent,
     plan_id: &PlanId,
-    title: Option<String>,
+    (title, partial): (Option<String>, Option<String>),
     description: Option<String>,
     failure: &str,
 ) -> Option<Submission> {
@@ -322,6 +322,7 @@ fn row_submission(
     let reading = Reading::Row {
         asset: market.asset_id().get(),
         title,
+        partial,
         description,
         failure: failure.to_owned(),
         legs: orders.legs(),
@@ -358,16 +359,19 @@ pub fn close_submission(
         mark_px: position.mid_px.clone(),
         slippage_bps,
     };
-    let (intent, title, failure) = if reverse {
+    let coin = &position.coin;
+    let (intent, title, partial, failure) = if reverse {
         (
             OrderIntent::Reverse(close),
-            format!("Position reversed — {}", position.coin),
+            format!("Position reversed — {coin}"),
+            format!("Reverse partially filled — {coin}"),
             "Failed to reverse position",
         )
     } else {
         (
             OrderIntent::MarketClose(close),
-            format!("Position closed — {}", position.coin),
+            format!("Position closed — {coin}"),
+            format!("Position partially closed — {coin}"),
             "Failed to close position",
         )
     };
@@ -375,7 +379,7 @@ pub fn close_submission(
         &position.market,
         &intent,
         plan_id,
-        Some(title),
+        (Some(title), Some(partial)),
         Some(position.close_description()),
         failure,
     )
@@ -396,7 +400,10 @@ pub fn limit_close_submission(
             price: price.to_owned(),
         }),
         plan_id,
-        Some(format!("Limit close order placed — {}", position.coin)),
+        (
+            Some(format!("Limit close order placed — {}", position.coin)),
+            None,
+        ),
         None,
         "Failed to place limit close order",
     )
@@ -417,7 +424,7 @@ pub fn tpsl_submission(
             sl_price: is_positive(sl).then(|| sl.to_owned()),
         }),
         plan_id,
-        None,
+        (None, None),
         None,
         "Failed to update TP/SL orders",
     )
