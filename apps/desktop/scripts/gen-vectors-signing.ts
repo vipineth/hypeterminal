@@ -7,6 +7,7 @@ import {
 	cancel,
 	cancelByCloid,
 	modify,
+	noop,
 	order,
 	scheduleCancel,
 	sendAsset,
@@ -61,6 +62,8 @@ const L1_METHODS: Record<string, Method> = {
 	updateIsolatedMargin,
 	twapOrder,
 	twapCancel,
+	// The SDK takes the nonce as noop's only param; the capture's nonce manager supplies it.
+	noop: (config, _params: Params, opts) => noop(config, { nonce: config.nonceManager() }, opts),
 };
 
 const USER_METHODS: Record<string, Method> = {
@@ -265,6 +268,7 @@ const L1_CASES: [string, string, Params][] = [
 	],
 	["twapCancel", "small id", { a: 0, t: 12_345 }],
 	["twapCancel", "id past u32", { a: 5, t: 4_294_967_296 }],
+	["noop", "nonce only", {}],
 ];
 
 const USER_CASES: [string, string, Params][] = [

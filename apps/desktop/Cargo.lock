@@ -3567,6 +3567,8 @@ version = "0.0.1"
 dependencies = [
  "fastrand",
  "futures-util",
+ "hex",
+ "ht-core",
  "reqwest",
  "serde",
  "serde_json",
