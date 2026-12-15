@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Reads orders-testnet.replies: the submit button was live, the toast says the order was placed,
+its row showed in Open Orders, and after the row's Cancel the tab is empty."""
+import json
+import sys
+
+labels = {}
+for line in open(sys.argv[1]):
+    reply = json.loads(line)
+    for element in reply.get("elements", []):
+        labels.setdefault(element["id"] if "id" in element else len(labels), []).append(element["label"])
+found = [label for values in labels.values() for label in values]
+print("orders-testnet:", " || ".join(found))
+toast = next((l for l in found if l.startswith("BUY BTC")), "")
+row = next((l for l in found if " | BTC | Limit | " in l), "")
+if "Placed" not in toast:
+    sys.exit("orders-testnet: no placed-order toast")
+if not row:
+    sys.exit("orders-testnet: the order's row did not show")
+if "No open orders." not in found:
+    sys.exit("orders-testnet: the order was still open after Cancel")

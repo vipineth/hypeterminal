@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Prints the substitutions for orders-testnet.drive: the testnet API wallet (from the web app's
+# .env.local via HT_TESTNET_ENV_FILE, as verify.sh --live reads it) and a BTC limit price half
+# the testnet mid with the size worth $11 there. Only drive.sh reads this output.
+set -euo pipefail
+env_file=${HT_TESTNET_ENV_FILE:?HT_TESTNET_ENV_FILE is not set}
+value() {
+	local line
+	line=$(grep -E "^$1=" "$env_file" | tail -n 1) || { echo "$1 is missing from the testnet env file" >&2; exit 1; }
+	line=${line#*=}
+	line=${line//\"/}
+	line=${line//\'/}
+	printf '%s' "${line//[[:space:]]/}"
+}
+mid=$(curl -sf -X POST https://api.hyperliquid-testnet.xyz/info -H 'content-type: application/json' \
+	-d '{"type":"allMids"}' | python3 -c 'import json, sys; print(json.load(sys.stdin)["BTC"])')
+read -r price size < <(python3 -c '
+import math, sys
+price = math.floor(float(sys.argv[1]) * 0.5)
+size = math.ceil(11 / price * 1e5) / 1e5
+print(price, f"{size:.5f}")
+' "$mid")
+printf 'HT_DRIVE_ADDRESS=%s\n' "$(value HL_TESTNET_PRINCIPAL_ADDRESS)"
+printf 'HT_DRIVE_AGENT_KEY=%s\n' "$(value HL_TESTNET_AGENT_KEY)"
+printf 'HT_DRIVE_FAR_PRICE=%s\n' "$price"
+printf 'HT_DRIVE_MIN_SIZE=%s\n' "$size"

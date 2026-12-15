@@ -1,0 +1,42 @@
+# Testnet only: drive.sh starts the app from orders-testnet.settings.json, and the first command
+# fails the run unless the testnet banner shows. The API wallet comes from orders-testnet.prep
+# (the web app's .env.local); it is typed into masked fields and no screenshot is taken while the
+# account dialog is open. orders-testnet.after crops the header (it shows the short account
+# address) from every screenshot and leaves BTC flat. Nothing here can confirm a mainnet order.
+windows
+wait 8000
+move id:testnet-banner label:"You are on Testnet"
+click id:account-button
+wait 500
+click id:connect-mode-key
+wait 300
+click id:connect-address
+type $HT_DRIVE_ADDRESS
+click id:connect-key
+type $HT_DRIVE_AGENT_KEY
+click id:connect-submit
+wait 5000
+key escape
+wait 500
+# An ALO limit buy at half the mid: it rests and cannot fill.
+click id:tab-open-orders
+click id:order-type-limit
+wait 300
+click id:order-tif-alo
+click id:order-limit-price
+type $HT_DRIVE_FAR_PRICE
+click id:order-size
+type $HT_DRIVE_MIN_SIZE
+wait 3000
+find id:order-submit
+click id:order-submit
+wait 2500
+find id:order-toast-1
+find id:open-orders-row-0
+screenshot $OUT/orders-placed.png
+# Cancel it from its row.
+click label:Cancel
+wait 3000
+find id:open-orders-message
+screenshot $OUT/orders-canceled.png
+quit

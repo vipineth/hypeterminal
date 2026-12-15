@@ -4,12 +4,21 @@
 # $OUT in a scenario expands to target/verify. Every reply must be {"ok":true...}.
 # A line `expect-exit` is not sent: the app must have quit by then, so no command after it may answer. An executable
 # scripts/scenarios/<name>.check then gets the replies file and must exit 0.
+# Optional per scenario:
+#   <name>.settings.json  the app starts from a fresh data dir holding it as settings.json (e.g. testnet)
+#   <name>.prep           executable; prints KEY=VALUE lines, and each $KEY in the scenario becomes VALUE.
+#                         Values (keys among them) are substituted in bash and piped to the app: they never
+#                         reach argv, a file or the replies.
+#   <name>.after          executable; always runs after the app quits, with the out dir (redaction, cleanup)
 #   drive.sh                 run every scenario
 #   drive.sh shell market    run named scenarios
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="$PWD/target/verify"
 mkdir -p "$out"
+# Testnet keys live in the main checkout's web app env file, as for verify.sh --live.
+main_checkout=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+export HT_TESTNET_ENV_FILE="${HT_TESTNET_ENV_FILE:-$main_checkout/apps/terminal/.env.local}"
 bin=target/debug/hypeterminal
 # Always rebuild with the driver: a plain `cargo test` can leave a driver-less binary behind.
 cargo build --features ht-desktop/driver --quiet
@@ -25,12 +34,30 @@ fail=0
 for file in "${scenarios[@]}"; do
 	name=$(basename "$file" .drive)
 	lines=$(grep -v '^\s*#' "$file" | grep -v '^\s*$' | sed "s#\$OUT#$out#g")
+	base="scripts/scenarios/$name"
+	if [[ -x "$base.prep" ]]; then
+		prep=$("$base.prep") || { echo "drive $name: FAIL prep" >&2; fail=1; continue; }
+		while IFS= read -r pair; do
+			[[ "$pair" == *=* ]] || continue
+			lines=${lines//\$${pair%%=*}/${pair#*=}}
+		done <<<"$prep"
+		unset prep pair
+	fi
+	data_env=()
+	if [[ -f "$base.settings.json" ]]; then
+		data=$(mktemp -d)
+		cp "$base.settings.json" "$data/settings.json"
+		data_env=(HT_DATA_DIR="$data")
+	fi
 	commands=$(printf '%s\n' "$lines" | grep -vx 'expect-exit')
 	expected=$(printf '%s\n' "$lines" | sed '/^expect-exit$/,$d' | wc -l | tr -d ' ')
 	replies=$(printf '%s\n' "$commands" |
-		GPUI_KIT_DRIVER=stdin GPUI_KIT_DRIVER_SIZE="${HT_DRIVE_SIZE:-1440x900}" HT_PROFILE="${HT_PROFILE:-verify}" \
+		env ${data_env[@]+"${data_env[@]}"} GPUI_KIT_DRIVER=stdin GPUI_KIT_DRIVER_SIZE="${HT_DRIVE_SIZE:-1440x900}" HT_PROFILE="${HT_PROFILE:-verify}" \
 			perl -e 'alarm shift; exec @ARGV' "${HT_DRIVE_TIMEOUT:-120}" "$bin" 2>"$out/$name.stderr" | grep '^{' || true)
+	unset lines commands
 	printf '%s\n' "$replies" >"$out/$name.replies"
+	[[ -x "$base.after" ]] && { "$base.after" "$out" || fail=1; }
+	[[ ${#data_env[@]} -gt 0 ]] && rm -rf "$data"
 	got=$(printf '%s\n' "$replies" | grep -c '"ok":true' || true)
 	answered=$(printf '%s\n' "$replies" | grep -c '^{' || true)
 	[[ "$answered" == "$got" ]] || got=-1
