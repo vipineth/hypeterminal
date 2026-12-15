@@ -1,4 +1,4 @@
-//! The account panels under the chart: balances, positions, open orders, trade history and
+//! The account panels under the chart: balances, positions, open orders, TWAP, trade history and
 //! funding history, like the web's bottom panel (`components/trade/positions/*`), plus the
 //! account summary under order entry (`tradebox/account-panel.tsx`). Positions close, reverse
 //! and take TP/SL, and orders cancel, through [`Trading`] on the connected account only.
@@ -12,6 +12,7 @@ mod tests;
 
 use std::ops::Range;
 use std::rc::Rc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -64,6 +65,12 @@ pub fn tabs(
         )
 }
 
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64)
+}
+
 pub fn summary(
     data: &Entity<AccountData>,
     markets: &Entity<Markets>,
@@ -112,6 +119,9 @@ impl AccountPanel {
         if let Some(trading) = &trading {
             observers.push(cx.observe(trading, |_, _, cx| cx.notify()));
         }
+        if tab == Tab::Twap {
+            Self::tick_elapsed(cx);
+        }
         Self {
             tab,
             data,
@@ -124,6 +134,30 @@ impl AccountPanel {
             focus: cx.focus_handle(),
             _observers: observers,
         }
+    }
+
+    /// The TWAP tab's `Time` column counts up each second, like the web's `TimeTicker`, while any
+    /// TWAP runs.
+    fn tick_elapsed(cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(1)).await;
+                let running = this.update(cx, |this, cx| {
+                    if this
+                        .data
+                        .read(cx)
+                        .twap_states()
+                        .is_some_and(|s| !s.is_empty())
+                    {
+                        cx.notify();
+                    }
+                });
+                if running.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     fn id(&self, suffix: &str) -> SharedString {
@@ -153,6 +187,7 @@ impl AccountPanel {
             self.markets.read(cx),
             self.hide_small,
             &self.writes(cx),
+            now_ms(),
         )
     }
 
@@ -166,6 +201,7 @@ impl AccountPanel {
             enabled: self.data.read(cx).connected_address().is_some(),
             busy_assets: trading.busy_assets(),
             cancelling: trading.cancelling_oids(),
+            cancelling_twap: trading.is_cancelling_twap(),
         }
     }
 
