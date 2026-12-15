@@ -59,7 +59,7 @@ impl Hyperliquid {
 
 /// Meta for every dex, spot pair and outcome. Only an outcome failure leaves them out: nothing
 /// shows outcomes yet, while a model missing spot would drop a saved spot selection.
-async fn load_meta(info: &InfoClient) -> Result<MetaPayloads, InfoError> {
+pub(crate) async fn load_meta(info: &InfoClient) -> Result<MetaPayloads, InfoError> {
     let (perp_dexs, all_perp_metas, spot_meta, outcome_meta) = tokio::join!(
         info.request::<wire::PerpDexs>(&InfoRequest::PerpDexs),
         info.request::<Vec<wire::PerpMeta>>(&InfoRequest::AllPerpMetas),

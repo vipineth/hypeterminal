@@ -10,6 +10,8 @@ pub mod panel;
 pub mod ticket;
 
 #[cfg(test)]
+mod live;
+#[cfg(test)]
 mod tests;
 
 use std::sync::Arc;

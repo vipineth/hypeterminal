@@ -858,10 +858,7 @@ impl Harness {
 
     fn toasts(&self, cx: &mut TestAppContext) -> Vec<String> {
         let toasts = self.trading.read_with(cx, |t, _| t.toasts().to_vec());
-        toasts
-            .iter()
-            .map(crate::trade::toast_label)
-            .collect()
+        toasts.iter().map(crate::trade::toast_label).collect()
     }
 
     fn sent(&self) -> Vec<L1Action> {
