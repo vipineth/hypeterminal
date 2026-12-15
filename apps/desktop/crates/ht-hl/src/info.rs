@@ -39,6 +39,16 @@ pub enum InfoRequest {
     UserRole {
         user: Address,
     },
+    /// Every coin's book mid, by coin.
+    AllMids,
+    /// The account's resting orders on the main dex, as the web's open orders table reads them.
+    FrontendOpenOrders {
+        user: Address,
+    },
+    /// The account's main-dex perp state: positions and margin.
+    ClearinghouseState {
+        user: Address,
+    },
 }
 
 /// The candles of one coin and interval that open within `[start_time, end_time]`, in ms.
@@ -130,6 +140,24 @@ mod tests {
                 "type": "candleSnapshot",
                 "req": {"coin": "BTC", "interval": "1h", "startTime": 1, "endTime": 2},
             })
+        );
+    }
+
+    #[test]
+    fn account_requests_name_the_user() {
+        let user = Address::from_bytes([0xab; 20]);
+        let hex = format!("0x{}", "ab".repeat(20));
+        assert_eq!(
+            serde_json::to_value(InfoRequest::FrontendOpenOrders { user }).unwrap(),
+            json!({"type": "frontendOpenOrders", "user": hex})
+        );
+        assert_eq!(
+            serde_json::to_value(InfoRequest::ClearinghouseState { user }).unwrap(),
+            json!({"type": "clearinghouseState", "user": hex})
+        );
+        assert_eq!(
+            serde_json::to_value(InfoRequest::AllMids).unwrap(),
+            json!({"type": "allMids"})
         );
     }
 
