@@ -2,8 +2,8 @@
 //! `ht_core::wire_account`, so what decodes here is what the account math reads.
 
 use ht_core::wire_account::{
-    ActiveAssetData, AllDexsClearinghouseState, FrontendOpenOrder, SpotClearinghouseState,
-    UserFill, UserFundingsEvent, WebData3UserState,
+    ActiveAssetData, AllDexsClearinghouseState, FrontendOpenOrder, HistoricalOrder,
+    SpotClearinghouseState, TwapState, UserFill, UserFundingsEvent, WebData3UserState,
 };
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +42,24 @@ pub struct UserFills {
     pub is_snapshot: Option<bool>,
 }
 
+/// `twapStates`: every running TWAP on `dex`, as `(twapId, state)` pairs. Each frame is the whole
+/// set.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TwapStates {
+    pub dex: String,
+    pub user: String,
+    pub states: Vec<(u64, TwapState)>,
+}
+
+/// `userHistoricalOrders`. A snapshot replaces what came before; later frames add status changes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UserHistoricalOrders {
+    pub user: String,
+    pub order_history: Vec<HistoricalOrder>,
+    pub is_snapshot: Option<bool>,
+}
+
 /// One account's payload on a data channel.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UserData {
@@ -51,6 +69,8 @@ pub enum UserData {
     OpenOrders(OpenOrders),
     UserFills(UserFills),
     UserFundings(UserFundingsEvent),
+    TwapStates(TwapStates),
+    UserHistoricalOrders(UserHistoricalOrders),
     /// What the account can trade on one coin: leverage, max sizes, available margin.
     /// Boxed: much larger than the other frames' payloads.
     ActiveAssetData(Box<ActiveAssetData>),
@@ -65,6 +85,8 @@ impl UserData {
             UserData::OpenOrders(_) => "openOrders",
             UserData::UserFills(_) => "userFills",
             UserData::UserFundings(_) => "userFundings",
+            UserData::TwapStates(_) => "twapStates",
+            UserData::UserHistoricalOrders(_) => "userHistoricalOrders",
             UserData::ActiveAssetData(_) => "activeAssetData",
         }
     }
@@ -78,6 +100,8 @@ impl UserData {
             UserData::OpenOrders(data) => &data.user,
             UserData::UserFills(data) => &data.user,
             UserData::UserFundings(data) => &data.user,
+            UserData::TwapStates(data) => &data.user,
+            UserData::UserHistoricalOrders(data) => &data.user,
             UserData::ActiveAssetData(data) => &data.user,
         }
     }
@@ -96,6 +120,8 @@ impl UserData {
             "openOrders" => data(raw, UserData::OpenOrders),
             "userFills" => data(raw, UserData::UserFills),
             "userFundings" => data(raw, UserData::UserFundings),
+            "twapStates" => data(raw, UserData::TwapStates),
+            "userHistoricalOrders" => data(raw, UserData::UserHistoricalOrders),
             "activeAssetData" => data(raw, UserData::ActiveAssetData),
             _ => return None,
         })
@@ -127,6 +153,13 @@ pub(crate) enum UserSubscription {
     UserFundings {
         user: String,
     },
+    TwapStates {
+        user: String,
+        dex: String,
+    },
+    UserHistoricalOrders {
+        user: String,
+    },
     ActiveAssetData {
         user: String,
         coin: String,
@@ -142,6 +175,8 @@ impl UserSubscription {
             UserSubscription::OpenOrders { .. } => "openOrders",
             UserSubscription::UserFills { .. } => "userFills",
             UserSubscription::UserFundings { .. } => "userFundings",
+            UserSubscription::TwapStates { .. } => "twapStates",
+            UserSubscription::UserHistoricalOrders { .. } => "userHistoricalOrders",
             UserSubscription::ActiveAssetData { .. } => "activeAssetData",
         }
     }
@@ -154,12 +189,14 @@ impl UserSubscription {
             | UserSubscription::OpenOrders { user, .. }
             | UserSubscription::UserFills { user, .. }
             | UserSubscription::UserFundings { user }
+            | UserSubscription::TwapStates { user, .. }
+            | UserSubscription::UserHistoricalOrders { user }
             | UserSubscription::ActiveAssetData { user, .. } => user,
         }
     }
 
-    /// The `@nktkas/hyperliquid` filters: same channel and user, for `openOrders` the same dex and
-    /// for `activeAssetData` the same coin.
+    /// The `@nktkas/hyperliquid` filters: same channel and user, for `openOrders` and `twapStates`
+    /// the same dex and for `activeAssetData` the same coin.
     pub(crate) fn matches(&self, data: &UserData) -> bool {
         if self.method() != data.channel() || self.user() != data.user() {
             return false;
@@ -167,6 +204,9 @@ impl UserSubscription {
         match (self, data) {
             (UserSubscription::OpenOrders { dex, .. }, UserData::OpenOrders(orders)) => {
                 *dex == orders.dex
+            }
+            (UserSubscription::TwapStates { dex, .. }, UserData::TwapStates(twaps)) => {
+                *dex == twaps.dex
             }
             (UserSubscription::ActiveAssetData { coin, .. }, UserData::ActiveAssetData(data)) => {
                 *coin == data.coin
@@ -196,6 +236,8 @@ pub struct History<T> {
 pub const FILLS_MAX: usize = 200;
 /// `userFundings`: 500 payments keyed by `time-coin`.
 pub const FUNDINGS_MAX: usize = 500;
+/// `userHistoricalOrders`: 500 entries keyed by `oid`, newest status time first.
+pub const HISTORICAL_ORDERS_MAX: usize = 500;
 
 impl<T> History<T> {
     pub fn new(max: usize, key: fn(&T) -> String, time: fn(&T) -> u64) -> Self {
@@ -243,6 +285,15 @@ pub fn fundings_history() -> History<ht_core::wire_account::FundingPayment> {
         FUNDINGS_MAX,
         |funding| format!("{}-{}", funding.time, funding.coin),
         |funding| funding.time,
+    )
+}
+
+/// Keyed by `oid` alone, as the web keys it: an order's first status seen is the one kept.
+pub fn historical_orders_history() -> History<HistoricalOrder> {
+    History::new(
+        HISTORICAL_ORDERS_MAX,
+        |entry| entry.order.oid.to_string(),
+        |entry| entry.status_timestamp,
     )
 }
 
@@ -304,6 +355,19 @@ mod tests {
         assert!(!subscription.matches(&orders("0xbb", ALL_DEXS)));
         let spot = UserSubscription::SpotState { user: me.into() };
         assert!(!spot.matches(&orders(me, ALL_DEXS)), "another channel");
+        let twaps = |dex: &str| {
+            UserData::TwapStates(TwapStates {
+                dex: dex.into(),
+                user: me.into(),
+                states: Vec::new(),
+            })
+        };
+        let twap = UserSubscription::TwapStates {
+            user: me.into(),
+            dex: ALL_DEXS.into(),
+        };
+        assert!(twap.matches(&twaps(ALL_DEXS)));
+        assert!(!twap.matches(&twaps("xyz")));
     }
 
     #[test]
@@ -335,10 +399,21 @@ mod tests {
             ),
             (
                 UserSubscription::UserFills {
-                    user,
+                    user: user.clone(),
                     aggregate_by_time: true,
                 },
                 r#"{"type":"userFills","user":"0xabc0000000000000000000000000000000000001","aggregateByTime":true}"#,
+            ),
+            (
+                UserSubscription::TwapStates {
+                    user: user.clone(),
+                    dex: ALL_DEXS.into(),
+                },
+                r#"{"type":"twapStates","user":"0xabc0000000000000000000000000000000000001","dex":"ALL_DEXS"}"#,
+            ),
+            (
+                UserSubscription::UserHistoricalOrders { user },
+                r#"{"type":"userHistoricalOrders","user":"0xabc0000000000000000000000000000000000001"}"#,
             ),
         ];
         for (subscription, expected) in cases {

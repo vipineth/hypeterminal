@@ -7,7 +7,7 @@ use ht_core::account::{
     get_balances, get_order_type_config, parse_account_mode,
 };
 use ht_hl::ws::types::{ServerFrame, WsData, parse_frame};
-use ht_hl::ws::user::{UserData, fills_history};
+use ht_hl::ws::user::{UserData, fills_history, historical_orders_history};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -66,6 +66,8 @@ fn every_account_frame_keeps_the_values_it_models() {
         "openOrders",
         "userFills",
         "userFundings",
+        "twapStates",
+        "userHistoricalOrders",
     ] {
         for (original, data) in frames(channel) {
             match &data {
@@ -75,6 +77,8 @@ fn every_account_frame_keeps_the_values_it_models() {
                 UserData::OpenOrders(value) => check(value, &original, channel),
                 UserData::UserFills(value) => check(value, &original, channel),
                 UserData::UserFundings(value) => check(value, &original, channel),
+                UserData::TwapStates(value) => check(value, &original, channel),
+                UserData::UserHistoricalOrders(value) => check(value, &original, channel),
                 UserData::ActiveAssetData(value) => check(value, &original, channel),
             }
         }
@@ -153,4 +157,54 @@ fn recorded_fundings_decode_as_a_snapshot() {
     };
     assert_eq!(event.is_snapshot, Some(true));
     assert!(event.fundings.iter().all(|f| !f.coin.is_empty()));
+}
+
+#[test]
+fn recorded_twap_states_list_running_twaps() {
+    for (_, data) in frames("twapStates") {
+        let UserData::TwapStates(event) = data else {
+            unreachable!()
+        };
+        assert_eq!(event.dex, "ALL_DEXS");
+        assert!(
+            !event.states.is_empty(),
+            "the recorded address had a TWAP running"
+        );
+        for (twap_id, state) in &event.states {
+            assert!(*twap_id > 0);
+            assert!(state.minutes >= 5 && state.minutes <= 1440);
+            assert!(state.executed_sz.parse::<f64>().unwrap() <= state.sz.parse::<f64>().unwrap());
+        }
+    }
+}
+
+#[test]
+fn recorded_order_history_keeps_one_entry_per_order_newest_first() {
+    let recorded = frames("userHistoricalOrders");
+    let UserData::UserHistoricalOrders(snapshot) = &recorded[0].1 else {
+        unreachable!()
+    };
+    assert_eq!(snapshot.is_snapshot, Some(true));
+    let mut history = historical_orders_history();
+    for (_, data) in &recorded {
+        let UserData::UserHistoricalOrders(event) = data else {
+            unreachable!()
+        };
+        history.apply(event.order_history.clone(), event.is_snapshot == Some(true));
+    }
+    let items = history.items();
+    assert!(!items.is_empty());
+    assert!(
+        items
+            .windows(2)
+            .all(|w| w[0].status_timestamp >= w[1].status_timestamp)
+    );
+    let mut oids: Vec<u64> = items.iter().map(|entry| entry.order.oid).collect();
+    oids.sort_unstable();
+    oids.dedup();
+    assert_eq!(
+        oids.len(),
+        items.len(),
+        "one entry per oid, as the web keys them"
+    );
 }

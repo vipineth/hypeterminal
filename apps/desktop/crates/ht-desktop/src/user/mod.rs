@@ -4,7 +4,8 @@
 //!
 //! The streams are the web's: `allDexsClearinghouseState`, `spotState` and `webData3` for the
 //! ledgers (`use-account-balances.ts`), `openOrders` across every dex, `userFills` aggregated by
-//! time and `userFundings`, the last two kept in the web's ring buffers.
+//! time, `userFundings` and `userHistoricalOrders`, the last three kept in the web's ring buffers,
+//! and `twapStates` across every dex.
 
 pub mod feeds;
 
@@ -14,11 +15,13 @@ use gpui_kit::{App, AppContext as _, Context, Entity, Subscription};
 use ht_core::account::{AccountState, AccountStreams, build_account_state, parse_account_mode};
 use ht_core::signing::Address;
 use ht_core::wire_account::{
-    AllDexsClearinghouseState, FrontendOpenOrder, FundingPayment, Position, SpotClearinghouseState,
-    UserFill, WebData3UserState,
+    AllDexsClearinghouseState, FrontendOpenOrder, FundingPayment, HistoricalOrder, Position,
+    SpotClearinghouseState, TwapState, UserFill, WebData3UserState,
 };
 use ht_hl::ws::UserStream;
-use ht_hl::ws::user::{History, UserData, fills_history, fundings_history};
+use ht_hl::ws::user::{
+    History, UserData, fills_history, fundings_history, historical_orders_history,
+};
 
 use crate::account::{Account, AccountGlobal, AccountState as Connection};
 use crate::feeds::Live;
@@ -49,6 +52,8 @@ struct Streams {
     orders: Option<Vec<FrontendOpenOrder>>,
     fills: Option<History<UserFill>>,
     fundings: Option<History<FundingPayment>>,
+    twaps: Option<Vec<(u64, TwapState)>>,
+    order_history: Option<History<HistoricalOrder>>,
     stale: [bool; UserStream::ALL.len()],
 }
 
@@ -163,6 +168,11 @@ impl AccountData {
                     .fundings
                     .get_or_insert_with(fundings_history)
                     .apply(data.fundings, data.is_snapshot == Some(true)),
+                UserData::TwapStates(data) => streams.twaps = Some(data.states),
+                UserData::UserHistoricalOrders(data) => streams
+                    .order_history
+                    .get_or_insert_with(historical_orders_history)
+                    .apply(data.order_history, data.is_snapshot == Some(true)),
                 // Only the order ticket subscribes to it.
                 UserData::ActiveAssetData(_) => {}
             }
@@ -246,6 +256,16 @@ impl AccountData {
     pub fn fundings(&self) -> Option<&[FundingPayment]> {
         self.streams.fundings.as_ref().map(History::items)
     }
+
+    /// Running TWAPs as `(twapId, state)`, as the last `twapStates` frame listed them.
+    pub fn twap_states(&self) -> Option<&[(u64, TwapState)]> {
+        self.streams.twaps.as_deref()
+    }
+
+    /// `userHistoricalOrders`, newest status first.
+    pub fn order_history(&self) -> Option<&[HistoricalOrder]> {
+        self.streams.order_history.as_ref().map(History::items)
+    }
 }
 
 /// One staleness setter per stream, by its index in `UserStream::ALL`.
@@ -256,4 +276,6 @@ const STALE_SETTERS: [fn(&mut AccountData, bool); UserStream::ALL.len()] = [
     AccountData::set_stale::<3>,
     AccountData::set_stale::<4>,
     AccountData::set_stale::<5>,
+    AccountData::set_stale::<6>,
+    AccountData::set_stale::<7>,
 ];

@@ -87,11 +87,11 @@ fn recorded_envelope_frames_decode() {
 
 #[test]
 fn unmodeled_channels_are_reported_not_rejected() {
-    let frame = parse_frame(r#"{"channel":"twapStates","data":{}}"#).unwrap();
+    let frame = parse_frame(r#"{"channel":"userTwapSliceFills","data":{}}"#).unwrap();
     assert_eq!(
         frame,
         ServerFrame::Other {
-            channel: "twapStates".into()
+            channel: "userTwapSliceFills".into()
         }
     );
 }

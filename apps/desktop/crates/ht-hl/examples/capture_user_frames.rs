@@ -1,10 +1,11 @@
 //! Records one account's raw mainnet websocket frames, the set the web's account views subscribe
 //! to, and prints each channel's frame count, largest frame and longest quiet gap.
 //!
-//! `cargo run -p ht-hl --example capture_user_frames -- <address> [seconds] [--write]`
+//! `cargo run -p ht-hl --example capture_user_frames -- <address> [seconds] [--write[=a,b]]`
 //!
 //! `--write` saves up to `FRAMES_PER_CHANNEL` frames of each channel to
-//! `tests/fixtures/user/<channel>.jsonl`. Read-only: it only subscribes.
+//! `tests/fixtures/user/<channel>.jsonl`; `--write=twapStates,userHistoricalOrders` saves only
+//! those channels, leaving the other recordings alone. Read-only: it only subscribes.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -33,7 +34,14 @@ async fn main() {
         .expect("usage: capture_user_frames <address> [seconds] [--write]")
         .to_lowercase();
     let seconds: u64 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(60);
-    let write = args.iter().any(|arg| arg == "--write");
+    // `None`: no writing. An empty list: every channel.
+    let write: Option<Vec<String>> = args.iter().find_map(|arg| {
+        let rest = arg.strip_prefix("--write")?;
+        match rest.strip_prefix('=') {
+            Some(list) => Some(list.split(',').map(str::to_owned).collect()),
+            None => rest.is_empty().then(Vec::new),
+        }
+    });
 
     let (mut socket, _) = tokio_tungstenite::connect_async(Network::Mainnet.ws_url())
         .await
@@ -46,6 +54,7 @@ async fn main() {
         json!({ "type": "twapStates", "user": user, "dex": "ALL_DEXS" }),
         json!({ "type": "userFills", "user": user, "aggregateByTime": true }),
         json!({ "type": "userFundings", "user": user }),
+        json!({ "type": "userHistoricalOrders", "user": user }),
     ];
     for subscription in subscriptions {
         let frame = json!({ "method": "subscribe", "subscription": subscription });
@@ -90,7 +99,7 @@ async fn main() {
 
     let end = Instant::now();
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/user");
-    if write {
+    if write.is_some() {
         std::fs::create_dir_all(dir).unwrap();
     }
     for (channel, entry) in &stats {
@@ -102,7 +111,10 @@ async fn main() {
             entry.max_gap.as_secs_f64(),
             tail.as_secs_f64()
         );
-        if write {
+        if write
+            .as_ref()
+            .is_some_and(|only| only.is_empty() || only.contains(channel))
+        {
             std::fs::write(
                 format!("{dir}/{channel}.jsonl"),
                 entry.frames.join("\n") + "\n",
