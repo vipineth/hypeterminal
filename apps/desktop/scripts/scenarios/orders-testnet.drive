@@ -25,11 +25,14 @@ wait 500
 click id:tab-open-orders
 click id:order-type-limit
 wait 300
-click id:order-tif-alo
 click id:order-limit-price
 type $HT_DRIVE_FAR_PRICE
 click id:order-size
 type $HT_DRIVE_MIN_SIZE
+# A screen shorter than the 900 pt window leaves TIF and the button below the fold.
+scroll id:order-entry 0 -600
+wait 300
+click id:order-tif-alo
 wait 3000
 find id:order-submit
 screenshot $OUT/orders-ticket.png
