@@ -25,8 +25,8 @@ use ht_core::display::{
     format_price, format_token, format_usd,
 };
 use ht_core::order_plan::{
-    LimitClose, MarketClose, OrderIntent, PLAN_ID_BYTES, PlanId, PositionTpSl, build_plan,
-    default_builder,
+    DEFAULT_BUILDER_FEE, LimitClose, MarketClose, OrderIntent, PLAN_ID_BYTES, PlanId, PositionTpSl,
+    build_plan, default_builder,
 };
 use ht_core::signing::{Address, PrivateKey};
 use ht_core::signing::{CancelAction, CancelWire, L1Action};
@@ -51,7 +51,7 @@ use super::format::{
 };
 use super::{summary, tabs};
 use crate::account::keystore::MemoryStore;
-use crate::account::{Account, AgentCheck, CheckResult, Credentials};
+use crate::account::{Account, AgentCheck, Approval, CheckResult, Credentials};
 use crate::markets::tests::{ctx, fake_model};
 use crate::markets::{AssetCtx, Markets, MarketsUpdate};
 use crate::store::{SelectedMarket, Store};
@@ -70,14 +70,18 @@ const ACCOUNT: &str = "0x00000000000000000000000000000000000000aa";
 const WATCHED: &str = "0x010461c14e146ac35fe42271bdc1134ee31c703a";
 const PLAN: [u8; PLAN_ID_BYTES] = [9; PLAN_ID_BYTES];
 
-struct Approves;
+/// Approves every agent; the account approved the builder up to the fee it holds.
+struct Approves(Option<u32>);
 
 impl AgentCheck for Approves {
     fn check(&self, _: Address, _: Address) -> oneshot::Receiver<CheckResult> {
         let (tx, rx) = oneshot::channel();
-        tx.send(Ok(Some(AgentGrant {
-            name: Some("HT Desktop".into()),
-            valid_until: None,
+        tx.send(Ok(Some(Approval {
+            grant: AgentGrant {
+                name: Some("HT Desktop".into()),
+                valid_until: None,
+            },
+            max_builder_fee: self.0,
         })))
         .ok();
         rx
@@ -117,6 +121,15 @@ fn open(cx: &mut TestAppContext, name: &str) -> Harness {
 }
 
 fn open_on(cx: &mut TestAppContext, name: &str, network: Network) -> Harness {
+    open_with_builder(cx, name, network, Some(DEFAULT_BUILDER_FEE))
+}
+
+fn open_with_builder(
+    cx: &mut TestAppContext,
+    name: &str,
+    network: Network,
+    max_builder_fee: Option<u32>,
+) -> Harness {
     cx.update(|cx| {
         gpui_kit::init(cx);
         theme::init(cx);
@@ -154,7 +167,7 @@ fn open_on(cx: &mut TestAppContext, name: &str, network: Network) -> Harness {
             network,
             store.clone(),
             Arc::<MemoryStore>::default(),
-            Arc::new(Approves),
+            Arc::new(Approves(max_builder_fee)),
             exchange.clone(),
             cx,
         )
@@ -1795,4 +1808,32 @@ async fn a_partial_close_says_how_much_filled(cx: &mut TestAppContext) {
         "{toast}"
     );
     assert!(toast.contains("3 of 13.69"), "{toast}");
+}
+
+/// The desktop cannot approve a builder (only the main wallet can), so an account that has not
+/// approved the app's fee closes without one instead of being refused.
+#[gpui_kit::test]
+async fn a_close_goes_without_the_builder_the_account_never_approved(cx: &mut TestAppContext) {
+    for (name, max_builder_fee) in [("builder-none", Some(0)), ("builder-unknown", None)] {
+        let h = open_with_builder(cx, name, Network::Testnet, max_builder_fee);
+        let fixture = h.connect_with_positions(cx, known_orders());
+        h.show(cx, "positions");
+        h.exchange.reply(Ok(filled()));
+        h.click(cx, "close-BTC");
+        h.click(cx, "close-market");
+        let close = OrderIntent::MarketClose(MarketClose {
+            size: btc_position(&fixture)
+                .szi
+                .trim_start_matches('-')
+                .to_owned(),
+            is_long: false,
+            mark_px: "66900.5".into(),
+            slippage_bps: 250.0,
+        });
+        let model = fake_model();
+        let unbuilt = build_plan(model.market("BTC").unwrap(), &close)
+            .unwrap()
+            .into_action(&PlanId::from_bytes(PLAN), None);
+        assert_eq!(h.sent(), vec![unbuilt], "{name}");
+    }
 }

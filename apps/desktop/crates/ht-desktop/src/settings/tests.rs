@@ -21,7 +21,7 @@ use tokio::sync::{oneshot, watch};
 use super::session::{Backend, Parts};
 use super::{OpenSettings, Preferences, Workspace};
 use crate::account::keystore::{MemoryStore, SecretStore};
-use crate::account::{AgentCheck, CheckResult, short_address};
+use crate::account::{AgentCheck, Approval, CheckResult, short_address};
 use crate::chart::{CandleSource, CandleStream, CandleUpdate};
 use crate::markets::MarketsUpdate;
 use crate::markets::tests::{ctx, fake_model};
@@ -29,6 +29,7 @@ use crate::store::{SavedAccount, Settings, Store, Theme};
 use crate::trade::fake::FakeExchange;
 use crate::trade::{Reading, Submission, TradingGlobal};
 use crate::{shell, theme};
+use ht_core::order_plan::DEFAULT_BUILDER_FEE;
 
 const WAIT: Duration = Duration::from_secs(2);
 // Hardhat's dev key #0: the whole internet knows it. Test use only.
@@ -171,9 +172,12 @@ impl AgentCheck for FakeCheck {
     fn check(&self, account: Address, _: Address) -> oneshot::Receiver<CheckResult> {
         self.0.lock().unwrap().push(account);
         let (tx, rx) = oneshot::channel();
-        tx.send(Ok(Some(AgentGrant {
-            name: Some("HT Desktop".into()),
-            valid_until: None,
+        tx.send(Ok(Some(Approval {
+            grant: AgentGrant {
+                name: Some("HT Desktop".into()),
+                valid_until: None,
+            },
+            max_builder_fee: Some(DEFAULT_BUILDER_FEE),
         })))
         .ok();
         rx

@@ -16,12 +16,12 @@ use ht_core::order_format::{Side, TpSl};
 use ht_core::order_plan::{
     AttachedTpSl, LimitEntry, MarketEntry, OrderIntent, OrderType, PercentInput, Plan, PlanError,
     QUOTE_SIZE_DECIMALS, ScaleEntry, SizeMode, SpotBalance, TriggerEntry, TwapEntry, build_plan,
-    default_builder, order_price, size_for_mode_toggle, size_for_percent, size_from_input,
+    order_price, size_for_mode_toggle, size_for_percent, size_from_input,
 };
 use ht_core::signing::{OrderKind, Tif};
 use ht_core::wire_account::Leverage;
 
-use super::{OrderLabel, QueueOrderType, Reading, Submission};
+use super::{OrderLabel, QueueOrderType, Reading, Stamp, Submission};
 
 /// `DEFAULT_LEVERAGE`.
 const DEFAULT_LEVERAGE: u32 = 10;
@@ -809,7 +809,7 @@ pub fn submission(
     market: &Market,
     mark_px: &str,
     slippage_bps: f64,
-    plan_id: &ht_core::order_plan::PlanId,
+    stamp: &Stamp,
 ) -> Result<Submission, PlanError> {
     let intent = intent(form, ticket, mark_px, slippage_bps);
     let plan = build_plan(market, &intent)?;
@@ -871,7 +871,7 @@ pub fn submission(
         }
     };
     Ok(Submission {
-        action: plan.into_action(plan_id, Some(default_builder())),
+        action: plan.into_action(&stamp.plan_id, stamp.builder.clone()),
         reading,
     })
 }

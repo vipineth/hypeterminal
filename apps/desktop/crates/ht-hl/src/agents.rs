@@ -58,6 +58,20 @@ pub async fn agent_grant(
     )
 }
 
+/// `maxBuilderFee`: the most `builder` may charge `account`, in tenths of a basis point. 0 when
+/// the account never approved it. Only the account's own wallet can approve one, never an agent.
+pub async fn max_builder_fee(
+    info: &InfoClient,
+    account: Address,
+    builder: Address,
+) -> Result<u32, InfoError> {
+    info.request(&InfoRequest::MaxBuilderFee {
+        user: account,
+        builder,
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
