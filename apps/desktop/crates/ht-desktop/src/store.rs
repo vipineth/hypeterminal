@@ -17,6 +17,9 @@ pub struct Settings {
     pub network: Option<String>,
     /// The connected trading account. Its agent key is in the Keychain, never here.
     pub account: Option<SavedAccount>,
+    /// Starred markets in the order they were starred. `None` is a fresh install: the web's defaults.
+    #[serde(default)]
+    pub favorites: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -91,6 +94,10 @@ impl SelectedMarket {
 
     pub fn name(&self) -> &SharedString {
         &self.name
+    }
+
+    pub fn store(&self) -> &Store {
+        &self.store
     }
 
     pub fn select(&mut self, name: &str, cx: &mut Context<Self>) {

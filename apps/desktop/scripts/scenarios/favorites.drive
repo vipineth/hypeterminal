@@ -1,0 +1,31 @@
+# Live mainnet: star a market in the selector, see it join the favourites strip, then pick it from
+# the strip. The verify profile starts from a fresh data dir, so the strip starts on the web's
+# defaults (BTC, ETH, HYPE) and the header on BTC.
+windows
+wait 8000
+move id:favorite-chip-0 label:BTC-USDC
+move id:favorite-chip-2 label:HYPE-USDC
+key cmd-k
+wait 300
+click id:scope-perp
+wait 300
+click id:subcategory-meme
+wait 300
+screenshot $OUT/favorites-chips.png
+click id:scope-all
+type sol
+wait 300
+move id:market-row-0 label:SOL-USDC
+click id:favorite-toggle-0 label:"Add SOL-USDC to favorites"
+wait 300
+move id:favorite-toggle-0 label:"Remove SOL-USDC from favorites"
+move id:favorite-chip-3 label:SOL-USDC
+screenshot $OUT/favorites-starred.png
+key escape
+wait 300
+move id:market-button label:BTC-USDC
+click id:favorite-chip-3 label:SOL-USDC
+wait 300
+move id:market-button label:SOL-USDC
+screenshot $OUT/favorites-strip.png
+quit

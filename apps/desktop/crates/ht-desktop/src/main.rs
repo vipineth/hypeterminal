@@ -1,6 +1,7 @@
 mod account;
 mod book;
 mod chart;
+mod favorites;
 mod feeds;
 mod format;
 mod hl;

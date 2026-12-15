@@ -1,17 +1,23 @@
-//! The market selector: search, scope tabs and a virtual table sorted by volume.
+//! The market selector: search, scope tabs, subcategory chips and a virtual table sorted by
+//! volume with favourites pinned first.
 //! Port of `apps/terminal/src/components/trade/chart/use-token-selector.ts` and its columns.
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::ops::Range;
+use std::sync::LazyLock;
 
+use gpui_kit::assets::IconName;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState, MoveDown, MoveUp};
-use gpui_kit::component::{Selectable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{Icon, Selectable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use ht_core::market::{Market, MarketKind};
+use serde::Deserialize;
 
+use crate::favorites::Favorites;
 use crate::format;
 use crate::markets::{AssetCtx, Load, Markets, pair_name};
 use crate::store::SelectedMarket;
@@ -24,6 +30,96 @@ const ROW_HEIGHT: Pixels = px(32.);
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Dismiss, Some(CONTEXT))]);
+}
+
+/// The web's static selector tables (`PERP_CATEGORIES`, `categoryMapping`,
+/// `DEFAULT_FAVORITE_MARKETS`), generated from the TS by `scripts/gen-vectors.sh`.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Catalog {
+    category_mapping: HashMap<String, Vec<String>>,
+    pub default_favorites: Vec<String>,
+    perp_categories: Vec<Chip>,
+}
+
+impl Catalog {
+    /// The web's `isTokenInCategory`.
+    fn in_category(&self, short_name: &str, category: &str) -> bool {
+        category == ALL
+            || self
+                .category_mapping
+                .get(short_name)
+                .is_some_and(|categories| categories.iter().any(|c| c == category))
+    }
+}
+
+pub fn catalog() -> &'static Catalog {
+    static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../../fixtures/vectors/selector.json"))
+            .expect("fixtures/vectors/selector.json")
+    });
+    &CATALOG
+}
+
+/// A subcategory chip: the value it filters on and its label.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Chip {
+    pub value: String,
+    pub label: String,
+}
+
+/// The chip every scope with chips starts on.
+const ALL: &str = "all";
+
+fn all_chip() -> Chip {
+    Chip {
+        value: ALL.into(),
+        label: "All".into(),
+    }
+}
+
+/// The web's `computeSubcategories`: perp categories, spot quote tokens or HIP-3 dexes, in the
+/// order the market list first mentions them.
+pub fn subcategories<'a>(scope: Scope, markets: impl Iterator<Item = &'a Market>) -> Vec<Chip> {
+    let mut chips = vec![all_chip()];
+    let mut push = |value: &str, label: &str| {
+        if !chips.iter().any(|chip| chip.value == value) {
+            chips.push(Chip {
+                value: value.into(),
+                label: label.into(),
+            });
+        }
+    };
+    match scope {
+        Scope::All => return Vec::new(),
+        Scope::Perp => return catalog().perp_categories.clone(),
+        Scope::Spot => markets
+            .filter_map(|market| match market {
+                Market::Spot(m) => Some(&m.quote),
+                _ => None,
+            })
+            .for_each(|quote| push(&quote.name, &quote.display_name)),
+        Scope::BuildersPerp => markets
+            .filter_map(|market| match market {
+                Market::BuilderPerp(m) => Some(&m.dex.name),
+                _ => None,
+            })
+            .for_each(|dex| push(dex, dex)),
+    }
+    chips
+}
+
+/// The web's subcategory match: a perp's category, a spot pair's quote, a builder perp's dex.
+fn in_subcategory(market: &Market, scope: Scope, subcategory: &str) -> bool {
+    if subcategory == ALL {
+        return true;
+    }
+    match (scope, market) {
+        (Scope::Perp, Market::Perp(m)) => catalog().in_category(&m.short_name, subcategory),
+        (Scope::Spot, Market::Spot(m)) => m.quote.name == subcategory,
+        (Scope::BuildersPerp, Market::BuilderPerp(m)) => m.dex.name == subcategory,
+        _ => true,
+    }
 }
 
 /// The web's `MarketScope` tabs. Outcomes are not in the web selector.
@@ -194,17 +290,34 @@ fn levenshtein(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-/// Market names in display order. Missing values sort last in both directions, like the web's
-/// `sortUndefined: "last"`.
+/// What the user narrowed the list to.
+#[derive(Debug, Clone, Copy)]
+pub struct Filter<'a> {
+    pub scope: Scope,
+    pub subcategory: &'a str,
+    pub query: &'a str,
+}
+
+/// Market names in display order: favourites first, each group sorted by the column. Missing
+/// values sort last in both directions, like the web's `sortUndefined: "last"`.
 pub fn visible_rows<'a>(
     markets: impl Iterator<Item = &'a Market>,
     ctx: impl Fn(&str) -> Option<&'a AssetCtx>,
-    scope: Scope,
-    query: &str,
+    is_favorite: impl Fn(&str) -> bool,
+    filter: Filter,
     sort: Sort,
 ) -> Vec<SharedString> {
+    let Filter {
+        scope,
+        subcategory,
+        query,
+    } = filter;
     let mut rows: Vec<(SharedString, Option<f64>)> = markets
-        .filter(|market| scope.includes(market.kind()) && matches(market, query))
+        .filter(|market| {
+            scope.includes(market.kind())
+                && in_subcategory(market, scope, subcategory)
+                && matches(market, query)
+        })
         .map(|market| {
             let key = ctx(market.name()).and_then(|ctx| sort.column.key(ctx));
             (SharedString::from(market.name().to_owned()), key)
@@ -217,6 +330,7 @@ pub fn visible_rows<'a>(
         (None, Some(_)) => Ordering::Greater,
         (None, None) => Ordering::Equal,
     });
+    rows.sort_by_key(|(name, _)| !is_favorite(name));
     rows.into_iter().map(|(name, _)| name).collect()
 }
 
@@ -227,8 +341,10 @@ pub enum SelectorEvent {
 pub struct MarketSelector {
     markets: Entity<Markets>,
     selected: Entity<SelectedMarket>,
+    favorites: Entity<Favorites>,
     search: Entity<InputState>,
     scope: Scope,
+    subcategory: String,
     sort: Sort,
     rows: Vec<SharedString>,
     highlighted: usize,
@@ -242,6 +358,7 @@ impl MarketSelector {
     pub fn new(
         markets: Entity<Markets>,
         selected: Entity<SelectedMarket>,
+        favorites: Entity<Favorites>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -253,13 +370,22 @@ impl MarketSelector {
                 InputEvent::Focus | InputEvent::Blur => {}
             }),
             cx.observe(&markets, |this, _, cx| this.refresh(false, cx)),
+            cx.observe(&favorites, |this, _, cx| this.refresh(false, cx)),
+            // The web closes the selector on `window` blur.
+            cx.observe_window_activation(window, |_, window, cx| {
+                if !window.is_window_active() {
+                    cx.emit(SelectorEvent::Dismissed);
+                }
+            }),
         ];
         search.update(cx, |search, cx| search.focus(window, cx));
         let mut this = Self {
             markets,
             selected,
+            favorites,
             search,
             scope: Scope::All,
+            subcategory: ALL.into(),
             sort: Sort::default(),
             rows: Vec::new(),
             highlighted: 0,
@@ -281,11 +407,16 @@ impl MarketSelector {
         let highlighted = self.rows.get(self.highlighted).cloned();
         let query = self.search.read(cx).value();
         let markets = self.markets.read(cx);
+        let favorites = self.favorites.read(cx);
         self.rows = visible_rows(
             markets.tradable(),
             |name| markets.ctx(name),
-            self.scope,
-            &query,
+            |name| favorites.contains(name),
+            Filter {
+                scope: self.scope,
+                subcategory: &self.subcategory,
+                query: &query,
+            },
             self.sort,
         );
         if reset_highlight {
@@ -302,9 +433,24 @@ impl MarketSelector {
 
     fn set_scope(&mut self, scope: Scope, window: &mut Window, cx: &mut Context<Self>) {
         self.scope = scope;
+        self.subcategory = ALL.into();
         self.refresh(true, cx);
         self.search
             .update(cx, |search, cx| search.focus(window, cx));
+    }
+
+    fn set_subcategory(&mut self, value: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.subcategory = value;
+        self.refresh(true, cx);
+        self.search
+            .update(cx, |search, cx| search.focus(window, cx));
+    }
+
+    fn toggle_favorite(&mut self, index: usize, cx: &mut Context<Self>) {
+        if let Some(name) = self.rows.get(index).cloned() {
+            self.favorites
+                .update(cx, |favorites, cx| favorites.toggle(&name, cx));
+        }
     }
 
     fn set_sort(&mut self, column: Column, cx: &mut Context<Self>) {
@@ -336,6 +482,7 @@ impl MarketSelector {
         let theme = cx.theme();
         let tokens = theme::tokens(cx);
         let markets = self.markets.read(cx);
+        let favorites = self.favorites.read(cx);
         let empty = AssetCtx::default();
         range
             .filter_map(|index| {
@@ -348,6 +495,41 @@ impl MarketSelector {
                     Some(points) if points < 0.0 => tokens.market_down.hsla(),
                     Some(_) => tokens.market_up.hsla(),
                     None => theme.muted_foreground,
+                };
+                let favorite = favorites.contains(name);
+                let star_label = if favorite {
+                    format!("Remove {label} from favorites")
+                } else {
+                    format!("Add {label} to favorites")
+                };
+                let star = div()
+                    .id(("favorite-toggle", index))
+                    .flex_none()
+                    .cursor_pointer()
+                    .child(
+                        Icon::new(if favorite {
+                            IconName::StarFill
+                        } else {
+                            IconName::Star
+                        })
+                        .xsmall()
+                        .text_color(if favorite {
+                            tokens.fill_yellow.hsla()
+                        } else {
+                            theme.muted_foreground
+                        }),
+                    )
+                    // Keeps the row from arming its own click, which would pick the market.
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_favorite(index, cx)))
+                    .aria_label(star_label)
+                    .aria_selected(favorite)
+                    .test_support();
+                let new = match market {
+                    Market::Perp(m) | Market::BuilderPerp(m) => {
+                        catalog().in_category(&m.short_name, "new")
+                    }
+                    _ => false,
                 };
                 let kind = match market {
                     Market::Spot(_) => Some(SharedString::from("Spot")),
@@ -383,6 +565,17 @@ impl MarketSelector {
                                 .min_w_0()
                                 .gap_1p5()
                                 .child(label.clone())
+                                .when(new, |name| {
+                                    name.child(
+                                        div()
+                                            .px_1()
+                                            .rounded(theme.radius)
+                                            .bg(theme.muted)
+                                            .text_xs()
+                                            .child("NEW"),
+                                    )
+                                })
+                                .child(star)
                                 .children(kind.map(|kind| {
                                     div()
                                         .text_xs()
@@ -458,6 +651,7 @@ impl Render for MarketSelector {
         let (_, sort_label, _) = self.sort.column.id_label_width();
         let footer = format!("{} markets · Sorted by {sort_label}", self.rows.len());
         let count = self.rows.len();
+        let chips = subcategories(self.scope, self.markets.read(cx).tradable());
 
         v_flex()
             .id("market-selector")
@@ -503,6 +697,24 @@ impl Render for MarketSelector {
                             }))
                     })),
             )
+            .when(!chips.is_empty(), |selector| {
+                selector.child(h_flex().px_2().pb_2().gap_1().flex_wrap().children(
+                    chips.into_iter().map(|chip| {
+                        let chosen = self.subcategory == chip.value;
+                        let Chip { value, label } = chip;
+                        Button::new(SharedString::from(format!("subcategory-{value}")))
+                            .ghost()
+                            .xsmall()
+                            .label(label.clone())
+                            .selected(chosen)
+                            .aria_selected(chosen)
+                            .accessibility_label(format!("Filter by {label}"))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.set_subcategory(value.clone(), window, cx)
+                            }))
+                    }),
+                ))
+            })
             .child(header)
             .child(
                 div()
@@ -548,12 +760,22 @@ impl Render for MarketSelector {
 
 #[cfg(test)]
 mod tests {
-    use super::{Column, Scope, Sort, visible_rows};
+    use super::{Column, Filter, Scope, Sort, catalog, subcategories, visible_rows};
     use crate::markets::tests::{ctx, fake_model};
     use ht_core::market::Market;
     use std::collections::HashMap;
 
     fn rows(scope: Scope, query: &str, sort: Sort) -> Vec<String> {
+        filtered(scope, "all", query, sort, &[])
+    }
+
+    fn filtered(
+        scope: Scope,
+        subcategory: &str,
+        query: &str,
+        sort: Sort,
+        favorites: &[&str],
+    ) -> Vec<String> {
         let model = fake_model();
         let ctxs = HashMap::from([
             ("BTC".to_string(), ctx("100000", "95000", "900")),
@@ -566,8 +788,12 @@ mod tests {
         let rows = visible_rows(
             markets.into_iter(),
             |name| ctxs.get(name),
-            scope,
-            query,
+            |name| favorites.contains(&name),
+            Filter {
+                scope,
+                subcategory,
+                query,
+            },
             sort,
         );
         rows.into_iter().map(String::from).collect()
@@ -630,5 +856,57 @@ mod tests {
             "contains still matches"
         );
         assert!(rows(Scope::All, "bxx", Sort::default()).is_empty());
+    }
+
+    #[test]
+    fn favourites_pin_first_and_keep_the_column_order() {
+        assert_eq!(
+            filtered(Scope::All, "all", "", Sort::default(), &["ETH", "@1"]),
+            ["ETH", "@1", "BTC", "SOL", "xyz:ETHX", "PURR/USDC"]
+        );
+        assert_eq!(
+            filtered(Scope::Perp, "all", "", Sort::default(), &["ETH", "@1"]),
+            ["ETH", "BTC", "SOL"],
+            "a favourite outside the scope stays out"
+        );
+    }
+
+    #[test]
+    fn chips_come_from_the_web_tables_and_the_market_list() {
+        let model = fake_model();
+        let labels = |scope| -> Vec<String> {
+            subcategories(scope, model.listed())
+                .into_iter()
+                .map(|chip| format!("{}={}", chip.value, chip.label))
+                .collect()
+        };
+        assert!(labels(Scope::All).is_empty());
+        assert_eq!(
+            labels(Scope::Perp),
+            [
+                "all=All",
+                "trending=Trending",
+                "new=New",
+                "defi=DeFi",
+                "layer1=L1",
+                "layer2=L2",
+                "meme=Meme"
+            ]
+        );
+        assert_eq!(labels(Scope::Spot), ["all=All", "USDC=USDC"]);
+        assert_eq!(labels(Scope::BuildersPerp), ["all=All", "xyz=xyz"]);
+        assert_eq!(catalog().default_favorites, ["BTC", "ETH", "HYPE"]);
+    }
+
+    #[test]
+    fn chips_filter_by_category_quote_and_dex() {
+        let by = |scope, sub| filtered(scope, sub, "", Sort::default(), &[]);
+        assert_eq!(by(Scope::Perp, "defi"), ["ETH"]);
+        assert_eq!(by(Scope::Perp, "layer1"), ["BTC", "SOL", "ETH"]);
+        assert!(by(Scope::Perp, "meme").is_empty());
+        assert_eq!(by(Scope::Spot, "USDC"), ["@1", "PURR/USDC"]);
+        assert!(by(Scope::Spot, "USDH").is_empty());
+        assert_eq!(by(Scope::BuildersPerp, "xyz"), ["xyz:ETHX"]);
+        assert!(by(Scope::BuildersPerp, "abc").is_empty());
     }
 }
