@@ -83,6 +83,7 @@ async fn live_testnet_signed_noop() {
         Err(ExchangeError::Transport(_)) => "a transport error",
         Err(ExchangeError::Decode(_)) => "an undecodable reply",
         Err(ExchangeError::MainnetRefused) => "a mainnet refusal",
+        Err(ExchangeError::Invalid(_)) => "an invalid action",
     };
     assert!(
         outcome == "ok",

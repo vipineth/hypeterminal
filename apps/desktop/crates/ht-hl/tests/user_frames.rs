@@ -75,6 +75,7 @@ fn every_account_frame_keeps_the_values_it_models() {
                 UserData::OpenOrders(value) => check(value, &original, channel),
                 UserData::UserFills(value) => check(value, &original, channel),
                 UserData::UserFundings(value) => check(value, &original, channel),
+                UserData::ActiveAssetData(value) => check(value, &original, channel),
             }
         }
     }

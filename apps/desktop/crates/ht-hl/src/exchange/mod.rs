@@ -7,6 +7,7 @@ mod response;
 use std::sync::Arc;
 use std::time::Duration;
 
+use ht_core::order_plan::{ActionError, validate_l1_action};
 use ht_core::signing::{Chain, L1Action, PrivateKey, sign_l1_action};
 
 use crate::Network;
@@ -32,6 +33,9 @@ impl MainnetOptIn {
 pub enum ExchangeError {
     #[error("refusing to send to mainnet without an explicit opt-in")]
     MainnetRefused,
+    /// The action fails a check the web's SDK runs before signing; nothing was signed or sent.
+    #[error("{0}")]
+    Invalid(ActionError),
     #[error("exchange request failed: {0}")]
     Transport(#[from] reqwest::Error),
     #[error("exchange request returned {status}: {body}")]
@@ -79,7 +83,8 @@ impl ExchangeClient {
         self
     }
 
-    /// Signs `action` as `key` (an agent, or the account itself) and sends it.
+    /// Checks `action` as the SDK would, signs it as `key` (an agent, or the account itself) and
+    /// sends it.
     pub async fn send_l1(
         &self,
         key: &PrivateKey,
@@ -91,6 +96,7 @@ impl ExchangeClient {
             (Network::Mainnet, None) => return Err(ExchangeError::MainnetRefused),
         };
         let nonce = self.nonces.next(&key.address());
+        validate_l1_action(action, nonce, None).map_err(ExchangeError::Invalid)?;
         let request = sign_l1_action(key, action, nonce, chain, None, None);
         let response = self
             .http
