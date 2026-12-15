@@ -14,6 +14,9 @@ value() {
 	line=${line//\'/}
 	printf '%s' "${line//[[:space:]]/}"
 }
+# The run starts only on an account flat in BTC: anything else there is not this run's to clear.
+cargo test -p ht-desktop --quiet testnet_btc_entry_check -- --ignored >&2 ||
+	{ echo "orders-testnet: the testnet account is not flat in BTC" >&2; exit 1; }
 mid=$(curl -sf -X POST https://api.hyperliquid-testnet.xyz/info -H 'content-type: application/json' \
 	-d '{"type":"allMids"}' | python3 -c 'import json, sys; print(json.load(sys.stdin)["BTC"])')
 read -r price size < <(python3 -c '

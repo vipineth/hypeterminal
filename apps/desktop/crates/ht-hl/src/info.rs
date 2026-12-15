@@ -49,6 +49,10 @@ pub enum InfoRequest {
     ClearinghouseState {
         user: Address,
     },
+    /// The account's most recent fills, newest first, each with its cloid.
+    UserFills {
+        user: Address,
+    },
     /// The most `builder` may charge `user` per order, in tenths of a basis point.
     MaxBuilderFee {
         user: Address,
