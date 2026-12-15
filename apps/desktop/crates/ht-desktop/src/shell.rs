@@ -9,9 +9,10 @@ use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use ht_core::market::Market;
+use ht_hl::Network;
 use ht_hl::ws::ConnectionState;
 
-use crate::account::AccountButton;
+use crate::account::{AccountButton, AccountGlobal};
 use crate::book;
 use crate::chart::Chart;
 use crate::feeds::{Feeds, HlFeeds};
@@ -71,6 +72,8 @@ pub struct Shell {
     account: Option<Entity<AccountButton>>,
     /// Order toasts and the mainnet confirmation, over everything.
     trade_overlay: Option<Entity<TradeOverlay>>,
+    /// The web's `TestnetBanner`: shown on testnet, so no one mistakes it for real funds.
+    testnet: bool,
     _observers: Vec<Subscription>,
 }
 
@@ -109,6 +112,9 @@ impl Shell {
             account: AccountButton::for_header(cx),
             trade_overlay: Trading::for_app(cx)
                 .map(|trading| cx.new(|cx| TradeOverlay::new(trading, cx))),
+            testnet: cx
+                .try_global::<AccountGlobal>()
+                .is_some_and(|account| account.0.read(cx).network() == Network::Testnet),
             _observers: observers,
         };
         shell.fall_back_from_a_missing_market(&shell.markets, cx);
@@ -308,6 +314,24 @@ impl Render for Shell {
             .relative()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
+            .when(self.testnet, |shell| {
+                shell.child(
+                    div()
+                        .id("testnet-banner")
+                        .aria_label("You are on Testnet")
+                        .test_support()
+                        .flex_none()
+                        .h(px(28.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .bg(cx.theme().warning)
+                        .text_color(cx.theme().warning_foreground)
+                        .text_xs()
+                        .font_weight(FontWeight::MEDIUM)
+                        .child("You are on Testnet"),
+                )
+            })
             .child(self.header(cx))
             .child(div().flex_1().min_h_0().child(self.dock.clone()))
             .when_some(selector, |shell, selector| {
