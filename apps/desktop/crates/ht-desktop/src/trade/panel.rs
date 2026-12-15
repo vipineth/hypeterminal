@@ -42,6 +42,8 @@ const LOCALE: Locale = Locale::EnUs;
 /// Prices take any decimals on the web; the order rules round them. A cap keeps pasted noise out.
 const PRICE_INPUT_DECIMALS: usize = 12;
 const WEB_APP: &str = "https://app.hypeterminal.com";
+/// Hyperliquid's slippage tolerance for a triggered TP/SL market order.
+const MARKET_TRIGGER_SLIPPAGE_PERCENT: u32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Field {
@@ -1193,13 +1195,17 @@ impl OrderEntryPanel {
             items.push(("Margin Req.", usd(ticket.margin_required), None));
         }
         if self.form.order_type.is_market_execution() {
-            items.push((
-                "Slippage",
+            // A market stop or take profit is signed as a trigger with `isMarket`: when it fires,
+            // Hyperliquid fills it within its own tolerance, and the setting never reaches it.
+            // The web shows the setting here.
+            let slippage = if self.form.order_type.is_trigger() {
+                format!("{MARKET_TRIGGER_SLIPPAGE_PERCENT}% (set by Hyperliquid)")
+            } else {
                 ticket::slippage_percent_text(
                     self.preferences.read(cx).settings().slippage_percent(),
-                ),
-                None,
-            ));
+                )
+            };
+            items.push(("Slippage", slippage, None));
         }
         items.push((
             "Est. Fee",
