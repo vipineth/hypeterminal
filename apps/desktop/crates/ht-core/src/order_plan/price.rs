@@ -19,6 +19,68 @@ pub enum OrderType {
     Scale,
 }
 
+/// The predicates and labels of `apps/terminal/src/lib/trade/order-types.ts`.
+impl OrderType {
+    pub fn is_stop(self) -> bool {
+        matches!(self, Self::StopMarket | Self::StopLimit)
+    }
+
+    pub fn is_take_profit(self) -> bool {
+        matches!(self, Self::TakeProfitMarket | Self::TakeProfitLimit)
+    }
+
+    pub fn is_trigger(self) -> bool {
+        self.is_stop() || self.is_take_profit()
+    }
+
+    pub fn is_scale(self) -> bool {
+        self == Self::Scale
+    }
+
+    pub fn is_twap(self) -> bool {
+        self == Self::Twap
+    }
+
+    pub fn uses_limit_price(self) -> bool {
+        matches!(self, Self::Limit | Self::StopLimit | Self::TakeProfitLimit)
+    }
+
+    pub fn uses_trigger_price(self) -> bool {
+        self.is_trigger()
+    }
+
+    pub fn can_use_tp_sl(self) -> bool {
+        matches!(self, Self::Market | Self::Limit)
+    }
+
+    pub fn is_taker(self) -> bool {
+        matches!(
+            self,
+            Self::Market | Self::StopMarket | Self::TakeProfitMarket | Self::Twap
+        )
+    }
+
+    pub fn is_market_execution(self) -> bool {
+        matches!(
+            self,
+            Self::Market | Self::StopMarket | Self::TakeProfitMarket
+        )
+    }
+
+    /// `getAdvancedOrderTypeLabel`; `None` for market and limit, which are not advanced.
+    pub fn advanced_label(self) -> Option<&'static str> {
+        match self {
+            Self::Market | Self::Limit => None,
+            Self::StopMarket => Some("Stop Market"),
+            Self::StopLimit => Some("Stop Limit"),
+            Self::TakeProfitMarket => Some("Take Profit Market"),
+            Self::TakeProfitLimit => Some("Take Profit Limit"),
+            Self::Twap => Some("TWAP"),
+            Self::Scale => Some("Scale"),
+        }
+    }
+}
+
 fn bps_fraction(slippage_bps: f64) -> Result<Option<Big>, PlanError> {
     Big::from_f64(slippage_bps)
         .ok()
