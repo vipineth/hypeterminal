@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# After orders-testnet: crop the banner and header (the account button shows the short address)
+# off the screenshots, then cancel and close anything BTC the run left on testnet.
+set -euo pipefail
+out=$1
+cd "$(dirname "$0")/../.."
+for png in "$out"/orders-placed.png "$out"/orders-canceled.png; do
+	[[ -f "$png" ]] || continue
+	height=$(sips -g pixelHeight "$png" | awk '/pixelHeight/ {print $2}')
+	width=$(sips -g pixelWidth "$png" | awk '/pixelWidth/ {print $2}')
+	scale=$((width / 1440))
+	top=$(((28 + 44) * scale))
+	# sips ignores an x offset of 0, so the crop starts one pixel in.
+	sips -c $((height - top)) $((width - 1)) --cropOffset "$top" 1 "$png" >/dev/null
+	[[ $(sips -g pixelHeight "$png" | awk '/pixelHeight/ {print $2}') == $((height - top)) ]] ||
+		{ echo "orders-testnet: could not crop $png" >&2; rm -f "$png"; exit 1; }
+done
+cargo test -p ht-desktop --quiet live_testnet_btc_is_flat -- --ignored 2>&1 | grep -E "BTC:|test result|panicked"

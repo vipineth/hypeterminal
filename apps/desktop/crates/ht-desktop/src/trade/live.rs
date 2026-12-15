@@ -262,11 +262,7 @@ fn min_size(price: f64, sz_decimals: u32) -> String {
     ht_core::big::js_number_to_fixed(size, sz_decimals)
 }
 
-#[gpui_kit::test]
-#[ignore]
-async fn live_testnet_order_lifecycle(cx: &mut TestAppContext) {
-    // Replies arrive from the network thread, so the run cannot be deterministic.
-    cx.executor().allow_parking();
+fn live() -> (Live, Arc<ht_core::market::MarketModel>, Market) {
     let env = testnet_env();
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -282,22 +278,44 @@ async fn live_testnet_order_lifecycle(cx: &mut TestAppContext) {
         key_hex: var(&env, "HL_TESTNET_AGENT_KEY"),
         runtime,
     };
-
     let payloads = live
         .runtime
         .block_on(crate::hl::load_meta(&live.info))
         .expect("testnet meta loads");
     let model = Arc::new(parse_markets(&payloads));
     let market = model.market(COIN).expect("testnet lists BTC").clone();
+    (live, model, market)
+}
+
+/// Cancels BTC orders and closes a BTC position left by an interrupted run (the order
+/// scenario's `.after` hook runs it), then checks the account is flat in BTC.
+#[test]
+#[ignore]
+fn live_testnet_btc_is_flat() {
+    let (live, _, market) = live();
     live.clean(&market);
-    assert!(
-        live.orders().is_empty(),
-        "BTC orders left from an earlier run"
-    );
-    assert!(
-        live.szi().is_none(),
-        "a BTC position left from an earlier run"
-    );
+    poll("BTC orders to clear", || {
+        live.orders().is_empty().then_some(())
+    });
+    poll("the BTC position to close", || {
+        live.szi().is_none().then_some(())
+    });
+    println!("BTC: no position, no open orders");
+}
+
+#[gpui_kit::test]
+#[ignore]
+async fn live_testnet_order_lifecycle(cx: &mut TestAppContext) {
+    // Replies arrive from the network thread, so the run cannot be deterministic.
+    cx.executor().allow_parking();
+    let (live, model, market) = live();
+    live.clean(&market);
+    poll("BTC orders left from an earlier run to clear", || {
+        live.orders().is_empty().then_some(())
+    });
+    poll("a BTC position left from an earlier run to close", || {
+        live.szi().is_none().then_some(())
+    });
 
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         lifecycle(cx, &live, &market, model.clone());
