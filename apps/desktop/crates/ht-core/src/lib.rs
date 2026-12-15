@@ -5,6 +5,7 @@ pub mod big;
 pub mod book;
 pub mod display;
 mod js;
+pub mod link;
 pub mod market;
 pub mod order_format;
 pub mod order_plan;

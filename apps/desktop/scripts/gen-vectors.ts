@@ -534,6 +534,7 @@ export async function main(out: string) {
 	write(out, "order-size.json", orderSizeVectors(markets));
 	write(out, "signing.json", await signingVectors());
 	for (const [file, value] of Object.entries(bookVectorFiles())) write(out, file, value);
+	write(out, "link.json", (await import("./gen-vectors-link")).linkVectors());
 	await (await import("./gen-vectors-orders")).writeOrderVectors((file, value) => write(out, file, value));
 	for (const [file, vectors] of Object.entries(accountVectors())) write(out, file, vectors);
 }
