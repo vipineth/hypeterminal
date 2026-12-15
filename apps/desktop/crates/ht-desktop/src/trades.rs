@@ -12,9 +12,10 @@ use gpui_kit::*;
 use ht_core::book::{ProcessedTrade, RawTrade, TradeSide, process_trade, trade_row_text};
 use ht_core::display::Locale;
 
-use crate::book::{SizeUnit, unit_token};
+use crate::book::unit_token;
 use crate::feeds::{Feeds, Live};
 use crate::markets::Markets;
+use crate::settings::Preferences;
 use crate::store::SelectedMarket;
 use crate::theme;
 
@@ -58,7 +59,7 @@ impl Tape {
 pub struct TradesPanel {
     markets: Entity<Markets>,
     selected: Entity<SelectedMarket>,
-    unit: Entity<SizeUnit>,
+    preferences: Entity<Preferences>,
     feeds: Option<Rc<dyn Feeds>>,
     coin: Option<String>,
     live: Option<Live>,
@@ -72,19 +73,19 @@ impl TradesPanel {
     pub fn new(
         markets: Entity<Markets>,
         selected: Entity<SelectedMarket>,
-        unit: Entity<SizeUnit>,
+        preferences: Entity<Preferences>,
         feeds: Option<Rc<dyn Feeds>>,
         cx: &mut Context<Self>,
     ) -> Self {
         let observers = vec![
             cx.observe(&markets, |this, _, cx| this.resubscribe(cx)),
             cx.observe(&selected, |this, _, cx| this.resubscribe(cx)),
-            cx.observe(&unit, |_, _, cx| cx.notify()),
+            cx.observe(&preferences, |_, _, cx| cx.notify()),
         ];
         let mut this = Self {
             markets,
             selected,
-            unit,
+            preferences,
             feeds,
             coin: None,
             live: None,
@@ -123,7 +124,7 @@ impl Render for TradesPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
         let tokens = theme::tokens(cx);
-        let quote = self.unit.read(cx).quote;
+        let quote = self.preferences.read(cx).settings().orderbook_in_quote();
         let market = self.markets.read(cx).market(self.selected.read(cx).name());
         let decimals = |value: u32| u8::try_from(value).unwrap_or(u8::MAX);
         let price_decimals = market.map_or(2, |market| decimals(market.price_decimals()));
@@ -193,7 +194,9 @@ impl Render for TradesPanel {
                             .aria_label(size_label.clone())
                             .test_support()
                             .on_click(cx.listener(|this, _, _, cx| {
-                                this.unit.update(cx, |unit, cx| unit.toggle(cx));
+                                this.preferences.update(cx, |preferences, cx| {
+                                    preferences.toggle_orderbook_in_quote(cx)
+                                });
                             }))
                             .child(size_label),
                     ),

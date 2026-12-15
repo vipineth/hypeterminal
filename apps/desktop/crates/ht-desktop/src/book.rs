@@ -17,6 +17,7 @@ use ht_core::market::{Market, MarketKind};
 
 use crate::feeds::{BookParams, Feeds, HlFeeds, Live};
 use crate::markets::{Markets, pair_name};
+use crate::settings::Preferences;
 use crate::store::SelectedMarket;
 use crate::theme;
 use crate::trades::TradesPanel;
@@ -26,20 +27,6 @@ const ROW_HEIGHT: Pixels = px(ROW_HEIGHT_PX);
 const SPREAD_HEIGHT: Pixels = px(26.);
 /// `nSigFigs` the web subscribes with before price groupings exist.
 const DEFAULT_SIG_FIGS: u8 = 5;
-
-/// Whether sizes show in the base token or in the quote (`price × size`). The book and the
-/// trades tape share it, like the web's `showOrderbookInQuote`.
-#[derive(Debug, Default)]
-pub struct SizeUnit {
-    pub quote: bool,
-}
-
-impl SizeUnit {
-    pub fn toggle(&mut self, cx: &mut Context<Self>) {
-        self.quote = !self.quote;
-        cx.notify();
-    }
-}
 
 /// `getBaseQuoteFromPairName`: `BTC` or `USDC` from `BTC-USDC`, `PURR` or `USDC` from `PURR/USDC`.
 pub fn unit_token(market: Option<&Market>, quote: bool) -> SharedString {
@@ -103,25 +90,27 @@ fn panels_on(
     draft: &Entity<OrderEntryDraft>,
     cx: &mut App,
 ) -> (Entity<OrderBookPanel>, Entity<TradesPanel>) {
-    let unit = cx.new(|_| SizeUnit::default());
+    // Sizes in the base token or the quote (`price × size`), for the book and the tape both.
+    let preferences = Preferences::for_app(cx);
     let book = cx.new(|cx| {
         OrderBookPanel::new(
             markets.clone(),
             selected.clone(),
-            unit.clone(),
+            preferences.clone(),
             draft.clone(),
             feeds.clone(),
             cx,
         )
     });
-    let trades = cx.new(|cx| TradesPanel::new(markets.clone(), selected.clone(), unit, feeds, cx));
+    let trades =
+        cx.new(|cx| TradesPanel::new(markets.clone(), selected.clone(), preferences, feeds, cx));
     (book, trades)
 }
 
 pub struct OrderBookPanel {
     markets: Entity<Markets>,
     selected: Entity<SelectedMarket>,
-    unit: Entity<SizeUnit>,
+    preferences: Entity<Preferences>,
     draft: Entity<OrderEntryDraft>,
     feeds: Option<Rc<dyn Feeds>>,
     /// `getPriceGroupingKey` of the user's pick; it carries across markets, like the web's.
@@ -140,7 +129,7 @@ impl OrderBookPanel {
     pub fn new(
         markets: Entity<Markets>,
         selected: Entity<SelectedMarket>,
-        unit: Entity<SizeUnit>,
+        preferences: Entity<Preferences>,
         draft: Entity<OrderEntryDraft>,
         feeds: Option<Rc<dyn Feeds>>,
         cx: &mut Context<Self>,
@@ -148,12 +137,12 @@ impl OrderBookPanel {
         let observers = vec![
             cx.observe(&markets, |this, _, cx| this.resubscribe(cx)),
             cx.observe(&selected, |this, _, cx| this.resubscribe(cx)),
-            cx.observe(&unit, |_, _, cx| cx.notify()),
+            cx.observe(&preferences, |_, _, cx| cx.notify()),
         ];
         let mut this = Self {
             markets,
             selected,
-            unit,
+            preferences,
             draft,
             feeds,
             grouping_key: None,
@@ -247,7 +236,10 @@ impl OrderBookPanel {
     ) -> AnyElement {
         let theme = cx.theme();
         let market = self.markets.read(cx).market(self.selected.read(cx).name());
-        let token = unit_token(market, self.unit.read(cx).quote);
+        let token = unit_token(
+            market,
+            self.preferences.read(cx).settings().orderbook_in_quote(),
+        );
         let grouping: SharedString =
             current.map_or("-".into(), |grouping| grouping.label.clone().into());
         let toggle = |id: &'static str, label: &'static str| {
@@ -263,7 +255,9 @@ impl OrderBookPanel {
                 .aria_label(label.clone())
                 .test_support()
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.unit.update(cx, |unit, cx| unit.toggle(cx));
+                    this.preferences.update(cx, |preferences, cx| {
+                        preferences.toggle_orderbook_in_quote(cx)
+                    });
                 }))
                 .child(label)
         };
@@ -483,7 +477,7 @@ impl Render for OrderBookPanel {
             sz_decimals: market
                 .as_ref()
                 .map_or(4, |market| decimals(market.sz_decimals())),
-            quote: self.unit.read(cx).quote,
+            quote: self.preferences.read(cx).settings().orderbook_in_quote(),
         };
         let limit = Some(self.rows_per_side);
         let (bids, asks) = self.book.as_ref().map_or_else(Default::default, |book| {

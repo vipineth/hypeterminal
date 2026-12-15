@@ -31,7 +31,9 @@ pub struct Hyperliquid {
 impl Global for Hyperliquid {}
 
 impl Hyperliquid {
-    pub fn start(network: Network) -> Self {
+    /// The one network thread. Every network's clients run on it, so switching network starts
+    /// no new thread.
+    pub fn spawn_runtime() -> Handle {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -41,10 +43,15 @@ impl Hyperliquid {
             .name("hyperliquid".into())
             .spawn(move || runtime.block_on(std::future::pending::<()>()))
             .expect("spawn the network thread");
+        handle
+    }
+
+    /// Clients for `network`. The websocket closes once the last clone of `ws` drops.
+    pub fn on(runtime: &Handle, network: Network) -> Self {
         Self {
             info: InfoClient::new(network),
-            ws: Arc::new(WsClient::new(&handle, network)),
-            runtime: handle,
+            ws: Arc::new(WsClient::new(runtime, network)),
+            runtime: runtime.clone(),
         }
     }
 

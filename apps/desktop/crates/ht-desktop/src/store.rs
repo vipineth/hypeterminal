@@ -9,7 +9,15 @@ use serde::{Deserialize, Serialize};
 /// The web's `DEFAULT_MARKET_NAME`.
 pub const DEFAULT_MARKET: &str = "BTC";
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// The web's `DEFAULT_MARKET_ORDER_SLIPPAGE_PERCENT`, `MARKET_ORDER_SLIPPAGE_MIN_PERCENT` and
+/// `MARKET_ORDER_SLIPPAGE_MAX_PERCENT`.
+pub const DEFAULT_SLIPPAGE_PERCENT: f64 = 2.5;
+pub const MIN_SLIPPAGE_PERCENT: f64 = 0.1;
+pub const MAX_SLIPPAGE_PERCENT: f64 = 5.;
+
+/// Field names and defaults match the web's global settings store (`use-global-settings-store.ts`).
+/// A field missing from an older file reads as its default.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub selected_market: Option<String>,
@@ -20,6 +28,18 @@ pub struct Settings {
     /// Starred markets in the order they were starred. `None` is a fresh install: the web's defaults.
     #[serde(default)]
     pub favorites: Option<Vec<String>>,
+    /// Percent, as the web stores it. Read it through [`Settings::slippage_percent`].
+    pub market_order_slippage_percent: Option<f64>,
+    pub show_orderbook_in_quote: Option<bool>,
+    pub theme: Option<Theme>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    Dark,
+    Light,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,6 +56,36 @@ impl Settings {
             _ => Network::Mainnet,
         }
     }
+
+    /// Clamped to the web's range, as its store does on read and write.
+    pub fn slippage_percent(&self) -> f64 {
+        clamp_slippage(
+            self.market_order_slippage_percent
+                .unwrap_or(DEFAULT_SLIPPAGE_PERCENT),
+        )
+    }
+
+    /// The web's `useMarketOrderSlippageBps`: what `ht_core::order_plan` takes as `slippage_bps`.
+    #[cfg_attr(not(test), expect(dead_code, reason = "order entry (M13) reads it"))]
+    pub fn slippage_bps(&self) -> f64 {
+        self.slippage_percent() * 100.
+    }
+
+    pub fn orderbook_in_quote(&self) -> bool {
+        self.show_orderbook_in_quote.unwrap_or(false)
+    }
+
+    pub fn theme(&self) -> Theme {
+        self.theme.unwrap_or_default()
+    }
+}
+
+/// A value that is not a number (NaN) reads as the default.
+pub fn clamp_slippage(percent: f64) -> f64 {
+    if percent.is_nan() {
+        return DEFAULT_SLIPPAGE_PERCENT;
+    }
+    percent.clamp(MIN_SLIPPAGE_PERCENT, MAX_SLIPPAGE_PERCENT)
 }
 
 #[derive(Debug, Clone)]
