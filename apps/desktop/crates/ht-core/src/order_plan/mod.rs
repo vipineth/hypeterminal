@@ -7,14 +7,12 @@
 //! The web's flat entry form becomes one variant per order type, each holding only the fields
 //! that type reads. Randomness stays outside: the caller passes the plan id.
 
-mod big;
 mod price;
 mod size;
 mod validate;
 
 use std::fmt;
 
-use big::{Big, BigError, Rounding};
 pub use price::{OrderType, market_price, order_price};
 pub use size::{
     PercentInput, QUOTE_SIZE_DECIMALS, SizeMode, SpotBalance, size_for_mode_toggle,
@@ -22,7 +20,7 @@ pub use size::{
 };
 pub use validate::{ActionError, MAX_SAFE_INTEGER, validate_l1_action, validate_user_action};
 
-use crate::js;
+use crate::big::{Big, Rounding, js_math_round as js_round};
 use crate::market::{Market, MarketKind};
 use crate::order_format::{
     self, OrderFormatError, PriceRounding, PricedMarket, Side, format_price_for_order,
@@ -173,7 +171,7 @@ pub enum PlanError {
     BelowMinNotional,
     BelowOutcomeMinNotional,
     NoTpSl,
-    /// A number with an exponent past a million digits.
+    /// A number with an exponent past [`MAX_EXPONENT`].
     OutOfRange,
     /// A swap slippage or size-percent input that is NaN or infinite. The web throws a big.js
     /// error here.
@@ -208,15 +206,6 @@ impl From<OrderFormatError> for PlanError {
             OrderFormatError::InvalidPrice => Self::InvalidPrice,
             OrderFormatError::InvalidSize => Self::InvalidSize,
             OrderFormatError::OutOfRange => Self::OutOfRange,
-        }
-    }
-}
-
-impl From<BigError> for PlanError {
-    fn from(error: BigError) -> Self {
-        match error {
-            BigError::OutOfRange => Self::OutOfRange,
-            BigError::DivisionByZero => Self::DivisionByZero,
         }
     }
 }
@@ -444,13 +433,20 @@ fn close_side(is_long: bool) -> Side {
     if is_long { Side::Sell } else { Side::Buy }
 }
 
+/// Exponents past this are refused: far beyond any price or size, and it keeps every product and
+/// quotient to a few million digits.
+const MAX_EXPONENT: i64 = 1_000_000;
+
 /// `toBig`: trimmed, empty is no number, a malformed one too.
 fn to_big(value: &str) -> Result<Option<Big>, PlanError> {
-    let value = js::trim(value);
-    if value.is_empty() {
-        return Ok(None);
+    match Big::to_big(value) {
+        Some(big) if big.exponent().abs() > MAX_EXPONENT => Err(PlanError::OutOfRange),
+        big => Ok(big),
     }
-    Ok(Big::parse(value)?)
+}
+
+fn div(x: &Big, y: &Big, rm: Rounding) -> Result<Big, PlanError> {
+    x.div_rm(y, rm).ok_or(PlanError::DivisionByZero)
 }
 
 /// `toSafeBig`: like `toBig`, with zero for no number.
@@ -463,20 +459,10 @@ fn to_safe_big(value: &str) -> Result<Big, PlanError> {
 fn is_positive(value: &str) -> bool {
     match to_big(value) {
         Ok(Some(big)) => {
-            let number = big.to_f64();
+            let number = big.to_number();
             number.is_finite() && number > 0.0
         }
         _ => false,
-    }
-}
-
-/// `Math.round`: nearest integer, halves toward +infinity.
-fn js_round(value: f64) -> f64 {
-    let floor = value.floor();
-    if value - floor >= 0.5 {
-        floor + 1.0
-    } else {
-        floor
     }
 }
 
@@ -590,20 +576,20 @@ fn scale_entry(market: &Market, entry: &ScaleEntry) -> Result<OrderPlan, PlanErr
     );
     let steps = Big::from_int(i64::from(levels - 1));
     let start = to_safe_big(&entry.start_price)?;
-    let span = to_safe_big(&entry.end_price)?.minus(&start)?;
+    let span = to_safe_big(&entry.end_price)?.minus(&start);
     let mut sizes = allocate_scale_sizes(&entry.size, levels, market.sz_decimals())?;
-    if span.is_negative() {
+    if span < Big::zero() {
         sizes.reverse();
     }
     let passive = match entry.side {
         Side::Buy => Rounding::Down,
         Side::Sell => Rounding::Up,
     };
-    let base = start.times(&steps)?;
+    let base = start.times(&steps);
     let mut orders = Vec::with_capacity(sizes.len());
     for (index, leg_size) in sizes.iter().enumerate() {
-        let offset = span.times(&Big::from_int(index as i64))?;
-        let leg_price = base.plus(&offset)?.div(&steps, passive)?;
+        let offset = span.times(&Big::from_int(index as i64));
+        let leg_price = div(&base.plus(&offset), &steps, passive)?;
         let leg_price = price(
             &leg_price.to_fixed(),
             market,
@@ -628,24 +614,22 @@ fn scale_entry(market: &Market, entry: &ScaleEntry) -> Result<OrderPlan, PlanErr
 
 /// Whole lots split evenly; the first `total % levels` legs (cheapest first) take one more.
 fn allocate_scale_sizes(total: &str, levels: u32, sz_decimals: u32) -> Result<Vec<Big>, PlanError> {
-    let lots_per_unit = Big::pow10(sz_decimals);
+    let lots_per_unit = Big::parse(&format!("1e{sz_decimals}")).expect("power of ten");
     let total_lots = to_safe_big(total)?
-        .times(&lots_per_unit)?
+        .times(&lots_per_unit)
         .round(0, Rounding::Down);
     let level_count = Big::from_int(i64::from(levels));
-    let base_lots = total_lots
-        .div(&level_count, Rounding::HalfUp)?
-        .round(0, Rounding::Down);
-    let extra_lots = total_lots.minus(&base_lots.times(&level_count)?)?.to_f64();
+    let base_lots = div(&total_lots, &level_count, Rounding::HalfUp)?.round(0, Rounding::Down);
+    let extra_lots = total_lots.minus(&base_lots.times(&level_count)).to_number();
     let one = Big::from_int(1);
     (0..levels)
         .map(|index| {
             let lots = if f64::from(index) < extra_lots {
-                base_lots.plus(&one)?
+                base_lots.plus(&one)
             } else {
                 base_lots.clone()
             };
-            Ok(lots.div(&lots_per_unit, Rounding::HalfUp)?)
+            div(&lots, &lots_per_unit, Rounding::HalfUp)
         })
         .collect()
 }
@@ -659,7 +643,7 @@ fn market_close(
     let limit_px = market_price(side, &close.mark_px, close.slippage_bps)?;
     let limit_px = price(&limit_px, market, side, PriceRounding::Aggressive)?;
     let size = if reverse {
-        let doubled = to_safe_big(&close.size)?.times(&Big::from_int(2))?;
+        let doubled = to_safe_big(&close.size)?.times(&Big::from_int(2));
         size(&doubled.to_fixed(), market)?
     } else {
         size(&close.size, market)?
@@ -688,12 +672,12 @@ fn limit_close(market: &Market, close: &LimitClose) -> Result<OrderPlan, PlanErr
 }
 
 fn swap_order(market: &Market, swap: &Swap) -> Result<OrderPlan, PlanError> {
-    let bps = Big::from_f64(swap.slippage_bps).ok_or(PlanError::InvalidNumber)?;
-    let multiplier = Big::from_int(1).plus(&bps.div(&Big::from_int(10_000), Rounding::HalfUp)?)?;
+    let bps = Big::from_f64(swap.slippage_bps).map_err(|_| PlanError::InvalidNumber)?;
+    let multiplier = Big::from_int(1).plus(&div(&bps, &Big::from_int(10_000), Rounding::HalfUp)?);
     let mark = to_safe_big(&swap.mark_px)?;
     let limit_px = match swap.side {
-        Side::Buy => mark.times(&multiplier)?,
-        Side::Sell => mark.div(&multiplier, Rounding::HalfUp)?,
+        Side::Buy => mark.times(&multiplier),
+        Side::Sell => div(&mark, &multiplier, Rounding::HalfUp)?,
     };
     let limit_px = price(
         &limit_px.to_fixed(),
@@ -742,9 +726,9 @@ fn min_order_value(market: &Market) -> Big {
     })
 }
 
-fn notional(size: &str, price: &str) -> Result<Big, PlanError> {
-    let parse = |value: &str| Big::parse(value).map(|big| big.expect("wire decimals parse"));
-    Ok(parse(size)?.times(&parse(price)?)?)
+fn notional(size: &str, price: &str) -> Big {
+    let parse = |value: &str| Big::parse(value).expect("wire decimals parse");
+    parse(size).times(&parse(price))
 }
 
 /// `getMinNotionalError`: reduce-only legs are exempt, except on outcome markets.
@@ -753,7 +737,7 @@ fn check_min_notional(orders: &[OrderWire], market: &Market) -> Result<(), PlanE
     let minimum = min_order_value(market);
     for order in orders {
         if (is_outcome || !order.reduce_only)
-            && notional(order.size.as_str(), order.price.as_str())? < minimum
+            && notional(order.size.as_str(), order.price.as_str()) < minimum
         {
             return Err(if is_outcome {
                 PlanError::BelowOutcomeMinNotional
@@ -768,8 +752,7 @@ fn check_min_notional(orders: &[OrderWire], market: &Market) -> Result<(), PlanE
 fn build_twap(market: &Market, twap: &TwapEntry) -> Result<TwapWire, PlanError> {
     let size = size(&twap.size, market)?;
     if market.kind() == MarketKind::Outcome
-        && to_safe_big(&twap.mark_px)?
-            .times(&Big::parse(size.as_str())?.expect("a wire decimal"))?
+        && to_safe_big(&twap.mark_px)?.times(&Big::parse(size.as_str()).expect("a wire decimal"))
             < min_order_value(market)
     {
         return Err(PlanError::BelowOutcomeMinNotional);

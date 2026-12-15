@@ -3,7 +3,6 @@
 
 use serde::Serialize;
 
-use super::big::Big;
 use super::outcome_label::{OutcomeInfos, OutcomeTime, get_outcome_label};
 use super::state::{
     AccountMode, AccountState, CollateralSource, Ledger, MAIN_DEX, MainTransfer, ReadyAccount,
@@ -11,6 +10,7 @@ use super::state::{
     get_transfer_limit,
 };
 use super::transfer::{Venue, VenueRoute};
+use crate::big::Big;
 use crate::market::{
     DEFAULT_QUOTE_TOKEN, Dex, Market, OutcomeCoin, QuoteToken, parse_outcome_coin,
 };

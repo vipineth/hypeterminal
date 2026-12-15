@@ -1,7 +1,8 @@
 //! big.js 7 (`apps/terminal` pins it) as a value type: the same digits, the same signs of zero,
 //! the same rounding, so every amount the web app computes comes out here byte for byte.
 //! Each algorithm is a line-by-line port of `node_modules/big.js/big.mjs` with the default
-//! configuration (`DP = 20`, `RM = 1`, `NE = -7`, `PE = 21`, not strict).
+//! configuration (`DP = 20`, `RM = 1`, `NE = -7`, `PE = 21`, not strict). Every big.js
+//! calculation in the crate runs through this one type.
 
 use std::cmp::Ordering;
 use std::fmt;
@@ -52,6 +53,10 @@ impl Big {
             e: 0,
             c: vec![0],
         }
+    }
+
+    pub fn from_int(n: i64) -> Self {
+        Self::parse(&n.to_string()).expect("an integer is numeric")
     }
 
     /// `new Big(string)`: the `NUMERIC` grammar, untrimmed.
@@ -140,6 +145,11 @@ impl Big {
 
     pub fn is_zero(&self) -> bool {
         !self.is_nonzero()
+    }
+
+    /// big.js `x.e`: the power of ten of the leading digit, 0 for zero.
+    pub fn exponent(&self) -> i64 {
+        self.e
     }
 
     pub fn abs(&self) -> Self {
@@ -315,6 +325,11 @@ impl Big {
 
     /// `x.div(y)` to [`DP`] decimal places, half up. `None` for a zero divisor, where big.js throws.
     pub fn div(&self, y: &Self) -> Option<Self> {
+        self.div_rm(y, Rounding::HalfUp)
+    }
+
+    /// `x.div(y)` under a constructor whose `RM` is `rm`.
+    pub fn div_rm(&self, y: &Self, rm: Rounding) -> Option<Self> {
         let a = &self.c;
         let b = &y.c;
         let k_sign = if self.s == y.s { 1 } else { -1 };
@@ -418,12 +433,7 @@ impl Big {
             c: qc,
         };
         if qi > p {
-            round(
-                &mut q,
-                p,
-                Rounding::HalfUp,
-                r.first().is_some_and(Option::is_some),
-            );
+            round(&mut q, p, rm, r.first().is_some_and(Option::is_some));
         }
         Some(q)
     }
@@ -432,6 +442,13 @@ impl Big {
     pub fn round(&self, dp: i64, rm: Rounding) -> Self {
         let mut x = self.clone();
         round(&mut x, dp + self.e + 1, rm, false);
+        x
+    }
+
+    /// `x.prec(sd, rm)`: to `sd` significant digits.
+    pub fn prec(&self, sd: i64, rm: Rounding) -> Self {
+        let mut x = self.clone();
+        round(&mut x, sd, rm, false);
         x
     }
 
@@ -698,7 +715,29 @@ mod tests {
     }
 
     #[test]
-    fn divides_to_twenty_places_half_up() {
+    fn parses_and_prints_like_big_js() {
+        for (input, fixed) in [
+            ("4.2e3", "4200"),
+            ("4.2E-3", "0.0042"),
+            (".5", "0.5"),
+            ("5.", "5"),
+            ("-000123.4500", "-123.45"),
+            ("-0", "0"),
+            ("1e-7", "0.0000001"),
+        ] {
+            assert_eq!(big(input).to_fixed(), fixed, "{input}");
+        }
+        for invalid in ["", " 1", "+5", "1e", "e5", "0x10", "NaN", "1.2.3", "."] {
+            assert_eq!(Big::parse(invalid), Err(InvalidNumber), "{invalid:?}");
+        }
+        assert_eq!(big("1.5").to_fixed_dp(2), "1.50");
+        assert_eq!(big("-0.5").to_fixed_dp(2), "-0.50");
+        assert_eq!(Big::zero().to_fixed_dp(2), "0.00");
+        assert_eq!(Big::from_int(-42).to_fixed(), "-42");
+    }
+
+    #[test]
+    fn divides_to_twenty_places() {
         assert_eq!(
             big("1").div(&big("3")).unwrap().to_fixed(),
             "0.33333333333333333333"
@@ -707,6 +746,43 @@ mod tests {
             big("2").div(&big("3")).unwrap().to_fixed(),
             "0.66666666666666666667"
         );
+        let down = big("2").div_rm(&big("3"), Rounding::Down).unwrap();
+        assert_eq!(down.to_fixed(), "0.66666666666666666666");
+        let up = big("-1").div_rm(&big("3"), Rounding::Up).unwrap();
+        assert_eq!(up.to_fixed(), "-0.33333333333333333334");
         assert_eq!(big("1").div(&big("0")), None);
+    }
+
+    #[test]
+    fn rounds_in_each_mode() {
+        assert_eq!(big("2.5").round(0, Rounding::HalfUp).to_fixed(), "3");
+        assert_eq!(big("-2.5").round(0, Rounding::HalfUp).to_fixed(), "-3");
+        assert_eq!(big("-2.5").round(0, Rounding::Down).to_fixed(), "-2");
+        assert_eq!(big("2.01").round(1, Rounding::Up).to_fixed(), "2.1");
+        assert_eq!(big("123456.7").prec(5, Rounding::Up).to_fixed(), "123460");
+        assert_eq!(big("9.99999").prec(5, Rounding::Up).to_fixed(), "10");
+    }
+
+    #[test]
+    fn converts_numbers_like_js() {
+        assert_eq!(Big::from_f64(25.5).unwrap().to_fixed(), "25.5");
+        assert_eq!(Big::from_f64(0.1).unwrap().to_fixed(), "0.1");
+        assert_eq!(
+            Big::from_f64(1e21).unwrap().to_fixed(),
+            "1".to_owned() + &"0".repeat(21)
+        );
+        assert!(Big::from_f64(f64::NAN).is_err());
+        assert_eq!(big("0.1").to_number(), 0.1);
+    }
+
+    #[test]
+    fn clamps_absurd_exponents() {
+        assert_eq!(big("1e99999999999999999999").exponent(), MAX_EXPONENT);
+        assert_eq!(
+            big("1e-99999999999999999999")
+                .round(3, Rounding::Up)
+                .to_fixed(),
+            "0.001"
+        );
     }
 }

@@ -2,8 +2,8 @@
 //! size in the ticket's unit. Port of `getSizeFromInput` and `getSizeForPercent` in
 //! `apps/terminal/src/domain/trade/order/size.ts`, including where they go through doubles.
 
-use super::PlanError;
-use super::big::{Big, Rounding};
+use super::{PlanError, div};
+use crate::big::{Big, Rounding};
 use crate::order_format::Side;
 
 pub const QUOTE_SIZE_DECIMALS: u32 = 2;
@@ -16,7 +16,7 @@ pub enum SizeMode {
 
 /// `new Big(number)`, which throws on NaN and the infinities.
 fn big(value: f64) -> Result<Big, PlanError> {
-    Big::from_f64(value).ok_or(PlanError::InvalidNumber)
+    Big::from_f64(value).map_err(|_| PlanError::InvalidNumber)
 }
 
 /// `getSizeFromInput`: the base size a typed amount stands for, `"0"` when there is none. Quote
@@ -33,12 +33,11 @@ pub fn size_from_input(
     if mode == SizeMode::Base {
         return Ok(input.to_fixed());
     }
-    let Some(px) = Big::from_f64(price).filter(|px| px > &Big::zero()) else {
+    let Some(px) = Big::from_f64(price).ok().filter(|px| px > &Big::zero()) else {
         return Ok("0".into());
     };
-    Ok(input
-        .div(&px, Rounding::HalfUp)?
-        .round(sz_decimals, Rounding::Down)
+    Ok(div(&input, &px, Rounding::HalfUp)?
+        .round(i64::from(sz_decimals), Rounding::Down)
         .to_fixed())
 }
 
@@ -64,17 +63,17 @@ pub struct PercentInput {
 /// `getSizeForPercent`: the size-field text for a slider position. Empty when there is nothing to
 /// size against.
 pub fn size_for_percent(input: &PercentInput) -> Result<String, PlanError> {
-    let pct = big(input.pct)?.div(&Big::from_int(100), Rounding::HalfUp)?;
+    let pct = div(&big(input.pct)?, &Big::from_int(100), Rounding::HalfUp)?;
     let quote_mode = input.mode == SizeMode::Quote;
     if input.is_spot {
         let balance = input.spot_balance;
         return match (input.side, quote_mode) {
             (Side::Buy, true) => Ok(big(balance.quote_available)?
-                .times(&pct)?
-                .round(QUOTE_SIZE_DECIMALS, Rounding::Down)
+                .times(&pct)
+                .round(i64::from(QUOTE_SIZE_DECIMALS), Rounding::Down)
                 .to_fixed_dp(QUOTE_SIZE_DECIMALS)),
             (Side::Buy, false) => Ok(format_size_value(
-                big(input.max_size)?.times(&pct)?.to_f64(),
+                big(input.max_size)?.times(&pct).to_number(),
                 input.sz_decimals,
             )),
             (Side::Sell, true) => {
@@ -82,12 +81,12 @@ pub fn size_for_percent(input: &PercentInput) -> Result<String, PlanError> {
                     return Ok(String::new());
                 }
                 let lots = big(balance.base_available)?
-                    .times(&pct)?
-                    .round(input.sz_decimals, Rounding::Down);
+                    .times(&pct)
+                    .round(i64::from(input.sz_decimals), Rounding::Down);
                 quote_size_for_percent(&lots, input.price, input.sz_decimals)
             }
             (Side::Sell, false) => Ok(format_size_value(
-                big(balance.base_available)?.times(&pct)?.to_f64(),
+                big(balance.base_available)?.times(&pct).to_number(),
                 input.sz_decimals,
             )),
         };
@@ -95,15 +94,15 @@ pub fn size_for_percent(input: &PercentInput) -> Result<String, PlanError> {
     if input.max_size <= 0.0 {
         return Ok(String::new());
     }
-    let size = big(input.max_size)?.times(&pct)?;
+    let size = big(input.max_size)?.times(&pct);
     if quote_mode {
         if input.price <= 0.0 {
             return Ok(String::new());
         }
-        let lots = size.round(input.sz_decimals, Rounding::Down);
+        let lots = size.round(i64::from(input.sz_decimals), Rounding::Down);
         return quote_size_for_percent(&lots, input.price, input.sz_decimals);
     }
-    Ok(format_size_value(size.to_f64(), input.sz_decimals))
+    Ok(format_size_value(size.to_number(), input.sz_decimals))
 }
 
 /// `getSizeValueForModeToggle`: the size field's text after switching units. Base sizes become
@@ -133,8 +132,8 @@ fn quote_size_for_lots(
     sz_decimals: u32,
 ) -> Result<Option<String>, PlanError> {
     let quote = lots
-        .times(&big(price)?)?
-        .round(QUOTE_SIZE_DECIMALS, Rounding::Up)
+        .times(&big(price)?)
+        .round(i64::from(QUOTE_SIZE_DECIMALS), Rounding::Up)
         .to_fixed_dp(QUOTE_SIZE_DECIMALS);
     let back: f64 = size_from_input(&quote, SizeMode::Quote, price, sz_decimals)?
         .parse()
@@ -146,8 +145,8 @@ fn quote_size_for_percent(lots: &Big, price: f64, sz_decimals: u32) -> Result<St
     match quote_size_for_lots(lots, price, sz_decimals)? {
         Some(quote) => Ok(quote),
         None => Ok(lots
-            .times(&big(price)?)?
-            .round(QUOTE_SIZE_DECIMALS, Rounding::Down)
+            .times(&big(price)?)
+            .round(i64::from(QUOTE_SIZE_DECIMALS), Rounding::Down)
             .to_fixed_dp(QUOTE_SIZE_DECIMALS)),
     }
 }
@@ -159,6 +158,6 @@ fn format_size_value(value: f64, decimals: u32) -> String {
     }
     Big::from_f64(value)
         .expect("finite")
-        .round(decimals, Rounding::Down)
+        .round(i64::from(decimals), Rounding::Down)
         .to_fixed()
 }

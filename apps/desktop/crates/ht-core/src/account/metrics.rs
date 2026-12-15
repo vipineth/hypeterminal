@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use super::big::{Big, InvalidNumber};
+use crate::big::{Big, InvalidNumber};
 use crate::order_format::Side;
 
 /// `LIQUIDATION_BUFFER_FACTOR`: the share of `price / leverage` an estimate moves.

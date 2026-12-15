@@ -3526,7 +3526,6 @@ version = "0.0.1"
 dependencies = [
  "hex",
  "k256",
- "num-bigint",
  "rmp-serde",
  "rust_decimal",
  "serde",

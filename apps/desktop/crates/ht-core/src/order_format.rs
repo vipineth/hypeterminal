@@ -3,13 +3,11 @@
 //! `formatTriggerPxForOrder` and `formatSizeForOrder` in `apps/terminal/src/domain/trade/orders.ts`,
 //! including the `@nktkas/hyperliquid` `formatPrice`/`formatSize` pass they end with.
 //!
-//! Rounding is exact on the input's own digits, like big.js, so any input the web app formats
-//! comes out the same here.
+//! Rounding runs on [`Big`], so any input the web app formats comes out the same here.
 
-use std::cmp::Ordering;
 use std::fmt;
 
-use crate::js;
+use crate::big::{Big, Rounding};
 use crate::market::{
     HL_PERP_PRICE_MAX_DECIMALS, HL_SPOT_PRICE_MAX_DECIMALS, Market, MarketKind,
     OUTCOME_PRICE_DECIMALS,
@@ -17,6 +15,7 @@ use crate::market::{
 
 pub const HL_PRICE_MAX_SIG_FIGS: u32 = 5;
 
+/// Integer digits past this are refused instead of printed.
 const MAX_INTEGER_DIGITS: i64 = 1_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,7 +114,7 @@ pub fn format_price_for_order(
     side: Side,
     rounding: PriceRounding,
 ) -> Result<PriceWire, OrderFormatError> {
-    let value = Positive::parse(price, OrderFormatError::InvalidPrice)?;
+    let value = parse_positive(price, OrderFormatError::InvalidPrice)?;
     let aggressive = rounding == PriceRounding::Aggressive;
     let limit = if market.kind == MarketKind::Outcome && aggressive {
         clamp_outcome_slippage(value, side)
@@ -132,60 +131,48 @@ pub fn format_trigger_px_for_order(
     side: Side,
     tpsl: TpSl,
 ) -> Result<PriceWire, OrderFormatError> {
-    let value = Positive::parse(price, OrderFormatError::InvalidPrice)?;
+    let value = parse_positive(price, OrderFormatError::InvalidPrice)?;
     let fires_on_rise = (side == Side::Buy) == (tpsl == TpSl::Sl);
     format_price_on_tick(&value, market, fires_on_rise)
 }
 
 /// A size truncated to the market's lot.
 pub fn format_size_for_order(size: &str, sz_decimals: u32) -> Result<SizeWire, OrderFormatError> {
-    let value = Positive::parse(size, OrderFormatError::InvalidSize)?;
-    let on_lot = value
-        .round_dp(sz_decimals, false)
-        .ok_or(OrderFormatError::InvalidSize)?;
-    Ok(SizeWire(on_lot.to_plain()))
+    let value = parse_positive(size, OrderFormatError::InvalidSize)?;
+    let on_lot = round_dp(&value, sz_decimals, false).ok_or(OrderFormatError::InvalidSize)?;
+    Ok(SizeWire(on_lot.to_fixed()))
 }
 
-fn clamp_outcome_slippage(value: Positive, side: Side) -> Positive {
+fn clamp_outcome_slippage(value: Big, side: Side) -> Big {
     let tick = OUTCOME_PRICE_DECIMALS as usize;
-    let power = -i64::from(OUTCOME_PRICE_DECIMALS);
     match side {
-        Side::Buy => value.min(Positive {
-            digits: vec![9; tick],
-            power,
-        }),
-        Side::Sell => value.max(Positive {
-            digits: vec![1],
-            power,
-        }),
+        Side::Buy => value.min(Big::parse(&format!("0.{}", "9".repeat(tick))).expect("constant")),
+        Side::Sell => value.max(Big::parse(&format!("1e-{tick}")).expect("constant")),
     }
 }
 
 fn format_price_on_tick(
-    value: &Positive,
+    value: &Big,
     market: PricedMarket,
     rounds_up: bool,
 ) -> Result<PriceWire, OrderFormatError> {
     if market.kind == MarketKind::Outcome {
-        return match value.round_dp(OUTCOME_PRICE_DECIMALS, rounds_up) {
-            Some(on_tick) if on_tick.integer_digits() <= 0 => Ok(PriceWire(on_tick.to_plain())),
+        return match round_dp(value, OUTCOME_PRICE_DECIMALS, rounds_up) {
+            Some(on_tick) if on_tick < Big::from_int(1) => Ok(PriceWire(on_tick.to_fixed())),
             _ => Err(OrderFormatError::InvalidPrice),
         };
     }
     let decimals = max_price_decimals(market);
-    let on_decimals = value
-        .round_dp(decimals, rounds_up)
-        .ok_or(OrderFormatError::InvalidPrice)?;
-    sdk_format_price(&on_decimals.to_sig_figs(rounds_up), market)
+    let on_decimals = round_dp(value, decimals, rounds_up).ok_or(OrderFormatError::InvalidPrice)?;
+    sdk_format_price(&to_sig_figs(&on_decimals, rounds_up), market)
 }
 
 /// `formatPrice` from `@nktkas/hyperliquid/utils`: truncate to the decimal cap, then to five
 /// significant figures unless the price is an integer, and refuse zero.
-fn sdk_format_price(price: &Positive, market: PricedMarket) -> Result<PriceWire, OrderFormatError> {
-    let truncated = price
-        .round_dp(max_price_decimals(market), false)
-        .ok_or(OrderFormatError::InvalidPrice)?;
-    Ok(PriceWire(truncated.to_sig_figs(false).to_plain()))
+fn sdk_format_price(price: &Big, market: PricedMarket) -> Result<PriceWire, OrderFormatError> {
+    let truncated =
+        round_dp(price, max_price_decimals(market), false).ok_or(OrderFormatError::InvalidPrice)?;
+    Ok(PriceWire(to_sig_figs(&truncated, false).to_fixed()))
 }
 
 /// `maxDecimals - szDecimals`, never below zero.
@@ -198,142 +185,32 @@ fn max_price_decimals(market: PricedMarket) -> u32 {
     max.saturating_sub(market.sz_decimals)
 }
 
-/// A positive decimal, exactly: `digits * 10^power`, with no leading or trailing zero digits.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Positive {
-    digits: Vec<u8>,
-    power: i64,
+/// big.js's grammar after `trim()`. Anything else, zero or a negative number is `not_positive`.
+fn parse_positive(input: &str, not_positive: OrderFormatError) -> Result<Big, OrderFormatError> {
+    let value = Big::to_big(input)
+        .filter(|value| *value > Big::zero())
+        .ok_or(not_positive)?;
+    if value.exponent() + 1 > MAX_INTEGER_DIGITS {
+        return Err(OrderFormatError::OutOfRange);
+    }
+    Ok(value)
 }
 
-impl Positive {
-    /// big.js's grammar after `trim()`: `-?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?`, case-insensitive.
-    /// Anything else, zero or a negative number is `not_positive`.
-    fn parse(input: &str, not_positive: OrderFormatError) -> Result<Self, OrderFormatError> {
-        let text = js::trim(input);
-        if text.starts_with('-') {
-            return Err(not_positive);
-        }
-        let (mantissa, exponent) = match text.find(['e', 'E']) {
-            Some(at) => (&text[..at], Some(&text[at + 1..])),
-            None => (text, None),
-        };
-        let (int, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
-        let is_digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
-        if !is_digits(int) || !is_digits(frac) || (int.is_empty() && frac.is_empty()) {
-            return Err(not_positive);
-        }
-        let exponent = match exponent {
-            None => 0,
-            Some(exponent) => {
-                let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
-                if digits.is_empty() || !is_digits(digits) {
-                    return Err(not_positive);
-                }
-                // Far past any representable string either way; stay clear of overflow.
-                let limit = i64::MAX / 4;
-                exponent.parse::<i64>().map_or(
-                    if exponent.starts_with('-') {
-                        -limit
-                    } else {
-                        limit
-                    },
-                    |e| e.clamp(-limit, limit),
-                )
-            }
-        };
-        let digits = int.bytes().chain(frac.bytes()).map(|b| b - b'0').collect();
-        let value = Self::new(digits, exponent - frac.len() as i64).ok_or(not_positive)?;
-        if value.integer_digits() > MAX_INTEGER_DIGITS {
-            return Err(OrderFormatError::OutOfRange);
-        }
-        Ok(value)
-    }
-
-    /// Strips zero digits from both ends. `None` when nothing but zeros is left.
-    fn new(mut digits: Vec<u8>, mut power: i64) -> Option<Self> {
-        while digits.last() == Some(&0) {
-            digits.pop();
-            power += 1;
-        }
-        let leading = digits.iter().take_while(|&&d| d == 0).count();
-        digits.drain(..leading);
-        (!digits.is_empty()).then_some(Self { digits, power })
-    }
-
-    /// Digits left of the decimal point; zero or less below 1.
-    fn integer_digits(&self) -> i64 {
-        self.digits.len() as i64 + self.power
-    }
-
-    /// Drops every digit below `10^lowest`. Anything dropped is nonzero (no trailing zeros), so
-    /// rounding up always adds one unit at `10^lowest`. `None` when the result is zero.
-    fn cut_below(&self, lowest: i64, up: bool) -> Option<Self> {
-        if self.power >= lowest {
-            return Some(self.clone());
-        }
-        let cut = usize::try_from(lowest - self.power).unwrap_or(usize::MAX);
-        let mut kept = self.digits[..self.digits.len().saturating_sub(cut)].to_vec();
-        if up {
-            // Add one at 10^lowest: the last non-9 digit absorbs it and the 9s after it become
-            // trailing zeros; all 9s carry into a new leading 1.
-            let len = kept.len() as i64;
-            return match kept.iter().rposition(|&d| d != 9) {
-                Some(at) => {
-                    kept[at] += 1;
-                    kept.truncate(at + 1);
-                    Self::new(kept, lowest + len - (at as i64 + 1))
-                }
-                None => Self::new(vec![1], lowest + len),
-            };
-        }
-        Self::new(kept, lowest)
-    }
-
-    /// Big's `round(dp, roundDown | roundUp)`.
-    fn round_dp(&self, dp: u32, up: bool) -> Option<Self> {
-        self.cut_below(-i64::from(dp), up)
-    }
-
-    /// Big's `prec(5, mode)`, skipped for integers as both the web app and the SDK do.
-    fn to_sig_figs(&self, up: bool) -> Self {
-        let extra = self
-            .digits
-            .len()
-            .saturating_sub(HL_PRICE_MAX_SIG_FIGS as usize);
-        if self.power >= 0 || extra == 0 {
-            return self.clone();
-        }
-        self.cut_below(self.power + extra as i64, up)
-            .expect("keeps five nonzero-leading digits")
-    }
-
-    /// Plain notation, like `Big#toFixed()` and `Decimal#toFixed()` with no argument.
-    fn to_plain(&self) -> String {
-        let digits: String = self.digits.iter().map(|&d| char::from(b'0' + d)).collect();
-        let decimals = usize::try_from(-self.power).unwrap_or(0);
-        if self.power >= 0 {
-            digits + &"0".repeat(self.power as usize)
-        } else if digits.len() > decimals {
-            let (int, frac) = digits.split_at(digits.len() - decimals);
-            format!("{int}.{frac}")
-        } else {
-            format!("0.{}{digits}", "0".repeat(decimals - digits.len()))
-        }
-    }
+fn rounding(up: bool) -> Rounding {
+    if up { Rounding::Up } else { Rounding::Down }
 }
 
-impl Ord for Positive {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.integer_digits()
-            .cmp(&other.integer_digits())
-            .then_with(|| self.digits.cmp(&other.digits))
-    }
+/// Big's `round(dp, roundDown | roundUp)`. `None` when the result is zero.
+fn round_dp(value: &Big, dp: u32, up: bool) -> Option<Big> {
+    Some(value.round(i64::from(dp), rounding(up))).filter(|on_tick| !on_tick.is_zero())
 }
 
-impl PartialOrd for Positive {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
+/// Big's `prec(5, mode)`, skipped for integers as both the web app and the SDK do.
+fn to_sig_figs(value: &Big, up: bool) -> Big {
+    if value.round(0, Rounding::Down) == *value {
+        return value.clone();
     }
+    value.prec(i64::from(HL_PRICE_MAX_SIG_FIGS), rounding(up))
 }
 
 #[cfg(test)]
@@ -341,14 +218,16 @@ mod tests {
     use super::*;
 
     fn parse(input: &str) -> Result<String, OrderFormatError> {
-        Positive::parse(input, OrderFormatError::InvalidPrice).map(|value| value.to_plain())
+        parse_positive(input, OrderFormatError::InvalidPrice).map(|value| value.to_fixed())
     }
 
     fn round(input: &str, dp: u32, up: bool) -> Option<String> {
-        Positive::parse(input, OrderFormatError::InvalidPrice)
-            .unwrap()
-            .round_dp(dp, up)
-            .map(|value| value.to_plain())
+        round_dp(
+            &parse_positive(input, OrderFormatError::InvalidPrice).unwrap(),
+            dp,
+            up,
+        )
+        .map(|value| value.to_fixed())
     }
 
     #[test]

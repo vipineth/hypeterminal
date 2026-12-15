@@ -5,7 +5,7 @@
 //! matches big.js digit for digit.
 
 mod balances;
-pub mod big;
+pub use crate::big;
 mod metrics;
 mod numbers;
 mod open_orders;
