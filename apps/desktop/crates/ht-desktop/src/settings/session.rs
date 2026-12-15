@@ -1,5 +1,5 @@
 //! The window's root: one network's data layer and the shell over it. Switching network builds a
-//! fresh session (clients, markets, account, feeds, shell) the way launch does, then drops the
+//! fresh session (clients, markets, account, trading, feeds, shell) the way launch does, then drops the
 //! old one, whose streams end with it. The web reloads the page instead.
 
 use std::rc::Rc;
@@ -21,7 +21,7 @@ use crate::hl::{Connection, Hyperliquid};
 use crate::markets::{Markets, MarketsUpdate};
 use crate::shell::Shell;
 use crate::store::{SelectedMarket, Store};
-use crate::trade::{Exchange, HlExchange};
+use crate::trade::{Exchange, HlExchange, Trading, TradingGlobal, random_plan_id};
 
 /// What a network hands the session.
 pub struct Parts {
@@ -116,6 +116,8 @@ impl Workspace {
 }
 
 /// Everything that belongs to one network. The account is that network's saved one, or none.
+/// Trading is new too: its exchange client signs only for this network, and a mainnet "yes, real
+/// funds" never outlives the session that asked for it.
 fn start(
     backend: &dyn Backend,
     network: Network,
@@ -138,7 +140,9 @@ fn start(
             cx,
         )
     });
-    Account::install(account, cx);
+    Account::install(account.clone(), cx);
+    let trading = cx.new(|_| Trading::new(account, Arc::new(random_plan_id)));
+    cx.set_global(TradingGlobal(trading));
     let selected = cx.new(|_| SelectedMarket::new(store.clone()));
     cx.new(|cx| Shell::new(markets, selected, connection, window, cx))
 }
