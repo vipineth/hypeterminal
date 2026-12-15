@@ -11,6 +11,7 @@ use gpui_kit::*;
 use ht_core::market::Market;
 use ht_hl::ws::ConnectionState;
 
+use crate::account::AccountButton;
 use crate::book;
 use crate::chart::Chart;
 use crate::format;
@@ -40,6 +41,7 @@ pub struct Shell {
     dock: Entity<DockArea>,
     focus: FocusHandle,
     selector: Option<(Entity<MarketSelector>, Subscription)>,
+    account: Option<Entity<AccountButton>>,
     _observers: Vec<Subscription>,
 }
 
@@ -69,6 +71,7 @@ impl Shell {
             dock,
             focus,
             selector: None,
+            account: AccountButton::for_header(cx),
             _observers: observers,
         };
         shell.fall_back_from_a_missing_market(&shell.markets, cx);
@@ -236,6 +239,7 @@ impl Shell {
                     .child(div().size(px(8.)).rounded_full().bg(connection_color))
                     .child(connection),
             )
+            .children(self.account.clone())
     }
 }
 

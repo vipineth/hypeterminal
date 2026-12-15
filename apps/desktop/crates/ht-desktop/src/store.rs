@@ -15,6 +15,15 @@ pub struct Settings {
     pub selected_market: Option<String>,
     /// `"mainnet"` (the default) or `"testnet"`.
     pub network: Option<String>,
+    /// The connected trading account. Its agent key is in the Keychain, never here.
+    pub account: Option<SavedAccount>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedAccount {
+    pub address: String,
+    /// `"mainnet"` or `"testnet"`: a key approved on one network does nothing on the other.
+    pub network: String,
 }
 
 impl Settings {
