@@ -9,6 +9,7 @@ use ht_core::market::{MetaPayloads, parse_markets};
 use ht_core::wire;
 use ht_hl::Network;
 use ht_hl::info::{InfoClient, InfoError, InfoRequest};
+use ht_hl::ws::types::AllDexsAssetCtxs;
 use ht_hl::ws::{ConnectionState, WsClient};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
@@ -19,8 +20,6 @@ use tokio::task::JoinSet;
 
 use crate::markets::{AssetCtx, MarketsUpdate};
 
-/// Volume, open interest and funding have no websocket feed in `ht-hl` yet, so they are re-read.
-const CTX_REFRESH: Duration = Duration::from_secs(60);
 const META_RETRY: Duration = Duration::from_secs(5);
 
 pub struct Hyperliquid {
@@ -49,7 +48,7 @@ impl Hyperliquid {
         }
     }
 
-    /// Loads every market, then keeps prices and contexts fresh until the receiver is dropped.
+    /// Loads every market and its context, then streams contexts until the receiver is dropped.
     pub fn market_updates(&self) -> UnboundedReceiver<MarketsUpdate> {
         let (tx, rx) = unbounded_channel();
         self.runtime
@@ -93,33 +92,75 @@ async fn stream_markets(info: InfoClient, ws: Arc<WsClient>, tx: UnboundedSender
     for issue in model.issues() {
         eprintln!("market model: {issue:?}");
     }
-    let dexes: Vec<Option<String>> = std::iter::once(None)
-        .chain(
-            payloads
-                .perp_dexs
-                .iter()
-                .flatten()
-                .map(|dex| Some(dex.name.clone())),
-        )
-        .collect();
+    let universes = perp_universes(&payloads);
     if tx.send(MarketsUpdate::Model(Arc::new(model))).is_err() {
         return;
     }
-    for dex in &dexes {
-        let mut feed = ws.all_mids(dex.as_deref());
-        let tx = tx.clone();
-        tokio::spawn(async move {
-            while let Some(frame) = feed.recv().await {
-                if tx.send(MarketsUpdate::Mids(frame.mids)).is_err() {
-                    break;
-                }
-            }
-        });
+    // Snapshots paint first; the feeds take over from there, as `useMarketsInfo` does.
+    let dexes: Vec<Option<String>> = universes
+        .iter()
+        .map(|(dex, _)| (!dex.is_empty()).then(|| dex.clone()))
+        .collect();
+    load_ctxs(&info, &dexes, &tx).await;
+    let mut perps = ws.all_dexs_asset_ctxs();
+    let mut spots = ws.spot_asset_ctxs();
+    loop {
+        let ctxs = tokio::select! {
+            Some(frame) = perps.recv() => named_perp_ctxs(&universes, frame),
+            Some(frame) = spots.recv() => frame
+                .into_iter()
+                .map(|ctx| (ctx.coin.clone(), ctx.into()))
+                .collect(),
+            () = tx.closed() => return,
+            else => return,
+        };
+        if tx.send(MarketsUpdate::Ctxs(ctxs)).is_err() {
+            return;
+        }
     }
-    while !tx.is_closed() {
-        refresh_ctxs(&info, &dexes, &tx).await;
-        tokio::time::sleep(CTX_REFRESH).await;
-    }
+}
+
+/// Each dex's name (`""` for the main dex) and its universe's names, in context order.
+fn perp_universes(payloads: &MetaPayloads) -> Vec<(String, Vec<String>)> {
+    payloads
+        .all_perp_metas
+        .iter()
+        .enumerate()
+        .map(|(index, meta)| {
+            let dex = payloads
+                .perp_dexs
+                .get(index)
+                .and_then(Option::as_ref)
+                .map_or_else(String::new, |dex| dex.name.clone());
+            let names = meta
+                .universe
+                .iter()
+                .map(|asset| asset.name.clone())
+                .collect();
+            (dex, names)
+        })
+        .collect()
+}
+
+/// Contexts are positional; pair each dex's with its universe. A dex listed after launch is skipped.
+fn named_perp_ctxs(
+    universes: &[(String, Vec<String>)],
+    frame: AllDexsAssetCtxs,
+) -> Vec<(String, AssetCtx)> {
+    frame
+        .ctxs
+        .into_iter()
+        .filter_map(|(dex, ctxs)| {
+            let (_, names) = universes.iter().find(|(name, _)| *name == dex)?;
+            Some(
+                names
+                    .clone()
+                    .into_iter()
+                    .zip(ctxs.into_iter().map(AssetCtx::from)),
+            )
+        })
+        .flatten()
+        .collect()
 }
 
 #[derive(Deserialize)]
@@ -139,7 +180,7 @@ struct SpotCtx {
     ctx: AssetCtx,
 }
 
-async fn refresh_ctxs(
+async fn load_ctxs(
     info: &InfoClient,
     dexes: &[Option<String>],
     tx: &UnboundedSender<MarketsUpdate>,

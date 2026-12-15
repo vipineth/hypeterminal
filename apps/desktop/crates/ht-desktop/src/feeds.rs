@@ -4,14 +4,15 @@ use std::sync::Arc;
 
 use gpui_kit::{App, Context, Task};
 use ht_core::book::{RawBook, RawLevel, RawTrade};
-use ht_hl::ws::types::{L2Book, Level, Trade};
+use ht_core::market::Market;
+use ht_hl::ws::types::{ActiveAssetCtx, ActiveSpotAssetCtx, L2Book, Level, Trade};
 use ht_hl::ws::{Feed, FeedData, WsClient};
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio::sync::watch;
 
 use crate::hl::Hyperliquid;
-use crate::markets::FRAME;
+use crate::markets::{AssetCtx, FRAME};
 
 /// One live subscription as the UI sees it. Dropping it unsubscribes.
 pub struct Stream<T> {
@@ -28,9 +29,29 @@ pub struct BookParams {
     pub mantissa: Option<u8>,
 }
 
+/// The coin a market's live context streams under. Spot answers on its own channel, so the kind
+/// picks the subscription.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CtxCoin {
+    Perp(String),
+    Spot(String),
+}
+
+impl CtxCoin {
+    /// Outcomes have no context feed.
+    pub fn of(market: &Market) -> Option<Self> {
+        match market {
+            Market::Perp(m) | Market::BuilderPerp(m) => Some(Self::Perp(m.name.clone())),
+            Market::Spot(m) => Some(Self::Spot(m.name.clone())),
+            Market::Outcome(_) => None,
+        }
+    }
+}
+
 pub trait Feeds {
     fn l2_book(&self, params: &BookParams) -> Stream<RawBook>;
     fn trades(&self, coin: &str) -> Stream<Vec<RawTrade>>;
+    fn asset_ctx(&self, coin: &CtxCoin) -> Stream<AssetCtx>;
 }
 
 /// The real feeds: the app's shared websocket.
@@ -62,6 +83,21 @@ impl Feeds for HlFeeds {
         forward(&self.runtime, self.ws.trades(coin), |trades: Vec<Trade>| {
             trades.into_iter().map(raw_trade).collect()
         })
+    }
+
+    fn asset_ctx(&self, coin: &CtxCoin) -> Stream<AssetCtx> {
+        match coin {
+            CtxCoin::Perp(coin) => forward(
+                &self.runtime,
+                self.ws.active_asset_ctx(coin),
+                |frame: ActiveAssetCtx| frame.ctx.into(),
+            ),
+            CtxCoin::Spot(coin) => forward(
+                &self.runtime,
+                self.ws.active_spot_asset_ctx(coin),
+                |frame: ActiveSpotAssetCtx| frame.ctx.into(),
+            ),
+        }
     }
 }
 
@@ -201,6 +237,7 @@ pub mod fake {
     pub struct FakeFeeds {
         pub books: RefCell<Vec<(BookParams, Sub<RawBook>)>>,
         pub trades: RefCell<Vec<(String, Sub<Vec<RawTrade>>)>>,
+        pub ctxs: RefCell<Vec<(CtxCoin, Sub<AssetCtx>)>>,
     }
 
     fn stream<T>() -> (Sub<T>, Stream<T>) {
@@ -225,6 +262,12 @@ pub mod fake {
         fn trades(&self, coin: &str) -> Stream<Vec<RawTrade>> {
             let (sub, stream) = stream();
             self.trades.borrow_mut().push((coin.to_owned(), sub));
+            stream
+        }
+
+        fn asset_ctx(&self, coin: &CtxCoin) -> Stream<AssetCtx> {
+            let (sub, stream) = stream();
+            self.ctxs.borrow_mut().push((coin.clone(), sub));
             stream
         }
     }

@@ -10,12 +10,17 @@ use ht_hl::Network;
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message;
 
-const FRAMES_PER_CHANNEL: [(&str, usize); 7] = [
+const FRAMES_PER_CHANNEL: [(&str, usize); 12] = [
     ("allMids", 2),
+    ("activeAssetCtx", 3),
+    ("activeSpotAssetCtx", 3),
+    ("allDexsAssetCtxs", 1),
+    ("spotAssetCtxs", 1),
+    ("bbo", 5),
     ("l2Book", 5),
     ("trades", 5),
     ("candle", 3),
-    ("subscriptionResponse", 4),
+    ("subscriptionResponse", 9),
     ("pong", 1),
     ("error", 1),
 ];
@@ -30,6 +35,12 @@ async fn main() {
         json!({ "type": "l2Book", "coin": "BTC", "nSigFigs": null, "mantissa": null }),
         json!({ "type": "trades", "coin": "BTC" }),
         json!({ "type": "candle", "coin": "BTC", "interval": "1m" }),
+        json!({ "type": "activeAssetCtx", "coin": "BTC" }),
+        // HYPE/USDC: spot contexts subscribe by `@<ctxIndex>` and arrive as `activeSpotAssetCtx`.
+        json!({ "type": "activeAssetCtx", "coin": "@107" }),
+        json!({ "type": "allDexsAssetCtxs" }),
+        json!({ "type": "spotAssetCtxs" }),
+        json!({ "type": "bbo", "coin": "BTC" }),
         json!({ "type": "candle", "coin": "BTC", "interval": "not-an-interval" }),
     ];
     for subscription in subscriptions {

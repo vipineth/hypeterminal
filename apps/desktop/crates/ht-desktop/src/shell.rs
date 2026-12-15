@@ -14,6 +14,7 @@ use ht_hl::ws::ConnectionState;
 use crate::account::AccountButton;
 use crate::book;
 use crate::chart::Chart;
+use crate::feeds::{Feeds, HlFeeds};
 use crate::format;
 use crate::hl::Connection;
 use crate::markets::{Load, Markets, pair_name};
@@ -55,6 +56,12 @@ impl Shell {
     ) -> Self {
         let focus = cx.focus_handle();
         focus.focus(window, cx);
+        if let Some(feeds) = HlFeeds::from_app(cx) {
+            let feeds = std::rc::Rc::new(feeds) as std::rc::Rc<dyn Feeds>;
+            markets.update(cx, |markets, cx| {
+                markets.follow(selected.clone(), feeds, cx)
+            });
+        }
         let observers = vec![
             cx.observe(&markets, |this, markets, cx| {
                 this.fall_back_from_a_missing_market(&markets, cx);
@@ -143,7 +150,12 @@ impl Shell {
         };
         let change: SharedString = format::change(change).into();
         let volume = ctx.and_then(|ctx| ctx.day_ntl_vlm.as_deref()?.parse().ok());
+        let oracle = format::price(
+            ctx.and_then(|ctx| ctx.oracle_px.as_deref()),
+            market.map_or(2, Market::price_decimals),
+        );
         let stats = [
+            ("market-oracle", "Oracle", oracle),
             ("market-volume", "24h Volume", format::usd_compact(volume)),
             (
                 "market-oi",
@@ -398,7 +410,11 @@ mod tests {
     use ht_hl::ws::ConnectionState;
     use tokio::sync::{mpsc, watch};
 
+    use std::rc::Rc;
+
     use super::{Shell, bind_keys};
+    use crate::feeds::fake::FakeFeeds;
+    use crate::feeds::{CtxCoin, Feeds};
     use crate::hl::Connection;
     use crate::markets::tests::{ctx, fake_model};
     use crate::markets::{Markets, MarketsUpdate};
@@ -409,15 +425,18 @@ mod tests {
 
     /// The real shell over a fake market list; no network.
     fn open_shell(cx: &mut TestAppContext, name: &str) -> AnyWindowHandle {
-        open_shell_with(cx, name, None).0
+        open_shell_with(cx, name, None).window
     }
 
-    /// Also returns the fake feed, for live updates.
-    fn open_shell_with(
-        cx: &mut TestAppContext,
-        name: &str,
-        saved: Option<&str>,
-    ) -> (AnyWindowHandle, mpsc::UnboundedSender<MarketsUpdate>) {
+    struct Opened {
+        window: AnyWindowHandle,
+        /// The market list and every market's context.
+        feed: mpsc::UnboundedSender<MarketsUpdate>,
+        /// The selected market's context stream.
+        feeds: Rc<FakeFeeds>,
+    }
+
+    fn open_shell_with(cx: &mut TestAppContext, name: &str, saved: Option<&str>) -> Opened {
         cx.update(|cx| {
             gpui_kit::init(cx);
             theme::init(cx);
@@ -444,6 +463,10 @@ mod tests {
             });
         }
         let selected = cx.new(|_| SelectedMarket::new(Store::in_dir(&dir)));
+        let feeds = Rc::new(FakeFeeds::default());
+        markets.update(cx, |markets, cx| {
+            markets.follow(selected.clone(), feeds.clone() as Rc<dyn Feeds>, cx)
+        });
         let (_, state) = watch::channel(ConnectionState::Open);
         let connection = cx.new(|cx| Connection::new(state, cx));
         cx.run_until_parked();
@@ -451,7 +474,11 @@ mod tests {
             let shell = cx.new(|cx| Shell::new(markets, selected, connection, window, cx));
             Root::new(shell, window, cx)
         });
-        (window.into(), tx)
+        Opened {
+            window: window.into(),
+            feed: tx,
+            feeds,
+        }
     }
 
     fn header(window: &Window) -> String {
@@ -488,21 +515,91 @@ mod tests {
         .unwrap();
     }
 
-    #[gpui_kit::test]
-    async fn the_header_shows_the_mark_not_the_mid(cx: &mut TestAppContext) {
-        let (window, feed) = open_shell_with(cx, "mark", None);
-        feed.send(MarketsUpdate::Mids(
-            [("BTC".to_string(), "100500".to_string())].into(),
-        ))
-        .unwrap();
-        cx.executor().advance_clock(crate::markets::FRAME);
-        cx.run_until_parked();
+    fn price(cx: &mut TestAppContext, window: AnyWindowHandle) -> String {
         cx.update_window(window, |_, window, cx| {
             window.render_frame(cx);
-            assert_eq!(window.find("market-price").label(), Some("$100,000"));
-            assert_eq!(window.find("market-change").label(), Some("+5.26%"));
+            window.find("market-price").label().unwrap().to_owned()
+        })
+        .unwrap()
+    }
+
+    #[gpui_kit::test]
+    async fn a_live_context_frame_updates_the_header_within_one_frame(cx: &mut TestAppContext) {
+        let Opened { window, feeds, .. } = open_shell_with(cx, "live", None);
+        let live = |feeds: &FakeFeeds, mark: &str| {
+            let ctxs = feeds.ctxs.borrow();
+            let (coin, sub) = ctxs.last().unwrap();
+            assert_eq!(*coin, CtxCoin::Perp("BTC".into()));
+            sub.data.send(ctx(mark, "95000", "1000")).unwrap();
+        };
+
+        live(&feeds, "101000");
+        cx.run_until_parked();
+        assert_eq!(
+            price(cx, window),
+            "$101,000",
+            "the first frame shows at once"
+        );
+        cx.update_window(window, |_, window, _| {
+            assert_eq!(window.find("market-oracle").label(), Some("$101,000"));
+            assert_eq!(window.find("market-change").label(), Some("+6.32%"));
+            assert_eq!(window.find("market-volume").label(), Some("$1.00K"));
         })
         .unwrap();
+
+        live(&feeds, "101001");
+        live(&feeds, "101002");
+        cx.run_until_parked();
+        assert_eq!(
+            price(cx, window),
+            "$101,000",
+            "later frames wait for the next frame"
+        );
+        cx.executor().advance_clock(crate::markets::FRAME);
+        cx.run_until_parked();
+        assert_eq!(
+            price(cx, window),
+            "$101,002",
+            "and then only the newest shows"
+        );
+    }
+
+    #[gpui_kit::test]
+    async fn the_live_context_follows_the_selected_market(cx: &mut TestAppContext) {
+        let Opened { window, feeds, .. } = open_shell_with(cx, "follow", None);
+        cx.update_window(window, |_, window, cx| window.press("cmd-k", cx))
+            .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            window.try_find("market-search").is_some()
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| window.input("purr", cx))
+            .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            row_labels(window).first().map(String::as_str) == Some("PURR/USDC")
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| window.press("enter", cx))
+            .unwrap();
+        cx.wait_for(window, WAIT, |window, _| header(window) == "PURR/USDC")
+            .await;
+        cx.run_until_parked();
+        {
+            let ctxs = feeds.ctxs.borrow();
+            let coins: Vec<_> = ctxs.iter().map(|(coin, _)| coin.clone()).collect();
+            assert_eq!(
+                coins,
+                [
+                    CtxCoin::Perp("BTC".into()),
+                    CtxCoin::Spot("PURR/USDC".into())
+                ],
+                "a spot pair streams by its API name; the server refuses `@0`"
+            );
+            assert!(ctxs[0].1.is_closed(), "switching away unsubscribes");
+            ctxs[1].1.data.send(ctx("3333", "3000", "1")).unwrap();
+        }
+        cx.run_until_parked();
+        assert_eq!(price(cx, window), "$3,333");
     }
 
     #[gpui_kit::test]
@@ -580,7 +677,7 @@ mod tests {
 
     #[gpui_kit::test]
     async fn the_highlight_follows_its_market_through_live_resorts(cx: &mut TestAppContext) {
-        let (window, feed) = open_shell_with(cx, "resort", None);
+        let Opened { window, feed, .. } = open_shell_with(cx, "resort", None);
         cx.update_window(window, |_, window, cx| {
             window.press("cmd-k", cx);
             window.press("down", cx);
@@ -641,7 +738,7 @@ mod tests {
 
     #[gpui_kit::test]
     async fn a_saved_market_is_restored(cx: &mut TestAppContext) {
-        let (window, _) = open_shell_with(cx, "saved", Some("SOL"));
+        let window = open_shell_with(cx, "saved", Some("SOL")).window;
         cx.update_window(window, |_, window, cx| {
             window.render_frame(cx);
             assert_eq!(header(window), "SOL-USDC");
@@ -651,7 +748,7 @@ mod tests {
 
     #[gpui_kit::test]
     async fn a_missing_saved_market_falls_back_to_btc(cx: &mut TestAppContext) {
-        let (window, _) = open_shell_with(cx, "missing", Some("DELISTED"));
+        let window = open_shell_with(cx, "missing", Some("DELISTED")).window;
         cx.wait_for(window, WAIT, |window, _| header(window) == "BTC-USDC")
             .await;
     }

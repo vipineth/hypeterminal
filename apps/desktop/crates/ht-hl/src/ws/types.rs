@@ -70,6 +70,63 @@ pub struct Candle {
     pub trades: u64,
 }
 
+/// A perp's context, from `activeAssetCtx` or `allDexsAssetCtxs`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PerpAssetCtx {
+    pub funding: String,
+    pub open_interest: String,
+    pub prev_day_px: String,
+    pub day_ntl_vlm: String,
+    pub premium: Option<String>,
+    pub oracle_px: String,
+    pub mark_px: String,
+    pub mid_px: Option<String>,
+    pub impact_pxs: Option<Vec<String>>,
+    pub day_base_vlm: String,
+}
+
+/// A spot pair's context, from `activeSpotAssetCtx` or `spotAssetCtxs`. `coin` is `PURR/USDC` or `@<index>`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpotAssetCtx {
+    pub prev_day_px: String,
+    pub day_ntl_vlm: String,
+    pub mark_px: String,
+    pub mid_px: Option<String>,
+    pub circulating_supply: String,
+    pub coin: String,
+    pub total_supply: String,
+    pub day_base_vlm: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActiveAssetCtx {
+    pub coin: String,
+    pub ctx: PerpAssetCtx,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActiveSpotAssetCtx {
+    pub coin: String,
+    pub ctx: SpotAssetCtx,
+}
+
+/// Every perp dex's contexts, positional like each dex's `meta` universe. The main dex is `""`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AllDexsAssetCtxs {
+    pub ctxs: Vec<(String, Vec<PerpAssetCtx>)>,
+}
+
+/// Best bid and offer; a side is `null` when it is empty.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bbo {
+    pub coin: String,
+    pub time: u64,
+    /// `[bid, ask]`.
+    pub bbo: [Option<Level>; 2],
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SubscriptionResponse {
     pub method: String,
@@ -83,6 +140,11 @@ pub enum WsData {
     L2Book(L2Book),
     Trades(Vec<Trade>),
     Candle(Candle),
+    ActiveAssetCtx(ActiveAssetCtx),
+    ActiveSpotAssetCtx(ActiveSpotAssetCtx),
+    AllDexsAssetCtxs(AllDexsAssetCtxs),
+    SpotAssetCtxs(Vec<SpotAssetCtx>),
+    Bbo(Bbo),
 }
 
 impl WsData {
@@ -92,6 +154,11 @@ impl WsData {
             WsData::L2Book(_) => "l2Book",
             WsData::Trades(_) => "trades",
             WsData::Candle(_) => "candle",
+            WsData::ActiveAssetCtx(_) => "activeAssetCtx",
+            WsData::ActiveSpotAssetCtx(_) => "activeSpotAssetCtx",
+            WsData::AllDexsAssetCtxs(_) => "allDexsAssetCtxs",
+            WsData::SpotAssetCtxs(_) => "spotAssetCtxs",
+            WsData::Bbo(_) => "bbo",
         }
     }
 }
@@ -127,6 +194,11 @@ pub fn parse_frame(text: &str) -> serde_json::Result<ServerFrame> {
         "l2Book" => ServerFrame::Data(WsData::L2Book(data(raw)?)),
         "trades" => ServerFrame::Data(WsData::Trades(data(raw)?)),
         "candle" => ServerFrame::Data(WsData::Candle(data(raw)?)),
+        "activeAssetCtx" => ServerFrame::Data(WsData::ActiveAssetCtx(data(raw)?)),
+        "activeSpotAssetCtx" => ServerFrame::Data(WsData::ActiveSpotAssetCtx(data(raw)?)),
+        "allDexsAssetCtxs" => ServerFrame::Data(WsData::AllDexsAssetCtxs(data(raw)?)),
+        "spotAssetCtxs" => ServerFrame::Data(WsData::SpotAssetCtxs(data(raw)?)),
+        "bbo" => ServerFrame::Data(WsData::Bbo(data(raw)?)),
         "subscriptionResponse" => ServerFrame::SubscriptionResponse(data(raw)?),
         "pong" => ServerFrame::Pong,
         "error" => ServerFrame::Error(data(raw)?),

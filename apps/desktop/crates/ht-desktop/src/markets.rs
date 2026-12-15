@@ -1,33 +1,62 @@
-//! Every market and its live context, as one GPUI entity fed by the network side over a channel.
+//! Every market and its live context, as one GPUI entity. The network side sends the market list
+//! and every market's context over a channel; the selected market's context also streams on its own.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui_kit::{Context, Task};
+use gpui_kit::{Context, Entity, Subscription, Task};
 use ht_core::market::{Market, MarketKind, MarketModel};
+use ht_hl::ws::types::{PerpAssetCtx, SpotAssetCtx};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use serde::Deserialize;
 use tokio::sync::mpsc::UnboundedReceiver;
 
+use crate::feeds::{CtxCoin, Feeds, Live};
+use crate::store::SelectedMarket;
+
 /// Updates are applied at most once per frame, however fast they arrive.
 pub const FRAME: Duration = Duration::from_millis(16);
 
-/// A market's context from `metaAndAssetCtxs` or `spotMetaAndAssetCtxs`. Numbers stay API strings.
-/// Spot contexts carry no open interest or funding.
+/// A market's context, from the info snapshots on launch and the context feeds after. Numbers stay
+/// API strings. Spot contexts carry no oracle price, open interest or funding.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetCtx {
     /// The price every view shows, as on the web.
     pub mark_px: Option<String>,
-    /// Refreshed by `allMids` between context snapshots. Not shown: the web shows the mark.
-    pub mid_px: Option<String>,
+    pub oracle_px: Option<String>,
     pub prev_day_px: Option<String>,
     pub day_ntl_vlm: Option<String>,
     pub open_interest: Option<String>,
     pub funding: Option<String>,
+}
+
+impl From<PerpAssetCtx> for AssetCtx {
+    fn from(ctx: PerpAssetCtx) -> Self {
+        Self {
+            mark_px: Some(ctx.mark_px),
+            oracle_px: Some(ctx.oracle_px),
+            prev_day_px: Some(ctx.prev_day_px),
+            day_ntl_vlm: Some(ctx.day_ntl_vlm),
+            open_interest: Some(ctx.open_interest),
+            funding: Some(ctx.funding),
+        }
+    }
+}
+
+impl From<SpotAssetCtx> for AssetCtx {
+    fn from(ctx: SpotAssetCtx) -> Self {
+        Self {
+            mark_px: Some(ctx.mark_px),
+            prev_day_px: Some(ctx.prev_day_px),
+            day_ntl_vlm: Some(ctx.day_ntl_vlm),
+            ..Self::default()
+        }
+    }
 }
 
 impl AssetCtx {
@@ -70,10 +99,8 @@ pub fn pair_name(market: &Market) -> &str {
 #[derive(Debug, Clone)]
 pub enum MarketsUpdate {
     Model(Arc<MarketModel>),
-    /// Context snapshots keyed by market name.
+    /// Contexts keyed by market name.
     Ctxs(Vec<(String, AssetCtx)>),
-    /// One `allMids` frame: coin to mid price.
-    Mids(HashMap<String, String>),
     Failed(String),
 }
 
@@ -82,7 +109,6 @@ pub enum MarketsUpdate {
 pub struct Batch {
     model: Option<Arc<MarketModel>>,
     ctxs: HashMap<String, AssetCtx>,
-    mids: HashMap<String, String>,
     failed: Option<String>,
 }
 
@@ -90,13 +116,7 @@ impl Batch {
     pub fn push(&mut self, update: MarketsUpdate) {
         match update {
             MarketsUpdate::Model(model) => self.model = Some(model),
-            MarketsUpdate::Ctxs(ctxs) => {
-                for (name, ctx) in ctxs {
-                    self.mids.remove(&name);
-                    self.ctxs.insert(name, ctx);
-                }
-            }
-            MarketsUpdate::Mids(mids) => self.mids.extend(mids),
+            MarketsUpdate::Ctxs(ctxs) => self.ctxs.extend(ctxs),
             MarketsUpdate::Failed(error) => self.failed = Some(error),
         }
     }
@@ -113,7 +133,22 @@ pub struct Markets {
     model: Arc<MarketModel>,
     ctxs: HashMap<String, AssetCtx>,
     load: Load,
+    follow: Option<Follow>,
     _pump: Task<()>,
+}
+
+/// The selected market's `activeAssetCtx` stream, as the web's header subscribes to it.
+struct Follow {
+    selected: Entity<SelectedMarket>,
+    feeds: Rc<dyn Feeds>,
+    active: Option<Active>,
+    _observer: Subscription,
+}
+
+struct Active {
+    name: String,
+    coin: CtxCoin,
+    _live: Live,
 }
 
 impl Markets {
@@ -128,6 +163,7 @@ impl Markets {
                 }
                 let applied = this.update(cx, |markets, cx| {
                     markets.apply(batch);
+                    markets.stream_selected(cx);
                     cx.notify();
                 });
                 if applied.is_err() {
@@ -140,7 +176,61 @@ impl Markets {
             model: Arc::default(),
             ctxs: HashMap::new(),
             load: Load::Loading,
+            follow: None,
             _pump: pump,
+        }
+    }
+
+    /// Streams the selected market's context from now on, switching with the selection.
+    pub fn follow(
+        &mut self,
+        selected: Entity<SelectedMarket>,
+        feeds: Rc<dyn Feeds>,
+        cx: &mut Context<Self>,
+    ) {
+        let observer = cx.observe(&selected, |markets, _, cx| markets.stream_selected(cx));
+        self.follow = Some(Follow {
+            selected,
+            feeds,
+            active: None,
+            _observer: observer,
+        });
+        self.stream_selected(cx);
+    }
+
+    /// Idempotent: keeps the stream while the selected market resolves to the same coin.
+    fn stream_selected(&mut self, cx: &mut Context<Self>) {
+        let Some(follow) = &mut self.follow else {
+            return;
+        };
+        let name = follow.selected.read(cx).name().to_string();
+        let coin = self.model.market(&name).and_then(CtxCoin::of);
+        let current = follow
+            .active
+            .as_ref()
+            .map(|active| (&active.name, &active.coin));
+        if current == coin.as_ref().map(|coin| (&name, coin)) {
+            return;
+        }
+        follow.active = coin.map(|coin| Active {
+            _live: Live::spawn(
+                follow.feeds.asset_ctx(&coin),
+                cx,
+                Self::apply_selected,
+                |_, _| {},
+            ),
+            name,
+            coin,
+        });
+    }
+
+    fn apply_selected(&mut self, mut ctxs: Vec<AssetCtx>) {
+        let name = self
+            .follow
+            .as_ref()
+            .and_then(|follow| follow.active.as_ref());
+        if let (Some(active), Some(ctx)) = (name, ctxs.pop()) {
+            self.ctxs.insert(active.name.clone(), ctx);
         }
     }
 
@@ -150,9 +240,6 @@ impl Markets {
             self.load = Load::Ready;
         }
         self.ctxs.extend(batch.ctxs);
-        for (coin, mid) in batch.mids {
-            self.ctxs.entry(coin).or_default().mid_px = Some(mid);
-        }
         if let Some(error) = batch.failed
             && self.load != Load::Ready
         {
@@ -222,7 +309,7 @@ pub mod tests {
     pub fn ctx(price: &str, prev: &str, volume: &str) -> AssetCtx {
         AssetCtx {
             mark_px: Some(price.into()),
-            mid_px: None,
+            oracle_px: Some(price.into()),
             prev_day_px: Some(prev.into()),
             day_ntl_vlm: Some(volume.into()),
             open_interest: Some("10".into()),
@@ -246,33 +333,18 @@ pub mod tests {
     }
 
     #[test]
-    fn derived_numbers_use_the_mark_not_the_mid() {
-        let mut ctx = ctx("100", "80", "1");
-        ctx.mid_px = Some("120".into());
-        assert_eq!(ctx.change_24h(), Some(25.0));
-        assert_eq!(ctx.oi_usd(), Some(1000.0));
-    }
-
-    #[test]
-    fn a_batch_keeps_the_latest_value_per_coin() {
+    fn a_batch_keeps_the_latest_context_per_market() {
         let mut batch = Batch::default();
-        batch.push(MarketsUpdate::Mids(HashMap::from([(
-            "BTC".into(),
-            "1".into(),
-        )])));
-        batch.push(MarketsUpdate::Mids(HashMap::from([
-            ("BTC".into(), "2".into()),
-            ("ETH".into(), "3".into()),
-        ])));
+        batch.push(MarketsUpdate::Ctxs(vec![
+            ("BTC".into(), ctx("1", "1", "1")),
+            ("ETH".into(), ctx("3", "3", "3")),
+        ]));
         batch.push(MarketsUpdate::Ctxs(vec![(
-            "ETH".into(),
-            ctx("4", "4", "4"),
+            "BTC".into(),
+            ctx("2", "2", "2"),
         )]));
-        assert_eq!(batch.mids, HashMap::from([("BTC".into(), "2".into())]));
-        assert!(
-            !batch.mids.contains_key("ETH"),
-            "a newer snapshot replaces an older mid"
-        );
+        assert_eq!(batch.ctxs["BTC"].mark_px.as_deref(), Some("2"));
+        assert_eq!(batch.ctxs["ETH"].mark_px.as_deref(), Some("3"));
     }
 
     #[gpui_kit::test]
@@ -286,29 +358,23 @@ pub mod tests {
         });
 
         tx.send(MarketsUpdate::Model(fake_model())).unwrap();
-        tx.send(MarketsUpdate::Ctxs(vec![(
-            "BTC".into(),
-            ctx("100", "80", "5"),
-        )]))
-        .unwrap();
         for px in 0..50 {
-            let mids = HashMap::from([("BTC".to_string(), format!("{}", 100 + px))]);
-            tx.send(MarketsUpdate::Mids(mids)).unwrap();
+            let update = ("BTC".to_string(), ctx(&format!("{}", 100 + px), "80", "5"));
+            tx.send(MarketsUpdate::Ctxs(vec![update])).unwrap();
         }
         cx.run_until_parked();
 
         markets.read_with(cx, |markets, _| {
             assert_eq!(markets.load(), &Load::Ready);
-            assert_eq!(markets.ctx("BTC").unwrap().mid_px.as_deref(), Some("149"));
-            assert_eq!(markets.ctx("BTC").unwrap().change_24h(), Some(25.0));
+            assert_eq!(markets.ctx("BTC").unwrap().mark_px.as_deref(), Some("149"));
             assert_eq!(markets.tradable().count(), 6);
         });
-        assert_eq!(notified.get(), 1, "52 updates in one frame notify once");
+        assert_eq!(notified.get(), 1, "51 updates in one frame notify once");
 
-        tx.send(MarketsUpdate::Mids(HashMap::from([(
+        tx.send(MarketsUpdate::Ctxs(vec![(
             "BTC".into(),
-            "7".into(),
-        )])))
+            ctx("7", "80", "5"),
+        )]))
         .unwrap();
         cx.run_until_parked();
         assert_eq!(notified.get(), 1, "the next update waits for the frame");
@@ -316,8 +382,37 @@ pub mod tests {
         cx.run_until_parked();
         assert_eq!(notified.get(), 2);
         markets.read_with(cx, |markets, _| {
-            assert_eq!(markets.ctx("BTC").unwrap().mid_px.as_deref(), Some("7"));
+            assert_eq!(markets.ctx("BTC").unwrap().mark_px.as_deref(), Some("7"));
         });
+    }
+
+    #[test]
+    fn live_contexts_keep_what_the_header_shows() {
+        let frame = |channel: &str| {
+            let path = format!(
+                "{}/../ht-hl/tests/fixtures/{channel}.jsonl",
+                env!("CARGO_MANIFEST_DIR")
+            );
+            let line = std::fs::read_to_string(path).unwrap();
+            let value: serde_json::Value =
+                serde_json::from_str(line.lines().next().unwrap()).unwrap();
+            value["data"]["ctx"].clone()
+        };
+        let perp: PerpAssetCtx = serde_json::from_value(frame("activeAssetCtx")).unwrap();
+        let perp = AssetCtx::from(perp);
+        assert!(perp.mark_px.is_some() && perp.oracle_px.is_some() && perp.funding.is_some());
+        assert!(perp.change_24h().is_some() && perp.oi_usd().is_some());
+        let spot: SpotAssetCtx = serde_json::from_value(frame("activeSpotAssetCtx")).unwrap();
+        let spot = AssetCtx::from(spot);
+        assert!(spot.mark_px.is_some() && spot.change_24h().is_some());
+        assert_eq!(
+            (
+                spot.oracle_px.as_deref(),
+                spot.funding.as_deref(),
+                spot.oi_usd()
+            ),
+            (None, None, None)
+        );
     }
 
     #[gpui_kit::test]

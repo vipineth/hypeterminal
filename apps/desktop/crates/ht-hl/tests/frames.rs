@@ -28,13 +28,28 @@ fn typed_data(data: &WsData) -> Value {
         WsData::L2Book(value) => serde_json::to_value(value),
         WsData::Trades(value) => serde_json::to_value(value),
         WsData::Candle(value) => serde_json::to_value(value),
+        WsData::ActiveAssetCtx(value) => serde_json::to_value(value),
+        WsData::ActiveSpotAssetCtx(value) => serde_json::to_value(value),
+        WsData::AllDexsAssetCtxs(value) => serde_json::to_value(value),
+        WsData::SpotAssetCtxs(value) => serde_json::to_value(value),
+        WsData::Bbo(value) => serde_json::to_value(value),
     }
     .unwrap()
 }
 
 #[test]
 fn recorded_data_frames_round_trip_through_the_typed_form() {
-    for channel in ["allMids", "l2Book", "trades", "candle"] {
+    for channel in [
+        "allMids",
+        "l2Book",
+        "trades",
+        "candle",
+        "activeAssetCtx",
+        "activeSpotAssetCtx",
+        "allDexsAssetCtxs",
+        "spotAssetCtxs",
+        "bbo",
+    ] {
         for line in fixture_lines(channel) {
             let ServerFrame::Data(data) = parse_frame(&line).unwrap() else {
                 panic!("{channel} decoded as something else: {line}")
@@ -71,11 +86,11 @@ fn recorded_envelope_frames_decode() {
 
 #[test]
 fn unmodeled_channels_are_reported_not_rejected() {
-    let frame = parse_frame(r#"{"channel":"bbo","data":{"coin":"BTC"}}"#).unwrap();
+    let frame = parse_frame(r#"{"channel":"twapStates","data":{}}"#).unwrap();
     assert_eq!(
         frame,
         ServerFrame::Other {
-            channel: "bbo".into()
+            channel: "twapStates".into()
         }
     );
 }
