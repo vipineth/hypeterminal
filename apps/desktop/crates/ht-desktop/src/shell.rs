@@ -15,6 +15,7 @@ use ht_hl::ws::ConnectionState;
 use crate::account::{AccountButton, AccountGlobal};
 use crate::book;
 use crate::chart::Chart;
+use crate::favorites::{Favorites, FavoritesStrip};
 use crate::feeds::{Feeds, HlFeeds};
 use crate::format;
 use crate::hl::Connection;
@@ -69,6 +70,8 @@ pub struct Shell {
     dock: Entity<DockArea>,
     focus: FocusHandle,
     selector: Option<(Entity<MarketSelector>, Subscription)>,
+    favorites: Entity<Favorites>,
+    favorites_strip: Entity<FavoritesStrip>,
     account: Option<Entity<AccountButton>>,
     /// Order toasts and the mainnet confirmation, over everything.
     trade_overlay: Option<Entity<TradeOverlay>>,
@@ -102,6 +105,11 @@ impl Shell {
             cx.observe(&connection, |_, _, cx| cx.notify()),
         ];
         let dock = trading_layout(&markets, &selected, window, cx);
+        let store = selected.read(cx).store().clone();
+        let favorites = cx.new(|_| Favorites::new(store));
+        let favorites_strip = cx.new(|cx| {
+            FavoritesStrip::new(favorites.clone(), markets.clone(), selected.clone(), cx)
+        });
         let shell = Self {
             markets,
             selected,
@@ -109,6 +117,8 @@ impl Shell {
             dock,
             focus,
             selector: None,
+            favorites,
+            favorites_strip,
             account: AccountButton::for_header(cx),
             trade_overlay: Trading::for_app(cx)
                 .map(|trading| cx.new(|cx| TradeOverlay::new(trading, cx))),
@@ -136,7 +146,8 @@ impl Shell {
             return;
         }
         let (markets, selected) = (self.markets.clone(), self.selected.clone());
-        let selector = cx.new(|cx| MarketSelector::new(markets, selected, window, cx));
+        let favorites = self.favorites.clone();
+        let selector = cx.new(|cx| MarketSelector::new(markets, selected, favorites, window, cx));
         let dismissed = cx.subscribe_in(
             &selector,
             window,
@@ -333,6 +344,7 @@ impl Render for Shell {
                 )
             })
             .child(self.header(cx))
+            .child(self.favorites_strip.clone())
             .child(div().flex_1().min_h_0().child(self.dock.clone()))
             .when_some(selector, |shell, selector| {
                 shell.child(deferred(
@@ -467,7 +479,7 @@ impl Render for Placeholder {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::time::Duration;
 
     use gpui_kit::base::Root;
@@ -487,22 +499,26 @@ mod tests {
     use crate::store::{SelectedMarket, Settings, Store};
     use crate::theme;
 
-    const WAIT: Duration = Duration::from_secs(2);
+    pub(crate) const WAIT: Duration = Duration::from_secs(2);
 
     /// The real shell over a fake market list; no network.
     fn open_shell(cx: &mut TestAppContext, name: &str) -> AnyWindowHandle {
         open_shell_with(cx, name, None).window
     }
 
-    struct Opened {
-        window: AnyWindowHandle,
+    pub(crate) struct Opened {
+        pub window: AnyWindowHandle,
         /// The market list and every market's context.
-        feed: mpsc::UnboundedSender<MarketsUpdate>,
+        pub feed: mpsc::UnboundedSender<MarketsUpdate>,
         /// The selected market's context stream.
-        feeds: Rc<FakeFeeds>,
+        pub feeds: Rc<FakeFeeds>,
     }
 
-    fn open_shell_with(cx: &mut TestAppContext, name: &str, saved: Option<&str>) -> Opened {
+    pub(crate) fn open_shell_with(
+        cx: &mut TestAppContext,
+        name: &str,
+        saved: Option<&str>,
+    ) -> Opened {
         cx.update(|cx| {
             gpui_kit::init(cx);
             theme::init(cx);
@@ -547,11 +563,11 @@ mod tests {
         }
     }
 
-    fn header(window: &Window) -> String {
+    pub(crate) fn header(window: &Window) -> String {
         window.find("market-button").label().unwrap().to_owned()
     }
 
-    fn row_labels(window: &Window) -> Vec<String> {
+    pub(crate) fn row_labels(window: &Window) -> Vec<String> {
         window
             .elements()
             .into_iter()
@@ -737,7 +753,7 @@ mod tests {
             window.press("enter", cx);
         })
         .unwrap();
-        cx.wait_for(window, WAIT, |window, _| header(window) == "SOL-USDC")
+        cx.wait_for(window, WAIT, |window, _| header(window) == "ETH-USDC")
             .await;
     }
 
@@ -749,20 +765,20 @@ mod tests {
             window.press("down", cx);
         })
         .unwrap();
-        // SOL (second by volume) is highlighted; a volume spike moves it to the top.
+        // ETH (the second favourite by volume) is highlighted; a volume spike moves it to the top.
         feed.send(MarketsUpdate::Ctxs(vec![(
-            "SOL".into(),
-            ctx("150", "150", "5000"),
+            "ETH".into(),
+            ctx("3000", "3100", "5000"),
         )]))
         .unwrap();
         cx.executor().advance_clock(crate::markets::FRAME);
         cx.wait_for(window, WAIT, |window, _| {
-            row_labels(window).first().map(String::as_str) == Some("SOL-USDC")
+            row_labels(window).first().map(String::as_str) == Some("ETH-USDC")
         })
         .await;
         cx.update_window(window, |_, window, cx| window.press("enter", cx))
             .unwrap();
-        cx.wait_for(window, WAIT, |window, _| header(window) == "SOL-USDC")
+        cx.wait_for(window, WAIT, |window, _| header(window) == "ETH-USDC")
             .await;
     }
 
@@ -784,7 +800,11 @@ mod tests {
             assert_eq!(row_labels(window), ["ETHX-USDC"]);
             window.click("scope-perp", cx);
             window.render_frame(cx);
-            assert_eq!(row_labels(window), ["BTC-USDC", "SOL-USDC", "ETH-USDC"]);
+            assert_eq!(
+                row_labels(window),
+                ["BTC-USDC", "ETH-USDC", "SOL-USDC"],
+                "the default favourites BTC and ETH pin first"
+            );
             assert_eq!(window.find("scope-perp").selected(), Some(true));
         })
         .unwrap();
