@@ -1,0 +1,32 @@
+# The connect dialog on the real app. The verify profile keeps keys in memory, never the Keychain,
+# and no real key is typed: the first link is junk, the second carries Hardhat's public dev key #0
+# and is for testnet, so the mainnet app refuses both before any network call.
+windows
+wait 1500
+move id:account-button label:Connect
+click id:account-button
+wait 500
+move id:connect-link
+screenshot $OUT/connect-dialog.png
+click id:connect-link
+type https://app.example.com/link#not-a-real-link
+click id:connect-submit
+wait 300
+move id:connect-error label:"That is not a HypeTerminal link. Copy the whole link again."
+screenshot $OUT/connect-invalid.png
+click id:connect-link
+type https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHgwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMGFhIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IlRlc3RuZXQiLCJ2YWxpZFVudGlsIjo0MTAyNDQ0ODAwMDAwfQ
+click id:connect-submit
+wait 300
+move id:connect-error label:"This link is for Testnet, but the app is on Mainnet."
+move id:account-button label:Connect
+# The API wallet form.
+click id:connect-mode-key
+wait 300
+move id:connect-address
+move id:connect-key
+screenshot $OUT/connect-api-wallet.png
+key escape
+wait 500
+move id:account-button label:Connect
+quit

@@ -1,3 +1,4 @@
+mod account;
 mod book;
 mod chart;
 mod feeds;
@@ -11,9 +12,11 @@ mod theme;
 mod trades;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use gpui_kit::*;
 
+use crate::account::{Account, InfoAgentCheck, keystore};
 use crate::hl::{Connection, Hyperliquid};
 use crate::markets::Markets;
 use crate::shell::Shell;
@@ -37,7 +40,12 @@ fn data_dir() -> PathBuf {
 
 fn main() {
     let store = Store::in_dir(&data_dir());
-    let hyperliquid = Hyperliquid::start(store.load().network());
+    let network = store.load().network();
+    let hyperliquid = Hyperliquid::start(network);
+    let check = Arc::new(InfoAgentCheck {
+        runtime: hyperliquid.runtime.clone(),
+        info: hyperliquid.info.clone(),
+    });
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
@@ -46,6 +54,9 @@ fn main() {
             shell::bind_keys(cx);
             let markets = cx.new(|cx| Markets::new(hyperliquid.market_updates(), cx));
             let connection = cx.new(|cx| Connection::new(hyperliquid.ws.watch_state(), cx));
+            let keys = keystore::for_this_launch();
+            let account = cx.new(|cx| Account::new(network, store.clone(), keys, check, cx));
+            Account::install(account, cx);
             let selected = cx.new(|_| SelectedMarket::new(store));
             cx.set_global(chart::CandleSource::for_app(&hyperliquid));
             cx.set_global(hyperliquid);

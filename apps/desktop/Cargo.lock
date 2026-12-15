@@ -3556,9 +3556,11 @@ dependencies = [
  "ht-hl",
  "jiff 1.1.1",
  "rust_decimal",
+ "security-framework",
  "serde",
  "serde_json",
  "tokio",
+ "zeroize",
 ]
 
 [[package]]
