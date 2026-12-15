@@ -38,8 +38,8 @@ pub fn tokens(cx: &App) -> &'static Tokens {
     }
 }
 
-/// Installs both themes and shows dark, the web terminal's default.
-/// The kit's `Theme::change` (and the driver's `appearance`) switches between them.
+/// Installs both themes and shows dark, the web terminal's default. [`switch`] (and the driver's
+/// `appearance`) moves between them.
 pub fn init(cx: &mut App) {
     let font = cx
         .text_system()
@@ -112,4 +112,13 @@ fn colors(t: &Tokens) -> ThemeConfigColors {
         *slot = Some(color.hex());
     }
     c
+}
+
+/// Shows the saved theme. Settings call it; it does not save.
+pub fn switch(theme: crate::store::Theme, cx: &mut App) {
+    let mode = match theme {
+        crate::store::Theme::Dark => ThemeMode::Dark,
+        crate::store::Theme::Light => ThemeMode::Light,
+    };
+    Theme::change(mode, None, cx);
 }

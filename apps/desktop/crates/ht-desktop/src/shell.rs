@@ -22,6 +22,7 @@ use crate::hl::Connection;
 use crate::markets::{Load, Markets, pair_name};
 use crate::positions;
 use crate::selector::{self, MarketSelector, SelectorEvent};
+use crate::settings::{self, HeaderControls, OpenSettings};
 use crate::store::{DEFAULT_MARKET, SelectedMarket};
 use crate::theme;
 use crate::trade::panel::OrderEntryPanel;
@@ -49,10 +50,11 @@ pub fn install_app_menu(cx: &mut App) {
     cx.on_action(|_: &Quit, cx| cx.quit());
     cx.set_menus([Menu {
         name: ht_core::APP_NAME.into(),
-        items: vec![MenuItem::action(
-            format!("Quit {}", ht_core::APP_NAME),
-            Quit,
-        )],
+        items: vec![
+            MenuItem::action(settings::MENU_LABEL, OpenSettings),
+            MenuItem::separator(),
+            MenuItem::action(format!("Quit {}", ht_core::APP_NAME), Quit),
+        ],
         disabled: false,
     }]);
     cx.on_window_closed(|cx, _| {
@@ -77,6 +79,7 @@ pub struct Shell {
     trade_overlay: Option<Entity<TradeOverlay>>,
     /// The web's `TestnetBanner`: shown on testnet, so no one mistakes it for real funds.
     testnet: bool,
+    controls: Entity<HeaderControls>,
     _observers: Vec<Subscription>,
 }
 
@@ -125,6 +128,7 @@ impl Shell {
             testnet: cx
                 .try_global::<AccountGlobal>()
                 .is_some_and(|account| account.0.read(cx).network() == Network::Testnet),
+            controls: cx.new(HeaderControls::new),
             _observers: observers,
         };
         shell.fall_back_from_a_missing_market(&shell.markets, cx);
@@ -298,6 +302,7 @@ impl Shell {
                     .child(div().size(px(8.)).rounded_full().bg(connection_color))
                     .child(connection),
             )
+            .child(self.controls.clone())
             .children(self.account.clone())
     }
 }
