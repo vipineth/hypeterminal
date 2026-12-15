@@ -321,7 +321,7 @@ impl Harness {
     }
 
     fn toasts(&self, cx: &mut TestAppContext) -> Vec<String> {
-        let count = self.trading.read_with(cx, |t, _| t.toasts().to_vec());
+        let count = self.trading.read_with(cx, |t, cx| t.toasts(cx));
         count
             .iter()
             .filter_map(|toast| self.label(cx, &format!("order-toast-{}", toast.id)))
@@ -977,4 +977,101 @@ async fn the_leverage_editor_applies_only_to_the_asset_it_opened_for(cx: &mut Te
     h.account.update(cx, |account, cx| account.disconnect(cx));
     cx.run_until_parked();
     assert!(!h.exists(cx, "leverage-editor"));
+}
+
+#[gpui_kit::test]
+async fn an_old_reply_leaves_a_newer_ticket_alone(cx: &mut TestAppContext) {
+    let h = open(cx, "settle-bound", Network::Testnet);
+    h.connect(cx);
+    h.click(cx, "order-type-market");
+    h.fill(cx, "order-size", "0.02");
+    h.click(cx, "order-submit");
+    // While BTC is in flight the user moves on and types the next order.
+    h.fill(cx, "order-size", "0.05");
+    h.exchange.answer(Ok(resting(1)));
+    h.settle(cx);
+    assert_eq!(
+        h.input_text(cx, "order-size"),
+        "0.05",
+        "the reply for 0.02 does not clear the 0.05 typed since"
+    );
+    assert_eq!(h.toasts(cx).len(), 1, "the BTC toast still shows");
+
+    // Unchanged since submit: the reply clears it, as on the web.
+    h.click(cx, "order-submit");
+    h.exchange.answer(Ok(resting(2)));
+    h.settle(cx);
+    assert_eq!(h.input_text(cx, "order-size"), "");
+
+    // Untouched, but on another market by the time the reply lands: the ticket on screen is
+    // not the one sent, so it stays.
+    h.click(cx, "order-type-limit");
+    h.fill(cx, "order-limit-price", "50000");
+    h.fill(cx, "order-size", "0.001");
+    h.click(cx, "order-submit");
+    h.select(cx, "ETH");
+    h.exchange.answer(Ok(resting(3)));
+    h.settle(cx);
+    assert_eq!(h.input_text(cx, "order-limit-price"), "50000");
+}
+
+#[gpui_kit::test]
+async fn toasts_belong_to_the_account_that_sent_them(cx: &mut TestAppContext) {
+    let h = open(cx, "settle-account", Network::Testnet);
+    h.connect(cx);
+    h.click(cx, "order-type-market");
+    h.fill(cx, "order-size", "0.02");
+    h.click(cx, "order-submit");
+    assert_eq!(h.toasts(cx).len(), 1);
+    h.account.update(cx, |account, cx| {
+        account.disconnect(cx);
+        account.connect(
+            Credentials::ApiWallet {
+                address: "0x00000000000000000000000000000000000000bb".into(),
+                key: zeroize::Zeroizing::new(AGENT_KEY.to_owned()),
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    assert!(
+        h.toasts(cx).is_empty(),
+        "the old account's toast is not shown"
+    );
+    h.exchange.answer(Ok(resting(1)));
+    h.settle(cx);
+    assert!(
+        h.toasts(cx).is_empty(),
+        "nor is its reply, under the new account"
+    );
+}
+
+#[gpui_kit::test]
+async fn a_mainnet_write_waiting_for_its_yes_is_dropped_on_an_account_change(
+    cx: &mut TestAppContext,
+) {
+    let h = open(cx, "mainnet-account", Network::Mainnet);
+    h.connect(cx);
+    h.click(cx, "order-type-limit");
+    h.fill(cx, "order-limit-price", "50000");
+    h.fill(cx, "order-size", "0.001");
+    h.click(cx, "order-submit");
+    assert!(h.exists(cx, "mainnet-confirm"));
+    h.account.update(cx, |account, cx| {
+        account.disconnect(cx);
+        account.connect(
+            Credentials::ApiWallet {
+                address: "0x00000000000000000000000000000000000000bb".into(),
+                key: zeroize::Zeroizing::new(AGENT_KEY.to_owned()),
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    h.click(cx, "mainnet-confirm-send");
+    assert!(
+        h.exchange.sent().is_empty(),
+        "the old account's order is not signed for the new one"
+    );
+    assert!(!h.exists(cx, "mainnet-confirm"));
 }

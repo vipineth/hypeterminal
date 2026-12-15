@@ -829,7 +829,10 @@ pub fn submission(
         sl_price: None,
     };
     let reading = match &plan {
-        Plan::Twap(_) => Reading::Twap { label },
+        Plan::Twap(_) => Reading::Twap {
+            plan: stamp.plan_id,
+            label,
+        },
         Plan::Orders(orders) => {
             let trigger_price = |order: &ht_core::signing::OrderWire| match &order.kind {
                 OrderKind::Trigger {
@@ -860,6 +863,7 @@ pub fn submission(
                 label.sl_price = find(ht_core::signing::TpSl::Sl);
             }
             Reading::Ticket {
+                plan: stamp.plan_id,
                 label,
                 legs: orders.legs(),
                 sizes: orders
