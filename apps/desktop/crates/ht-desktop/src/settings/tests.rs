@@ -24,6 +24,7 @@ use crate::account::{AgentCheck, CheckResult, short_address};
 use crate::markets::MarketsUpdate;
 use crate::markets::tests::{ctx, fake_model};
 use crate::store::{SavedAccount, Settings, Store, Theme};
+use crate::trade::TradingGlobal;
 use crate::trade::fake::FakeExchange;
 use crate::{shell, theme};
 
@@ -231,6 +232,7 @@ fn open(cx: &mut TestAppContext, name: &str) -> Harness {
             address: account.to_string(),
             network: "testnet".into(),
         }),
+        favorites: Some(vec!["BTC".into(), "ETH".into()]),
         ..Settings::default()
     });
     let keys = Arc::new(MemoryStore::default());
@@ -271,8 +273,25 @@ fn open(cx: &mut TestAppContext, name: &str) -> Harness {
     }
 }
 
-fn label(window: &Window, id: &'static str) -> String {
+fn label(window: &Window, id: impl Into<gpui_kit::ElementId>) -> String {
     window.find(id).label().unwrap_or_default().to_owned()
+}
+
+/// The favourites strip's chips, by market label.
+fn favorite_chips(window: &Window) -> Vec<String> {
+    (0..4usize)
+        .filter_map(|index| window.try_find(("favorite-chip", index)))
+        .map(|chip| chip.label().unwrap_or_default().to_owned())
+        .collect()
+}
+
+/// The app's trading entity and the network of the account it signs for.
+fn trading(cx: &mut TestAppContext) -> (gpui_kit::EntityId, Network) {
+    cx.update(|cx| {
+        let trading = cx.global::<TradingGlobal>().0.clone();
+        let network = trading.read(cx).account().read(cx).network();
+        (trading.entity_id(), network)
+    })
 }
 
 fn dialogs(window: &Window) -> usize {
@@ -453,7 +472,11 @@ async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) 
             "the saved agent is testnet's"
         );
         assert!(window.try_find("network-badge").is_none());
+        assert_eq!(favorite_chips(window), ["BTC-USDC", "ETH-USDC"]);
+        assert_eq!(label(window, ("favorite-price", 0usize)), "$100,000");
     });
+    let (mainnet_trading, trading_network) = trading(cx);
+    assert_eq!(trading_network, Network::Mainnet);
     assert_eq!(h.backend.networks(), [Network::Mainnet]);
     assert!(
         h.backend.started.borrow()[0]
@@ -489,6 +512,16 @@ async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) 
         assert!(mainnet.checks.lock().unwrap().is_empty());
     }
     assert_eq!(h.store.load().network(), Network::Testnet);
+    let (testnet_trading, trading_network) = trading(cx);
+    assert_eq!(
+        trading_network,
+        Network::Testnet,
+        "trading signs for the new account"
+    );
+    assert_ne!(
+        testnet_trading, mainnet_trading,
+        "a new session starts with no mainnet confirmation"
+    );
     h.on(cx, |window, cx| {
         assert_eq!(dialogs(window), 0, "the dialog closes, as the web reloads");
         assert_eq!(
@@ -498,6 +531,12 @@ async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) 
         );
         assert_eq!(label(window, "network-badge"), "Testnet");
         assert_eq!(label(window, "account-button"), account);
+        assert_eq!(
+            favorite_chips(window),
+            ["BTC-USDC", "ETH-USDC"],
+            "the favourites strip survives the switch"
+        );
+        assert_eq!(label(window, ("favorite-price", 0usize)), "$45,000");
         // The new shell has the keyboard.
         window.press("cmd-k", cx);
     });
