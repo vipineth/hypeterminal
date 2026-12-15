@@ -1,0 +1,295 @@
+//! One table shape for every account tab: columns, then rows of cells, rendered as a virtual list.
+//! A row's accessibility label is its cells' text joined with ` | `, which is what tests read.
+
+use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::*;
+
+use crate::theme;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Default,
+    Muted,
+    Success,
+    Error,
+    Warning,
+    Brand,
+}
+
+impl Tone {
+    /// `getValueColorClass`: green from zero up, red below zero and for no value.
+    pub fn of(value: Option<f64>) -> Self {
+        match value {
+            Some(value) if value >= 0.0 => Tone::Success,
+            _ => Tone::Error,
+        }
+    }
+
+    pub fn color(self, cx: &App) -> Hsla {
+        let theme = cx.theme();
+        let tokens = theme::tokens(cx);
+        match self {
+            Tone::Default => theme.foreground,
+            Tone::Muted => theme.muted_foreground,
+            Tone::Success => tokens.text_success.hsla(),
+            Tone::Error => tokens.text_error.hsla(),
+            Tone::Warning => tokens.text_warning.hsla(),
+            Tone::Brand => tokens.text_brand.hsla(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Part {
+    pub text: SharedString,
+    pub tone: Tone,
+}
+
+impl Part {
+    pub fn new(text: impl Into<SharedString>, tone: Tone) -> Self {
+        Self {
+            text: text.into(),
+            tone,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum CellKind {
+    Text,
+    /// A row action that writes; order entry (M13) wires it.
+    Action,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cell {
+    /// The first line, in parts that may differ in color.
+    pub parts: Vec<Part>,
+    pub sub: Option<Part>,
+    /// The long (`true`) or short dot before an asset.
+    pub side: Option<bool>,
+    pub strong: bool,
+    pub kind: CellKind,
+}
+
+impl Cell {
+    pub fn text(text: impl Into<SharedString>, tone: Tone) -> Self {
+        Self {
+            parts: vec![Part::new(text, tone)],
+            sub: None,
+            side: None,
+            strong: false,
+            kind: CellKind::Text,
+        }
+    }
+
+    pub fn strong(text: impl Into<SharedString>, tone: Tone) -> Self {
+        Self {
+            strong: true,
+            ..Self::text(text, tone)
+        }
+    }
+
+    pub fn actions(labels: &[&str]) -> Self {
+        Self {
+            parts: labels
+                .iter()
+                .map(|label| Part::new(*label, Tone::Muted))
+                .collect(),
+            kind: CellKind::Action,
+            ..Self::text("", Tone::Default)
+        }
+    }
+
+    pub fn with_sub(mut self, text: impl Into<SharedString>, tone: Tone) -> Self {
+        self.sub = Some(Part::new(text, tone));
+        self
+    }
+
+    pub fn with_side(mut self, long: bool) -> Self {
+        self.side = Some(long);
+        self
+    }
+
+    /// The cell's words, as the row label reads them.
+    pub fn label(&self) -> String {
+        let mut words: Vec<&str> = self
+            .parts
+            .iter()
+            .map(|part| part.text.as_ref())
+            .filter(|text| !text.is_empty())
+            .collect();
+        if let Some(sub) = &self.sub {
+            words.push(&sub.text);
+        }
+        words.join(" ")
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Row {
+    Data(Vec<Cell>),
+    /// A heading across every column, like the balances table's Perpetuals and Spot.
+    Section(Part),
+}
+
+impl Row {
+    pub fn label(&self) -> String {
+        match self {
+            Row::Data(cells) => cells
+                .iter()
+                .map(Cell::label)
+                .collect::<Vec<_>>()
+                .join(" | "),
+            Row::Section(part) => part.text.to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Column {
+    pub title: &'static str,
+    /// Share of the row width, as the web's `w-[n%]`.
+    pub width: f32,
+    pub right: bool,
+}
+
+pub const fn left(title: &'static str, width: f32) -> Column {
+    Column {
+        title,
+        width,
+        right: false,
+    }
+}
+
+pub const fn right(title: &'static str, width: f32) -> Column {
+    Column {
+        title,
+        width,
+        right: true,
+    }
+}
+
+pub fn header(columns: &[Column], cx: &App) -> Div {
+    let theme = cx.theme();
+    h_flex()
+        .flex_none()
+        .w_full()
+        .h(px(26.))
+        .px_2p5()
+        .bg(theme::tokens(cx).fill_weaker.hsla())
+        .border_b_1()
+        .border_color(theme.border)
+        .text_xs()
+        .text_color(theme.muted_foreground)
+        .children(columns.iter().map(|column| {
+            div()
+                .w(relative(column.width / 100.))
+                .px_1()
+                .when(column.right, |cell| cell.text_right())
+                .truncate()
+                .child(column.title.to_uppercase())
+        }))
+}
+
+pub fn row(
+    id: impl Into<ElementId>,
+    index: usize,
+    row: &Row,
+    columns: &[Column],
+    height: Pixels,
+    cx: &App,
+) -> AnyElement {
+    let tokens = theme::tokens(cx);
+    let label = SharedString::from(row.label());
+    let base = div()
+        .id(id)
+        .aria_label(label)
+        .test_support()
+        .w_full()
+        .h(height)
+        .flex_none()
+        .px_2p5()
+        .border_b_1()
+        .border_color(tokens.stroke_weak.hsla());
+    match row {
+        Row::Section(part) => base
+            .flex()
+            .items_center()
+            .text_xs()
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(part.tone.color(cx))
+            .bg(part.tone.color(cx).opacity(0.08))
+            .child(part.text.to_uppercase())
+            .into_any_element(),
+        Row::Data(cells) => base
+            .flex()
+            .items_center()
+            .when(index % 2 == 1, |row| row.bg(tokens.bg_alternate.hsla()))
+            .hover(|row| row.bg(tokens.fill_hover.hsla()))
+            .text_xs()
+            .children(
+                cells
+                    .iter()
+                    .zip(columns)
+                    .enumerate()
+                    .map(|(i, (cell, column))| render_cell(i, cell, column, cx)),
+            )
+            .into_any_element(),
+    }
+}
+
+fn render_cell(index: usize, cell: &Cell, column: &Column, cx: &App) -> Div {
+    let tokens = theme::tokens(cx);
+    let wrap = v_flex()
+        .w(relative(column.width / 100.))
+        .min_w_0()
+        .px_1()
+        .overflow_hidden()
+        .when(column.right, |cell| cell.items_end())
+        .gap_px();
+    if cell.kind == CellKind::Action {
+        return wrap.child(h_flex().gap_1().children(cell.parts.iter().enumerate().map(
+            |(i, part)| {
+                Button::new(("action", index * 8 + i))
+                    .ghost()
+                    .xsmall()
+                    .label(part.text.clone())
+                    .tooltip("Trading from the desktop app comes with order entry")
+                    .disabled(true)
+            },
+        )));
+    }
+    let dot = cell.side.map(|long| {
+        let color = if long {
+            tokens.market_up.hsla()
+        } else {
+            tokens.market_down.hsla()
+        };
+        div().flex_none().size(px(6.)).rounded_full().bg(color)
+    });
+    wrap.child(
+        h_flex().gap_1().min_w_0().children(dot).children(
+            cell.parts
+                .iter()
+                .filter(|part| !part.text.is_empty())
+                .map(|part| {
+                    div()
+                        .truncate()
+                        .when(cell.strong, |text| text.font_weight(FontWeight::SEMIBOLD))
+                        .text_color(part.tone.color(cx))
+                        .child(part.text.clone())
+                }),
+        ),
+    )
+    .children(cell.sub.as_ref().map(|sub| {
+        div()
+            .truncate()
+            .text_size(px(10.))
+            .text_color(sub.tone.color(cx))
+            .child(sub.text.clone())
+    }))
+}

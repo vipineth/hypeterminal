@@ -265,6 +265,10 @@ impl Markets {
     pub fn ctx(&self, name: &str) -> Option<&AssetCtx> {
         self.ctxs.get(name)
     }
+
+    pub fn model(&self) -> &MarketModel {
+        &self.model
+    }
 }
 
 #[cfg(test)]
