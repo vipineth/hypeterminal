@@ -6,7 +6,7 @@
 //! and exchange error text (which can name the signer) is reduced to its kind.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use gpui_kit::{AppContext as _, Entity, TestAppContext};
@@ -32,6 +32,15 @@ use crate::store::Store;
 
 const COIN: &str = "BTC";
 const WAIT: Duration = Duration::from_secs(10);
+
+/// Both tests trade one testnet account, and cargo runs tests in parallel: one at a time.
+static ACCOUNT: Mutex<()> = Mutex::new(());
+
+fn account() -> MutexGuard<'static, ()> {
+    ACCOUNT
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 fn testnet_env() -> HashMap<String, String> {
     let path = std::env::var("HT_TESTNET_ENV_FILE")
@@ -292,6 +301,7 @@ fn live() -> (Live, Arc<ht_core::market::MarketModel>, Market) {
 #[test]
 #[ignore]
 fn live_testnet_btc_is_flat() {
+    let _account = account();
     let (live, _, market) = live();
     live.clean(&market);
     poll("BTC orders to clear", || {
@@ -308,6 +318,7 @@ fn live_testnet_btc_is_flat() {
 async fn live_testnet_order_lifecycle(cx: &mut TestAppContext) {
     // Replies arrive from the network thread, so the run cannot be deterministic.
     cx.executor().allow_parking();
+    let _account = account();
     let (live, model, market) = live();
     live.clean(&market);
     poll("BTC orders left from an earlier run to clear", || {

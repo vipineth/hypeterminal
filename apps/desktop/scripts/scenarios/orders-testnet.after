@@ -4,7 +4,7 @@
 set -euo pipefail
 out=$1
 cd "$(dirname "$0")/../.."
-for png in "$out"/orders-placed.png "$out"/orders-canceled.png; do
+for png in "$out"/orders-ticket.png "$out"/orders-placed.png "$out"/orders-canceled.png; do
 	[[ -f "$png" ]] || continue
 	height=$(sips -g pixelHeight "$png" | awk '/pixelHeight/ {print $2}')
 	width=$(sips -g pixelWidth "$png" | awk '/pixelWidth/ {print $2}')
