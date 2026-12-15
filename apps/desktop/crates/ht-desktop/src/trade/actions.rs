@@ -25,7 +25,7 @@ use ht_core::order_plan::{LimitClose, MarketClose, OrderIntent, Plan, PositionTp
 use ht_core::signing::{Address, CancelAction, CancelWire, L1Action, TwapCancelAction};
 
 use super::ticket::{accept_number, is_number_text};
-use super::{Reading, Stamp, Submission, Trading};
+use super::{Held, Reading, Stamp, Submission, Trading};
 use crate::markets::Markets;
 use crate::positions::RowAction;
 use crate::settings::Preferences;
@@ -261,6 +261,17 @@ impl Bound {
     /// The live position to send for, priced at the mid of this moment, when its account, side
     /// and size are the ones on screen. Otherwise nothing: the screen takes the live position, if
     /// any, and says why, so the next press confirms what the user now sees.
+    /// What a write built now is for.
+    fn held(&self) -> Held {
+        Held {
+            data: self.data.clone(),
+            account: self.account,
+            coin: self.position.coin.clone(),
+            is_long: self.position.is_long,
+            size: self.position.size.clone(),
+        }
+    }
+
     fn confirm(&mut self, cx: &App) -> Option<OpenPosition> {
         let coin = self.position.coin.clone();
         let live = (self.data.read(cx).connected_address() == Some(self.account))
@@ -319,6 +330,7 @@ fn row_submission(
     };
     let reading = Reading::Row {
         asset: market.asset_id().get(),
+        held: None,
         title,
         partial,
         description,
@@ -532,6 +544,7 @@ impl CloseDialog {
         let Some(submission) = build(&position, &stamp, cx) else {
             return;
         };
+        let submission = submission.held(self.bound.held());
         window.close_dialog(cx);
         self.trading
             .update(cx, |trading, cx| trading.submit(submission, cx));
@@ -921,6 +934,7 @@ impl Render for TpSlDialog {
                                 else {
                                     return;
                                 };
+                                let submission = submission.held(this.bound.held());
                                 window.close_dialog(cx);
                                 this.trading
                                     .update(cx, |trading, cx| trading.submit(submission, cx));

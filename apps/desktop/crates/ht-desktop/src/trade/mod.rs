@@ -36,6 +36,7 @@ pub use overlay::TradeOverlay;
 pub use overlay::toast_label;
 
 use crate::account::{Account, AccountGlobal};
+use crate::user::AccountData;
 
 /// `ORDER_TOAST_SUCCESS_DURATION_MS`: a success toast leaves on its own after this long.
 const SUCCESS_TOAST: Duration = Duration::from_secs(5);
@@ -154,6 +155,8 @@ pub enum Reading {
     /// the web says "closed" whatever filled.
     Row {
         asset: u64,
+        /// The position it was built for, when a dialog built it.
+        held: Option<Held>,
         title: Option<String>,
         partial: Option<String>,
         description: Option<String>,
@@ -177,6 +180,47 @@ pub enum Reading {
 pub struct Stamp {
     pub plan_id: PlanId,
     pub builder: Option<BuilderFee>,
+}
+
+impl Submission {
+    /// A row write bound to the position it was built for.
+    pub fn held(mut self, position: Held) -> Self {
+        if let Reading::Row { held, .. } = &mut self.reading {
+            *held = Some(position);
+        }
+        self
+    }
+}
+
+/// The position a row write was built for. A write that waits for the mainnet yes is sent only
+/// while the account still holds exactly this position.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Held {
+    pub data: Entity<AccountData>,
+    pub account: Address,
+    pub coin: String,
+    pub is_long: bool,
+    /// `|szi|`.
+    pub size: String,
+}
+
+impl Held {
+    fn holds(&self, cx: &App) -> bool {
+        let data = self.data.read(cx);
+        if data.connected_address() != Some(self.account) {
+            return false;
+        }
+        let size = ht_core::big::Big::parse(&self.size).ok();
+        data.positions()
+            .unwrap_or_default()
+            .into_iter()
+            .find(|p| p.coin == self.coin)
+            .is_some_and(|p| {
+                let long = !p.szi.starts_with('-');
+                long == self.is_long
+                    && ht_core::big::Big::parse(p.szi.trim_start_matches('-')).ok() == size
+            })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -400,6 +444,25 @@ impl Trading {
             return;
         }
         self.mainnet = Some(MainnetOptIn::user_confirmed());
+        // A close, reverse or TP/SL built before the yes, for a position that has moved since.
+        if let Reading::Row {
+            held: Some(held), ..
+        } = &submission.reading
+            && !held.holds(cx)
+        {
+            let title = format!(
+                "The {} position changed while you confirmed. Nothing was sent.",
+                held.coin
+            );
+            let body = ToastBody::Message {
+                success: false,
+                title,
+                description: None,
+            };
+            self.push(body, account);
+            cx.notify();
+            return;
+        }
         self.send(submission, cx);
     }
 
