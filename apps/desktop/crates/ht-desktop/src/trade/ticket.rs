@@ -23,10 +23,6 @@ use ht_core::wire_account::Leverage;
 
 use super::{OrderLabel, QueueOrderType, Reading, Submission};
 
-/// `DEFAULT_MARKET_ORDER_SLIPPAGE_PERCENT` (2.5%) in basis points. The desktop has no slippage
-/// setting yet, so every market order uses the web's default.
-pub const DEFAULT_SLIPPAGE_BPS: f64 = 250.0;
-pub const DEFAULT_SLIPPAGE_PERCENT: f64 = 2.5;
 /// `DEFAULT_LEVERAGE`.
 const DEFAULT_LEVERAGE: u32 = 10;
 /// `ORDER_FEE_RATE_*`: the fee tier the web shows before the user's own rates load.
@@ -880,9 +876,9 @@ pub fn submission(
     })
 }
 
-/// The web's slippage summary line.
-pub fn slippage_percent_text() -> String {
-    format!("{DEFAULT_SLIPPAGE_PERCENT}%")
+/// The web's slippage summary line, from the slippage setting.
+pub fn slippage_percent_text(percent: f64) -> String {
+    format!("{percent}%")
 }
 
 /// `TradeFormTwap`'s hours and minutes inputs over the stored total.

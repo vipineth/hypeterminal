@@ -66,7 +66,6 @@ impl Settings {
     }
 
     /// The web's `useMarketOrderSlippageBps`: what `ht_core::order_plan` takes as `slippage_bps`.
-    #[cfg_attr(not(test), expect(dead_code, reason = "order entry (M13) reads it"))]
     pub fn slippage_bps(&self) -> f64 {
         self.slippage_percent() * 100.
     }

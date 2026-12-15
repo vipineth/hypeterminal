@@ -32,6 +32,7 @@ use crate::account::{Account, AccountState as AccountConnection, open_connect_di
 use crate::book::OrderEntryDraft;
 use crate::feeds::{Live, Stream};
 use crate::markets::Markets;
+use crate::settings::Preferences;
 use crate::store::SelectedMarket;
 use crate::theme;
 use crate::user::AccountData;
@@ -133,6 +134,7 @@ pub struct OrderEntryPanel {
     slider: Entity<SliderState>,
     dragging: bool,
     focus: FocusHandle,
+    preferences: Entity<Preferences>,
     _observers: Vec<Subscription>,
 }
 
@@ -166,6 +168,8 @@ impl OrderEntryPanel {
         cx: &mut Context<Self>,
     ) -> Self {
         let account = trading.read(cx).account().clone();
+        // Market orders and closes take their slippage from settings, as the web's do.
+        let preferences = Preferences::for_app(cx);
         let fields: Vec<(Field, NumberField)> = Field::ALL
             .iter()
             .map(|field| {
@@ -210,6 +214,7 @@ impl OrderEntryPanel {
             cx.observe(&data, |this, _, cx| this.follow(cx)),
             cx.observe(&account, |this, _, cx| this.follow(cx)),
             cx.observe(&trading, |_, _, cx| cx.notify()),
+            cx.observe(&preferences, |_, _, cx| cx.notify()),
             cx.subscribe_in(&trading, window, |this, _, event, window, cx| match event {
                 TradingEvent::TicketSettled { clear: true } => this.reset_form(window, cx),
                 TradingEvent::TicketSettled { clear: false } => {}
@@ -252,6 +257,7 @@ impl OrderEntryPanel {
             slider,
             dragging: false,
             focus: cx.focus_handle(),
+            preferences,
             _observers: observers,
         };
         panel.sync_all(window, cx);
@@ -555,7 +561,7 @@ impl OrderEntryPanel {
             ticket,
             &market,
             &mark_px,
-            ticket::DEFAULT_SLIPPAGE_BPS,
+            self.preferences.read(cx).settings().slippage_bps(),
             &plan_id,
         );
         let form = &self.form;
@@ -1187,7 +1193,13 @@ impl OrderEntryPanel {
             items.push(("Margin Req.", usd(ticket.margin_required), None));
         }
         if self.form.order_type.is_market_execution() {
-            items.push(("Slippage", ticket::slippage_percent_text(), None));
+            items.push((
+                "Slippage",
+                ticket::slippage_percent_text(
+                    self.preferences.read(cx).settings().slippage_percent(),
+                ),
+                None,
+            ));
         }
         items.push((
             "Est. Fee",

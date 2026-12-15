@@ -35,6 +35,7 @@ use crate::account::{Account, AgentCheck, CheckResult, Credentials};
 use crate::book::OrderEntryDraft;
 use crate::markets::tests::{ctx, fake_model};
 use crate::markets::{AssetCtx, Markets, MarketsUpdate};
+use crate::settings::{Preferences, PreferencesGlobal};
 use crate::store::{SelectedMarket, Store};
 use crate::theme;
 use crate::user::AccountData;
@@ -824,5 +825,39 @@ async fn leverage_and_margin_mode_go_out_as_update_leverage(cx: &mut TestAppCont
             is_cross: true,
             leverage: 20,
         })
+    );
+}
+
+/// The ticket's market price moves with the slippage setting, as the web's does.
+#[gpui_kit::test]
+async fn a_market_order_uses_the_slippage_setting(cx: &mut TestAppContext) {
+    let preferences = cx.new(|_| Preferences::unsaved());
+    cx.update(|cx| cx.set_global(PreferencesGlobal(preferences.clone())));
+    preferences.update(cx, |preferences, cx| {
+        preferences.set_slippage_percent(1., cx)
+    });
+    let h = open(cx, "slippage", Network::Testnet);
+    h.connect(cx);
+    let btc = h.market(cx, "BTC");
+    let intent = |slippage_bps| {
+        OrderIntent::Market(MarketEntry {
+            side: Side::Buy,
+            size: "0.02".into(),
+            mark_px: "100000".into(),
+            slippage_bps,
+            reduce_only: false,
+            tp_sl: None,
+        })
+    };
+    h.click(cx, "order-type-market");
+    h.fill(cx, "order-size", "0.02");
+    h.exchange.reply(Ok(resting(1)));
+    h.click(cx, "order-submit");
+    let sent = h.sent_actions();
+    assert_eq!(sent, [expected(&btc, &intent(100.))]);
+    assert_ne!(
+        sent[0],
+        expected(&btc, &intent(250.)),
+        "1% prices the order apart from the 2.5% default"
     );
 }
