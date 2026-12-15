@@ -75,7 +75,7 @@ Each line: what it builds, then its pass predicate.
 - [x] **M6 app state bridge.** tokio runtime thread, GPUI entities for markets and selected market, updates flow into views. Pass: GPUI test drives a fake feed and the entity updates.
 - [x] **M7 shell and market selector.** Dock layout, header, virtual market table with search and category tabs. Pass: UI test filters to BTC. Live launch screenshot lists real markets.
 - [x] **M8 order book and trades.** Live book with tick aggregation (`lib/trade/orderbook.ts` parity), trades tape. Pass: parity vectors for aggregation. Live screenshot updates between two captures.
-- [ ] **M9 chart.** Candles with live updates, pan and zoom. Starts with a prototype of kit charts vs a custom canvas element. Pass: frame timing under load measured, screenshot.
+- [x] **M9 chart.** Candles with live updates, pan and zoom. Starts with a prototype of kit charts vs a custom canvas element. Pass: frame timing under load measured, screenshot.
 - [ ] **M10 account, read-only.** Enter an address, see positions, balances, open orders, fills. Pass: parity vectors for balances over the account fixtures. Live read of a known address.
 - [x] **M11 signing core.** L1 action hashing and agent signatures, user-signed EIP-712 actions. Pass: byte-for-byte parity with `@nktkas/hyperliquid` on fixed keys.
 - [ ] **M12 agent key and approval.** Keychain storage, approval handed to the web app (open a URL that asks the main wallet to approve the desktop's agent address). Pass: testnet agent approved, key read back from Keychain.
