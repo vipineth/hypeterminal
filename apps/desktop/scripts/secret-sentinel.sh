@@ -3,7 +3,8 @@
 # scripts/scenarios, so a plain drive.sh never runs it) has its prep print a made-up agent key,
 # which the scenario types into the connect dialog. drive.sh runs it traced (`bash -x`), the way
 # a debugging run would, with the trace saved under target/verify. Then:
-#   - the key reached the app: Hyperliquid's answer names the key, not a malformed one;
+#   - the key reached the app: it was checked with Hyperliquid (or the check was refused),
+#     not rejected as malformed;
 #   - no file under target/verify holds the key: not the trace, the replies or the app's stderr;
 #   - drive.sh and every prep read secrets without a here-string or heredoc, which bash 3.2
 #     writes to a temp file.
@@ -41,7 +42,8 @@ DRIVE
 
 HT_SCENARIOS_DIR="$dir" bash -x scripts/drive.sh sentinel 2>"$out/sentinel.trace" || true
 fail=0
-if ! grep -q 'no approval for this key' "$out/sentinel.replies"; then
+# Either answer means the key parsed; a malformed one reads "Enter the API wallet's private key".
+if ! grep -qE 'no approval for this key|Could not check with Hyperliquid' "$out/sentinel.replies"; then
 	echo "secret-sentinel: the made-up key never reached the app (see $out/sentinel.replies)" >&2
 	fail=1
 fi
