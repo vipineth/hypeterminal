@@ -10,9 +10,10 @@ use gpui_kit::base::Root;
 use gpui_kit::component::Theme as KitTheme;
 use gpui_kit::test::{TestAppContextExt as _, TestWindowExt as _};
 use gpui_kit::{AnyWindowHandle, App, AppContext as _, Entity, TestAppContext, Window, px, size};
-use ht_core::signing::Address;
+use ht_core::signing::{Address, CancelAction, CancelWire, L1Action, PrivateKey};
 use ht_hl::Network;
 use ht_hl::agents::AgentGrant;
+use ht_hl::exchange::{CancelStatus, ExchangeResponse};
 use ht_hl::ws::ConnectionState;
 use tokio::sync::mpsc::{self, UnboundedSender};
 use tokio::sync::{oneshot, watch};
@@ -25,8 +26,8 @@ use crate::chart::{CandleSource, CandleStream, CandleUpdate};
 use crate::markets::MarketsUpdate;
 use crate::markets::tests::{ctx, fake_model};
 use crate::store::{SavedAccount, Settings, Store, Theme};
-use crate::trade::TradingGlobal;
 use crate::trade::fake::FakeExchange;
+use crate::trade::{Reading, Submission, TradingGlobal};
 use crate::{shell, theme};
 
 const WAIT: Duration = Duration::from_secs(2);
@@ -144,6 +145,8 @@ struct Started {
     connection: watch::Sender<ConnectionState>,
     /// The accounts this network's check was asked about.
     checks: Arc<Mutex<Vec<Address>>>,
+    /// Where this network's account sends its writes.
+    exchange: Arc<FakeExchange>,
 }
 
 #[derive(Default)]
@@ -210,6 +213,7 @@ impl Backend for FakeBackend {
             markets,
             connection,
             checks: checks.clone(),
+            exchange: exchange.clone(),
         });
         Parts {
             markets: rx,
@@ -617,4 +621,54 @@ async fn live_testnet_markets_load(cx: &mut TestAppContext) {
             Err(error) => panic!("{error}"),
         }
     }
+}
+
+/// After a switch the order ticket's path (the session's `Trading`, the account's signer, its
+/// exchange client) signs with testnet's saved agent and posts to testnet's exchange only.
+#[gpui_kit::test]
+async fn after_a_switch_writes_go_to_the_testnet_exchange(cx: &mut TestAppContext) {
+    let h = open(cx, "testnet-writes");
+    h.preferences.update(cx, |preferences, cx| {
+        preferences.set_network(Network::Testnet, cx)
+    });
+    cx.run_until_parked();
+    h.on(cx, |window, _| {
+        assert_eq!(
+            label(window, "account-button"),
+            short_address(&Address::parse(ACCOUNT).unwrap()),
+            "testnet's saved account is shown"
+        )
+    });
+    let trading = cx.update(|cx| cx.global::<TradingGlobal>().0.clone());
+    let testnet = h.backend.started.borrow()[1].exchange.clone();
+    testnet.reply(Ok(ExchangeResponse::Cancel(vec![CancelStatus::Success])));
+    trading.update(cx, |trading, cx| {
+        trading.submit(
+            Submission {
+                action: L1Action::Cancel(CancelAction {
+                    cancels: vec![CancelWire { asset: 0, oid: 7 }],
+                    fast: false,
+                }),
+                reading: Reading::Cancel { oids: vec![7] },
+            },
+            cx,
+        )
+    });
+    cx.run_until_parked();
+
+    let sent = testnet.sent();
+    assert_eq!(
+        sent.len(),
+        1,
+        "one write, at once: testnet asks no confirmation"
+    );
+    assert_eq!(
+        sent[0].signer,
+        PrivateKey::from_hex(AGENT_KEY).unwrap().address()
+    );
+    assert!(!sent[0].mainnet, "no mainnet opt-in rides along");
+    assert!(
+        h.backend.started.borrow()[0].exchange.sent().is_empty(),
+        "mainnet's exchange sees nothing"
+    );
 }
