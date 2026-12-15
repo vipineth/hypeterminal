@@ -20,7 +20,7 @@ use ht_core::display::{Locale, NumInput, NumberOpts, PriceOpts, TokenOpts};
 use ht_core::market::Market;
 use ht_core::order_format::Side;
 use ht_core::order_plan::{OrderType, SizeMode};
-use ht_core::signing::{L1Action, Tif, UpdateLeverageAction};
+use ht_core::signing::{Address, L1Action, Tif, UpdateLeverageAction};
 use ht_hl::ws::user::UserData;
 
 use super::ticket::{
@@ -109,6 +109,20 @@ impl Field {
     }
 }
 
+/// The open leverage editor, bound to the account and perp it opened for. It closes when either
+/// changes, and Apply signs for that perp only. The web's modal stays open across a market change
+/// and applies to whichever market is selected when Apply is pressed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct LeverageEdit {
+    mode: MarginMode,
+    account: Address,
+    asset: u64,
+    /// The leverage shown when it opened: what Apply sends when the field holds no number.
+    leverage: u32,
+    max_leverage: u32,
+    is_only_isolated: bool,
+}
+
 /// A numeric input: the web's `NumberInput` refuses anything but digits and one point, so no
 /// sign or exponent ever reaches the number code.
 struct NumberField {
@@ -131,7 +145,7 @@ pub struct OrderEntryPanel {
     quote_stale: bool,
     _quote: Option<Live>,
     /// The margin and leverage editor (the web's `MarginModeModal`), open or not.
-    leverage_open: Option<MarginMode>,
+    leverage_open: Option<LeverageEdit>,
     /// The size slider, 0-100% of the max size. While dragged it shows the drag, not the size.
     slider: Entity<SliderState>,
     dragging: bool,
@@ -324,6 +338,17 @@ impl OrderEntryPanel {
         if self.market(cx).is_some_and(|m| m.perp().is_none()) && self.form.order_type.is_trigger()
         {
             self.form.set_order_type(OrderType::Market);
+        }
+        let asset = self
+            .market(cx)
+            .and_then(Market::perp)
+            .map(|perp| perp.asset_id.get());
+        let account = self.data.read(cx).connected_address();
+        if self
+            .leverage_open
+            .is_some_and(|edit| Some(edit.account) != account || Some(edit.asset) != asset)
+        {
+            self.leverage_open = None;
         }
         let key = user.zip(coin);
         if key != self.quote_key {
@@ -586,24 +611,43 @@ impl OrderEntryPanel {
     }
 
     fn open_leverage(&mut self, ticket: &Ticket, window: &mut Window, cx: &mut Context<Self>) {
-        self.leverage_open = Some(ticket.margin_mode);
+        let account = self.data.read(cx).connected_address();
+        let asset = self
+            .market(cx)
+            .and_then(Market::perp)
+            .map(|perp| perp.asset_id.get());
+        let (Some(account), Some(asset)) = (account, asset) else {
+            return;
+        };
+        self.leverage_open = Some(LeverageEdit {
+            mode: ticket.margin_mode,
+            account,
+            asset,
+            leverage: ticket.leverage,
+            max_leverage: ticket.capabilities.max_leverage,
+            is_only_isolated: ticket.capabilities.is_only_isolated,
+        });
         self.set_input(Field::Leverage, &ticket.leverage.to_string(), window, cx);
+        cx.notify();
+    }
+
+    fn set_margin_mode(&mut self, mode: MarginMode, cx: &mut Context<Self>) {
+        if let Some(edit) = &mut self.leverage_open {
+            edit.mode = mode;
+        }
         cx.notify();
     }
 
     /// `applyMarginAndLeverage`: `updateLeverage` with the chosen mode and the leverage clamped to
     /// 1..=max.
     fn apply_leverage(&mut self, cx: &mut Context<Self>) {
-        let Some(mode) = self.leverage_open else {
+        let Some(edit) = self.leverage_open.take() else {
             return;
         };
-        let ticket = self.ticket(cx);
-        let Some(market) = self.market(cx).cloned() else {
+        if self.data.read(cx).connected_address() != Some(edit.account) {
+            cx.notify();
             return;
-        };
-        let Some(perp) = market.perp() else {
-            return;
-        };
+        }
         let typed = self
             .input(Field::Leverage)
             .state
@@ -612,16 +656,15 @@ impl OrderEntryPanel {
             .to_string();
         let leverage = typed
             .parse::<f64>()
-            .map_or(f64::from(ticket.leverage), f64::round)
-            .clamp(1.0, f64::from(ticket.capabilities.max_leverage.max(1)));
-        let is_cross = mode == MarginMode::Cross && !ticket.capabilities.is_only_isolated;
-        let asset = perp.asset_id.get();
+            .map_or(f64::from(edit.leverage), f64::round)
+            .clamp(1.0, f64::from(edit.max_leverage.max(1)));
+        let is_cross = edit.mode == MarginMode::Cross && !edit.is_only_isolated;
+        let asset = edit.asset;
         let action = L1Action::UpdateLeverage(UpdateLeverageAction {
             asset,
             is_cross,
             leverage: leverage as u32,
         });
-        self.leverage_open = None;
         self.trading.update(cx, |trading, cx| {
             trading.submit(
                 Submission {
@@ -793,14 +836,11 @@ impl OrderEntryPanel {
         button.on_click(cx.listener(move |this, _, window, cx| this.set_side(side, window, cx)))
     }
 
-    fn leverage_editor(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Option<impl IntoElement> {
-        let mode = self.leverage_open?;
+    fn leverage_editor(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let edit = self.leverage_open?;
+        let mode = edit.mode;
         let theme = cx.theme().clone();
-        let busy = self.market(cx).is_some_and(|m| {
-            self.trading
-                .read(cx)
-                .is_updating_leverage(m.asset_id().get())
-        });
+        let busy = self.trading.read(cx).is_updating_leverage(edit.asset);
         Some(
             v_flex()
                 .id("leverage-editor")
@@ -819,11 +859,10 @@ impl OrderEntryPanel {
                                 .xsmall()
                                 .outline()
                                 .selected(mode == MarginMode::Cross)
-                                .disabled(ticket.capabilities.is_only_isolated)
+                                .disabled(edit.is_only_isolated)
                                 .label("Cross")
                                 .on_click(cx.listener(|this, _, _, cx| {
-                                    this.leverage_open = Some(MarginMode::Cross);
-                                    cx.notify();
+                                    this.set_margin_mode(MarginMode::Cross, cx)
                                 })),
                         )
                         .child(
@@ -833,15 +872,11 @@ impl OrderEntryPanel {
                                 .selected(mode == MarginMode::Isolated)
                                 .label("Isolated")
                                 .on_click(cx.listener(|this, _, _, cx| {
-                                    this.leverage_open = Some(MarginMode::Isolated);
-                                    cx.notify();
+                                    this.set_margin_mode(MarginMode::Isolated, cx)
                                 })),
                         ),
                 )
-                .child(self.label(
-                    format!("Leverage (1-{}x)", ticket.capabilities.max_leverage),
-                    cx,
-                ))
+                .child(self.label(format!("Leverage (1-{}x)", edit.max_leverage), cx))
                 .child(self.number_input(Field::Leverage, false))
                 .child(
                     h_flex()
@@ -1315,7 +1350,7 @@ impl Render for OrderEntryPanel {
             .p_3()
             .gap_4()
             .child(self.header(&ticket, cx))
-            .children(self.leverage_editor(&ticket, cx))
+            .children(self.leverage_editor(cx))
             .child(self.balance_rows(&ticket, cx))
             .when(order_type.uses_trigger_price(), |panel| {
                 panel.child(self.price_row("Trigger Price", Field::Trigger, &ticket, cx))
