@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui_kit::base::Root;
-use gpui_kit::test::{TestEventExt as _, TestWindowExt as _};
+use gpui_kit::test::{TestEventExt as _, TestQueryExt as _, TestWindowExt as _};
 use gpui_kit::{
     AnyWindowHandle, AppContext as _, Entity, Modifiers, MouseButton, Pixels, Point, ScrollDelta,
     TestAppContext, Window, point, px, size,
@@ -13,7 +13,7 @@ use jiff::tz::TimeZone;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 
 use super::feed::{CandleStream, CandleUpdate};
-use super::plot::Layout;
+use super::plot::{ChartType, Layout};
 use super::series::Bar;
 use super::series::tests::bar;
 use super::{CandleSource, Chart, bind_keys, chart_label};
@@ -572,6 +572,97 @@ fn the_crosshair_tag_hides_the_last_price_tag_it_covers(cx: &mut TestAppContext)
         window.pointer_move(point(x, last_y + px(60.)), None, cx)
     });
     assert_eq!(tag_quads(cx), 1, "clear of it again");
+}
+
+/// Quads on the candle pane in the up or down color, by shape: solid bodies wider than a wick,
+/// outlined bodies, and one-pixel-tall ticks. gpui paints a plain outline as its full bounds once
+/// per border strip, each clipped to that strip, so an outline counts once per piece.
+#[derive(Debug, Default, PartialEq)]
+struct Shapes {
+    bodies: usize,
+    outline_pieces: usize,
+    ticks: usize,
+    colored: usize,
+}
+
+fn shapes(chart: &Harness, cx: &mut TestAppContext) -> Shapes {
+    let layout = chart.layout(cx);
+    let colors = chart.chart.read_with(cx, |chart, cx| chart.colors(cx));
+    chart.update(cx, |window, _| {
+        let scale = window.scale_factor();
+        let bottom = layout.candles.bottom().as_f32() * scale;
+        let right = layout.candles.right().as_f32() * scale;
+        let mut shapes = Shapes::default();
+        for quad in window.painted_quads() {
+            let (b, mask) = (quad.bounds, quad.content_mask.bounds);
+            let colored = quad
+                .background
+                .as_solid()
+                .is_some_and(|c| c == colors.up || c == colors.down);
+            if !colored || b.origin.y.0 + b.size.height.0 > bottom + 0.5 || b.origin.x.0 > right {
+                continue;
+            }
+            shapes.colored += 1;
+            let strip = mask.size.width.0 <= scale + 0.5 && b.size.width.0 > scale + 0.5
+                || mask.size.height.0 <= scale + 0.5 && b.size.height.0 > scale + 0.5;
+            if strip {
+                shapes.outline_pieces += 1;
+            } else if b.size.width.0 > 1.5 * scale && b.size.height.0 > 1.5 * scale {
+                shapes.bodies += 1;
+            } else if b.size.height.0 <= scale && b.size.width.0 > scale {
+                shapes.ticks += 1;
+            }
+        }
+        shapes
+    })
+}
+
+#[gpui_kit::test]
+fn each_chart_type_paints_its_own_shapes(cx: &mut TestAppContext) {
+    let chart = open_chart(cx, "types");
+    let n = chart.visible(cx).len();
+    chart.update(cx, |window, cx| {
+        assert_eq!(window.find("chart-type").label(), Some("Candles"));
+        window.click("chart-type", cx);
+    });
+    cx.run_until_parked();
+    chart.update(cx, |window, _| {
+        for label in ["Candles", "Hollow", "OHLC", "Area"] {
+            assert!(
+                !window.find_all_by_label(label).is_empty(),
+                "{label} in the menu"
+            );
+        }
+    });
+
+    let candles = shapes(&chart, cx);
+    assert!(
+        candles.bodies >= n - 1 && candles.outline_pieces == 0,
+        "{candles:?}"
+    );
+    let mut seen = vec![("Candles", candles)];
+    for kind in [ChartType::Hollow, ChartType::Ohlc, ChartType::Area] {
+        chart
+            .chart
+            .update(cx, |chart, cx| chart.set_chart_type(kind, cx));
+        let shapes = shapes(&chart, cx);
+        chart.update(cx, |window, _| {
+            assert_eq!(window.find("chart-type").label(), Some(kind.label()))
+        });
+        seen.push((kind.label(), shapes));
+    }
+    let [_, (_, hollow), (_, ohlc), (_, area)] = &seen[..] else {
+        unreachable!()
+    };
+    assert!(
+        hollow.outline_pieces >= 2 * (n - 1) && hollow.bodies == 0,
+        "{hollow:?}"
+    );
+    assert!(
+        ohlc.ticks >= 2 * (n - 1) && ohlc.bodies == 0 && ohlc.outline_pieces == 0,
+        "{ohlc:?}"
+    );
+    assert_eq!(area.colored, 0, "a path, not candles: {area:?}");
 }
 
 /// `datafeed.test.ts`: chart labels over the mainnet fixture.
