@@ -18,9 +18,11 @@ use crate::feeds::{Feeds, HlFeeds};
 use crate::format;
 use crate::hl::Connection;
 use crate::markets::{Load, Markets, pair_name};
+use crate::positions;
 use crate::selector::{self, MarketSelector, SelectorEvent};
 use crate::store::{DEFAULT_MARKET, SelectedMarket};
 use crate::theme;
+use crate::user::AccountData;
 
 actions!(shell, [ToggleMarketSelector, Quit]);
 
@@ -331,10 +333,10 @@ fn trading_layout(
     let (book, trades) = book::panels(markets, selected, &draft, cx);
     let (book, trades) = (panel_handle(book), panel_handle(trades));
     let chart = panel_handle(cx.new(|cx| Chart::new(markets.clone(), selected.clone(), cx)));
-    let mut panel = |id, title| panel_handle(cx.new(|cx| Placeholder::new(id, title, cx)));
-    let positions = panel("positions", "Positions");
-    let orders = panel("open-orders", "Open orders");
-    let order_entry = panel("order-entry", "Order entry");
+    let account = AccountData::for_app(cx);
+    let account_tabs = positions::tabs(&account, markets, window, cx);
+    let summary = panel_handle(positions::summary(&account, markets, selected, cx));
+    let order_entry = panel_handle(cx.new(|cx| Placeholder::new("order-entry", "Order entry", cx)));
     let layout = DockLayout::h_split()
         .child(
             DockLayout::v_split()
@@ -349,16 +351,13 @@ fn trading_layout(
                         ),
                     None,
                 )
-                .child(
-                    DockLayout::tabs()
-                        .panel_view(positions, cx)
-                        .panel_view(orders, cx),
-                    Some(px(240.)),
-                ),
+                .child(account_tabs, Some(px(240.))),
             None,
         )
         .child(
-            DockLayout::tabs().panel_view(order_entry, cx),
+            DockLayout::v_split()
+                .child(DockLayout::tabs().panel_view(order_entry, cx), None)
+                .child(DockLayout::tabs().panel_view(summary, cx), Some(px(330.))),
             Some(px(320.)),
         );
     area.update(cx, |area, cx| area.set_center(layout, window, cx));

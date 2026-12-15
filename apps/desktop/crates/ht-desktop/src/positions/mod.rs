@@ -1,0 +1,367 @@
+//! The account panels under the chart: balances, positions, open orders, trade history and
+//! funding history, like the web's bottom panel (`components/trade/positions/*`), plus the
+//! account summary under order entry (`tradebox/account-panel.tsx`). Read-only: row actions
+//! that write are shown disabled until order entry (M13).
+
+mod format;
+mod rows;
+mod summary;
+mod table;
+#[cfg(test)]
+mod tests;
+
+use std::ops::Range;
+use std::rc::Rc;
+
+use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::checkbox::Checkbox;
+use gpui_kit::component::dock::{BasePanel, DockLayout, Panel, PanelEvent, panel_handle};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::*;
+use ht_core::signing::Address;
+
+use crate::account::short_address;
+use crate::markets::Markets;
+use crate::store::SelectedMarket;
+use crate::user::{AccountData, Viewing};
+pub use rows::Tab;
+use rows::{Body, Caption, TabView, view};
+pub use summary::AccountSummary;
+use table::Row;
+
+/// Every account tab in one dock group, in the web's order, opened on Positions like the web.
+pub fn tabs(
+    data: &Entity<AccountData>,
+    markets: &Entity<Markets>,
+    window: &mut Window,
+    cx: &mut App,
+) -> DockLayout {
+    Tab::ALL
+        .iter()
+        .fold(DockLayout::tabs(), |tabs, tab| {
+            let panel =
+                cx.new(|cx| AccountPanel::new(*tab, data.clone(), markets.clone(), window, cx));
+            tabs.panel_view(panel_handle(panel), cx)
+        })
+        .active_index(
+            Tab::ALL
+                .iter()
+                .position(|tab| *tab == Tab::Positions)
+                .unwrap_or(0),
+        )
+}
+
+pub fn summary(
+    data: &Entity<AccountData>,
+    markets: &Entity<Markets>,
+    selected: &Entity<SelectedMarket>,
+    cx: &mut App,
+) -> Entity<AccountSummary> {
+    cx.new(|cx| AccountSummary::new(data.clone(), markets.clone(), selected.clone(), cx))
+}
+
+pub struct AccountPanel {
+    tab: Tab,
+    data: Entity<AccountData>,
+    markets: Entity<Markets>,
+    /// The web's `hideSmallBalances`, on by default. Balances only.
+    hide_small: bool,
+    watch: Entity<InputState>,
+    watch_error: Option<SharedString>,
+    /// The rows of the last render, read by the virtual list.
+    rows: Rc<Vec<Row>>,
+    focus: FocusHandle,
+    _observers: Vec<Subscription>,
+}
+
+impl AccountPanel {
+    pub fn new(
+        tab: Tab,
+        data: Entity<AccountData>,
+        markets: Entity<Markets>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let watch =
+            cx.new(|cx| InputState::new(window, cx).placeholder("0x… any address, read-only"));
+        let observers = vec![
+            cx.observe(&data, |_, _, cx| cx.notify()),
+            cx.observe(&markets, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&watch, window, |this, _, event, window, cx| {
+                if let InputEvent::PressEnter { .. } = event {
+                    this.submit_watch(window, cx);
+                }
+            }),
+        ];
+        Self {
+            tab,
+            data,
+            markets,
+            hide_small: true,
+            watch,
+            watch_error: None,
+            rows: Rc::default(),
+            focus: cx.focus_handle(),
+            _observers: observers,
+        }
+    }
+
+    fn id(&self, suffix: &str) -> SharedString {
+        format!("{}-{suffix}", self.tab.id()).into()
+    }
+
+    fn submit_watch(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.watch.read(cx).value().trim().to_owned();
+        match Address::parse(&text) {
+            Ok(address) => {
+                self.watch_error = None;
+                self.watch
+                    .update(cx, |input, cx| input.set_value("", window, cx));
+                self.data.update(cx, |data, cx| data.watch(address, cx));
+            }
+            Err(_) => {
+                self.watch_error = Some("Enter an address: 0x and 40 hex digits.".into());
+                cx.notify();
+            }
+        }
+    }
+
+    fn view(&self, cx: &App) -> TabView {
+        view(
+            self.tab,
+            self.data.read(cx),
+            self.markets.read(cx),
+            self.hide_small,
+        )
+    }
+
+    fn render_rows(&mut self, range: Range<usize>, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let columns = self.tab.columns();
+        let height = px(self.tab.row_height());
+        let name = self.id("row");
+        range
+            .filter_map(|index| {
+                let row = self.rows.get(index)?;
+                Some(table::row(
+                    (name.clone(), index),
+                    index,
+                    row,
+                    columns,
+                    height,
+                    cx,
+                ))
+            })
+            .collect()
+    }
+
+    fn caption(&self, view: &TabView, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = cx.theme();
+        let viewing = match self.data.read(cx).viewing() {
+            Viewing::Watching(address) => Some(address),
+            _ => None,
+        };
+        let label: SharedString = view
+            .caption
+            .iter()
+            .filter_map(|item| match item {
+                Caption::Text(part) => Some(part.text.to_string()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join(" | ")
+            .into();
+        h_flex()
+            .id(self.id("caption"))
+            .aria_label(label)
+            .test_support()
+            .flex_none()
+            .h(px(28.))
+            .px_2p5()
+            .gap_3()
+            .border_b_1()
+            .border_color(theme.border)
+            .text_xs()
+            .children(viewing.map(|address| {
+                let text: SharedString =
+                    format!("Watching {} · read-only", short_address(&address)).into();
+                h_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .id(self.id("viewing"))
+                            .aria_label(text.clone())
+                            .test_support()
+                            .text_color(theme.muted_foreground)
+                            .child(text),
+                    )
+                    .child(
+                        Button::new(self.id("watch-stop"))
+                            .ghost()
+                            .xsmall()
+                            .label("Stop")
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.data.update(cx, |data, cx| data.stop_watching(cx));
+                            })),
+                    )
+            }))
+            .child(div().flex_1())
+            .children(view.caption.iter().enumerate().map(|(i, item)| {
+                match item {
+                    Caption::Text(part) => div()
+                        .text_color(part.tone.color(cx))
+                        .child(part.text.clone())
+                        .into_any_element(),
+                    Caption::Action(label) => Button::new((self.id("caption-action"), i))
+                        .link()
+                        .xsmall()
+                        .label(*label)
+                        .disabled(true)
+                        .into_any_element(),
+                    Caption::HideSmall(checked) => Checkbox::new(self.id("hide-small"))
+                        .label("Hide small")
+                        .checked(*checked)
+                        .on_click(cx.listener(|this, checked: &bool, _, cx| {
+                            this.hide_small = *checked;
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                }
+            }))
+    }
+
+    fn nobody(&self, text: &'static str, cx: &mut Context<Self>) -> Div {
+        let theme = cx.theme();
+        v_flex()
+            .flex_1()
+            .items_center()
+            .justify_center()
+            .gap_2()
+            .text_xs()
+            .child(
+                div()
+                    .id(self.id("message"))
+                    .aria_label(text)
+                    .test_support()
+                    .text_color(theme.muted_foreground)
+                    .child(text),
+            )
+            .child(
+                h_flex()
+                    .gap_1()
+                    .w(px(360.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .child(Input::new(&self.watch).id(self.id("watch-address")).small()),
+                    )
+                    .child(
+                        Button::new(self.id("watch-submit"))
+                            .outline()
+                            .small()
+                            .label("View")
+                            .on_click(
+                                cx.listener(|this, _, window, cx| this.submit_watch(window, cx)),
+                            ),
+                    ),
+            )
+            .children(self.watch_error.clone().map(|error| {
+                div()
+                    .id(self.id("watch-error"))
+                    .aria_label(error.clone())
+                    .test_support()
+                    .text_color(theme.danger)
+                    .child(error)
+            }))
+    }
+}
+
+impl Render for AccountPanel {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let view = self.view(cx);
+        let theme = cx.theme().clone();
+        let body = match view.body.clone() {
+            Body::Nobody(text) => {
+                self.rows = Rc::default();
+                self.nobody(text, cx).into_any_element()
+            }
+            Body::Message(text) => {
+                self.rows = Rc::default();
+                div()
+                    .flex_1()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_xs()
+                    .text_color(theme.muted_foreground)
+                    .child(
+                        div()
+                            .id(self.id("message"))
+                            .aria_label(text)
+                            .test_support()
+                            .child(text),
+                    )
+                    .into_any_element()
+            }
+            Body::Rows(rows) => {
+                let count = rows.len();
+                self.rows = Rc::new(rows);
+                v_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .child(table::header(self.tab.columns(), cx))
+                    .child(
+                        uniform_list(
+                            self.id("rows"),
+                            count,
+                            cx.processor(|this, range, _, cx| this.render_rows(range, cx)),
+                        )
+                        .flex_1(),
+                    )
+                    .into_any_element()
+            }
+        };
+        v_flex()
+            .id(self.tab.id())
+            .test_support()
+            .track_focus(&self.focus)
+            .size_full()
+            .bg(theme.background)
+            .child(self.caption(&view, cx))
+            .child(body)
+    }
+}
+
+impl BasePanel for AccountPanel {
+    fn panel_name(&self) -> &'static str {
+        self.tab.id()
+    }
+
+    fn closable(&self, _: &App) -> bool {
+        false
+    }
+}
+
+impl Panel for AccountPanel {
+    fn title(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let title: SharedString = match self.view(cx).count {
+            Some(count) => format!("{} ({count})", self.tab.title()),
+            None => self.tab.title().to_owned(),
+        }
+        .into();
+        div()
+            .id(SharedString::from(format!("tab-{}", self.tab.id())))
+            .aria_label(title.clone())
+            .test_support()
+            .child(title)
+    }
+}
+
+impl EventEmitter<PanelEvent> for AccountPanel {}
+
+impl Focusable for AccountPanel {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}

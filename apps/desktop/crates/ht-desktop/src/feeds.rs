@@ -103,7 +103,7 @@ impl Feeds for HlFeeds {
 
 /// Moves a feed onto a channel the UI thread can read. The task, and with it the server
 /// subscription, ends as soon as the `Stream` is dropped, even if no frame ever arrives again.
-fn forward<T, U>(runtime: &Handle, mut feed: Feed<T>, map: fn(T) -> U) -> Stream<U>
+pub(crate) fn forward<T, U>(runtime: &Handle, mut feed: Feed<T>, map: fn(T) -> U) -> Stream<U>
 where
     T: FeedData + Send + 'static,
     U: Send + 'static,

@@ -1,0 +1,36 @@
+# Live mainnet, watch-only: no account is connected and no key is typed. The empty state offers
+# a field to view any address read-only; it views HLP Strategy A, a public Hyperliquid vault with
+# positions and resting orders, then every account tab is captured.
+windows
+wait 3000
+move id:positions-message label:"Connect your wallet to view positions."
+move id:summary-message
+screenshot $OUT/account-empty.png
+click id:positions-watch-address
+type 0x010461c14e146ac35fe42271bdc1134ee31c703a
+click id:positions-watch-submit
+wait 8000
+move id:positions-viewing label:"Watching 0x0104…703a · read-only"
+move id:positions-row-0
+screenshot $OUT/account-positions.png
+click id:tab-open-orders
+wait 1000
+move id:open-orders-row-0
+screenshot $OUT/account-orders.png
+click id:tab-balances
+wait 1000
+move id:balances-row-1
+screenshot $OUT/account-balances.png
+click id:tab-trade-history
+wait 1000
+move id:trade-history-row-0
+screenshot $OUT/account-trade-history.png
+click id:tab-funding-history
+wait 1000
+move id:funding-history-row-0
+screenshot $OUT/account-funding-history.png
+move id:summary-balance
+click id:funding-history-watch-stop
+wait 500
+move id:funding-history-message label:"Connect your wallet to view funding payments."
+quit

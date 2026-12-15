@@ -5,11 +5,13 @@ mod feeds;
 mod format;
 mod hl;
 mod markets;
+mod positions;
 mod selector;
 mod shell;
 mod store;
 mod theme;
 mod trades;
+mod user;
 
 use std::path::PathBuf;
 use std::sync::Arc;
