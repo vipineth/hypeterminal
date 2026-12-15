@@ -4,6 +4,15 @@ edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
+# Read by scripts/bundle.sh. The minimum macOS matches the Metal shaders GPUI compiles
+# (`-mmacosx-version-min=12.0` in gpui_platform_apple's build script).
+[package.metadata.bundle]
+name = "HypeTerminal"
+identifier = "xyz.hypeterminal.desktop"
+category = "public.app-category.finance"
+minimum-system-version = "12.0"
+icon = "../../../terminal/public/icon.svg"
+
 [[bin]]
 name = "hypeterminal"
 path = "src/main.rs"
