@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_json::value::RawValue;
 
+use super::user::UserData;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AllMids {
     pub mids: HashMap<String, String>,
@@ -145,6 +147,8 @@ pub enum WsData {
     AllDexsAssetCtxs(AllDexsAssetCtxs),
     SpotAssetCtxs(Vec<SpotAssetCtx>),
     Bbo(Bbo),
+    /// One account's streams.
+    User(UserData),
 }
 
 impl WsData {
@@ -159,6 +163,7 @@ impl WsData {
             WsData::AllDexsAssetCtxs(_) => "allDexsAssetCtxs",
             WsData::SpotAssetCtxs(_) => "spotAssetCtxs",
             WsData::Bbo(_) => "bbo",
+            WsData::User(data) => data.channel(),
         }
     }
 }
@@ -202,8 +207,11 @@ pub fn parse_frame(text: &str) -> serde_json::Result<ServerFrame> {
         "subscriptionResponse" => ServerFrame::SubscriptionResponse(data(raw)?),
         "pong" => ServerFrame::Pong,
         "error" => ServerFrame::Error(data(raw)?),
-        _ => ServerFrame::Other {
-            channel: channel.into_owned(),
+        other => match UserData::parse(other, raw.map_or("null", RawValue::get)) {
+            Some(user) => ServerFrame::Data(WsData::User(user?)),
+            None => ServerFrame::Other {
+                channel: channel.into_owned(),
+            },
         },
     })
 }
