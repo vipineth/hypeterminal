@@ -5,7 +5,7 @@ use std::fmt;
 
 use k256::ecdsa::{self, RecoveryId, SigningKey, VerifyingKey};
 use serde::{Serialize, Serializer};
-use zeroize::{ZeroizeOnDrop, Zeroizing};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::{Address, keccak};
 
@@ -46,7 +46,22 @@ impl PrivateKey {
     pub fn address(&self) -> Address {
         address_of(self.0.verifying_key())
     }
+
+    /// The secret as `0x` and 64 lowercase hex digits, for a keystore. Wiped on drop.
+    pub fn to_hex(&self) -> Zeroizing<String> {
+        let mut bytes = self.0.to_bytes();
+        let mut hex = Zeroizing::new(String::with_capacity(66));
+        hex.push_str("0x");
+        for byte in bytes.iter() {
+            hex.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
+            hex.push(char::from(HEX_DIGITS[usize::from(byte & 0xf)]));
+        }
+        bytes.as_mut_slice().zeroize();
+        hex
+    }
 }
+
+const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
 impl ZeroizeOnDrop for PrivateKey {}
 
@@ -127,6 +142,12 @@ mod tests {
         let shown = format!("{key:?}");
         assert!(shown.contains("0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266"));
         assert!(!shown.contains(&DEV_KEY[2..10]));
+    }
+
+    #[test]
+    fn exports_the_secret_as_lowercase_hex() {
+        let key = PrivateKey::from_hex(&DEV_KEY.to_uppercase().replace("0X", "")).unwrap();
+        assert_eq!(key.to_hex().as_str(), DEV_KEY);
     }
 
     #[test]

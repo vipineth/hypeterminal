@@ -1,0 +1,1391 @@
+{
+	"cases": [
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "web link, mainnet",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "web link, mainnet",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IlRlc3RuZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Testnet",
+				"validUntil": 1800000060000
+			},
+			"name": "web link, testnet",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IlRlc3RuZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Testnet",
+				"validUntil": 1800000060000
+			},
+			"name": "web link, testnet",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHg1OWM2OTk1ZTk5OGY5N2E1YTAwNDQ5NjZmMDk0NTM4OWRjOWU4NmRhZTg4YzdhODQxMmY0NjAzYjZiNzg2OTBkIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+				"agentKey": "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "web link, second key",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHg1OWM2OTk1ZTk5OGY5N2E1YTAwNDQ5NjZmMDk0NTM4OWRjOWU4NmRhZTg4YzdhODQxMmY0NjAzYjZiNzg2OTBkIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+				"agentKey": "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "web link, second key",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "web link, lowercase owner",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "web link, lowercase owner",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000000000
+			},
+			"name": "web link, expires now",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "expired"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000000000
+			},
+			"name": "web link, expires now",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "expired"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxNzk5OTk5OTk5OTk5fQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1799999999999
+			},
+			"name": "web link, expired a millisecond ago",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "expired"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxNzk5OTk5OTk5OTk5fQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1799999999999
+			},
+			"name": "web link, expired a millisecond ago",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "expired"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000000001
+			},
+			"name": "web link, expires in a millisecond",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000000001
+			},
+			"name": "web link, expires in a millisecond",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IlRlc3RuZXQiLCJ2YWxpZFVudGlsIjoxNzk5OTk5OTk5OTk5fQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Testnet",
+				"validUntil": 1799999999999
+			},
+			"name": "web link, expired testnet",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "expired"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IlRlc3RuZXQiLCJ2YWxpZFVudGlsIjoxNzk5OTk5OTk5OTk5fQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Testnet",
+				"validUntil": 1799999999999
+			},
+			"name": "web link, expired testnet",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "expired"
+		},
+		{
+			"input": "http://localhost:3000/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDA1fQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000000005
+			},
+			"name": "web link, another origin",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "http://localhost:3000/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDA1fQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000000005
+			},
+			"name": "web link, another origin",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "bare fragment with #",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "bare fragment with #",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "bare fragment",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "bare fragment",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "  https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ\n",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "link with spaces around",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "  https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ\n",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "link with spaces around",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "\teyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "fragment with spaces around",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "\teyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "fragment with spaces around",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "﻿eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ　",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "fragment with js-only whitespace around",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "﻿eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ　",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "fragment with js-only whitespace around",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "eyJ2IjoxLC JhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"name": "fragment with a space inside",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLC JhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"name": "fragment with a space inside",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2Ijo\nxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"name": "fragment with a newline inside",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2Ijo\nxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"name": "fragment with a newline inside",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ==",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "fragment as standard base64",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ==",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "fragment as standard base64",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ==",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "fragment with padding",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ==",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000060000
+			},
+			"name": "fragment with padding",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ===",
+			"name": "fragment with too much padding",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ===",
+			"name": "fragment with too much padding",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwf",
+			"name": "fragment cut by one char",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwf",
+			"name": "fragment cut by one char",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAw",
+			"name": "fragment cut by two chars",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAw",
+			"name": "fragment cut by two chars",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDA",
+			"name": "fragment cut by three chars",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDA",
+			"name": "fragment cut by three chars",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2I*oxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"name": "fragment with a bad char",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2I*oxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ",
+			"name": "fragment with a bad char",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQé",
+			"name": "fragment with non-ascii",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQé",
+			"name": "fragment with non-ascii",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ#more",
+			"name": "two hashes",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDYwMDAwfQ#more",
+			"name": "two hashes",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "",
+			"name": "empty",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "",
+			"name": "empty",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "#",
+			"name": "only a hash",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "#",
+			"name": "only a hash",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "hello",
+			"name": "plain text",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "hello",
+			"name": "plain text",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "wc:7f6e504bfad60b485450578e05678ed3e8e8c4751d3c6160be17160d63ec90f9@2?relay-protocol=irn",
+			"name": "walletconnect uri",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "wc:7f6e504bfad60b485450578e05678ed3e8e8c4751d3c6160be17160d63ec90f9@2?relay-protocol=irn",
+			"name": "walletconnect uri",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link",
+			"name": "url without fragment",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link",
+			"name": "url without fragment",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#bm90IGpzb24",
+			"name": "base64 of not json",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#bm90IGpzb24",
+			"name": "base64 of not json",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#bnVsbA",
+			"name": "base64 of null",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#bnVsbA",
+			"name": "base64 of null",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#WzFd",
+			"name": "base64 of an array",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#WzFd",
+			"name": "base64 of an array",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#Ingi",
+			"name": "base64 of a string",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#Ingi",
+			"name": "base64 of a string",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBQkNERUYwMTIzNDU2Nzg5QUJDREVGMDEyMzQ1Njc4OUFCQ0RFRjAxIiwia2V5IjoiMHg1OUM2OTk1RTk5OEY5N0E1QTAwNDQ5NjZGMDk0NTM4OURDOUU4NkRBRTg4QzdBODQxMkY0NjAzQjZCNzg2OTBEIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+				"agentKey": "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+				"network": "Mainnet",
+				"validUntil": 1800000000001
+			},
+			"name": "uppercase hex address and key",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBQkNERUYwMTIzNDU2Nzg5QUJDREVGMDEyMzQ1Njc4OUFCQ0RFRjAxIiwia2V5IjoiMHg1OUM2OTk1RTk5OEY5N0E1QTAwNDQ5NjZGMDk0NTM4OURDOUU4NkRBRTg4QzdBODQxMkY0NjAzQjZCNzg2OTBEIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
+				"agentKey": "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+				"network": "Mainnet",
+				"validUntil": 1800000000001
+			},
+			"name": "uppercase hex address and key",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMFhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "0X address prefix",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMFhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "0X address prefix",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMFhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "0X key prefix",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMFhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "0X key prefix",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiYWMwOTc0YmVjMzlhMTdlMzZiYTRhNmI0ZDIzOGZmOTQ0YmFjYjQ3OGNiZWQ1ZWZjYWU3ODRkN2JmNGYyZmY4MCIsIm5ldHdvcmsiOiJNYWlubmV0IiwidmFsaWRVbnRpbCI6MTgwMDAwMDAwMDAwMX0",
+			"name": "key without 0x",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiYWMwOTc0YmVjMzlhMTdlMzZiYTRhNmI0ZDIzOGZmOTQ0YmFjYjQ3OGNiZWQ1ZWZjYWU3ODRkN2JmNGYyZmY4MCIsIm5ldHdvcmsiOiJNYWlubmV0IiwidmFsaWRVbnRpbCI6MTgwMDAwMDAwMDAwMX0",
+			"name": "key without 0x",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHgxMjM0IiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "short key",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHgxMjM0IiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "short key",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwMDAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "long key",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwMDAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "long key",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHgwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "zero key",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHgwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "zero key",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZWJhYWVkY2U2YWY0OGEwM2JiZmQyNWU4Y2QwMzY0MTQxIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "key equal to the curve order",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZWJhYWVkY2U2YWY0OGEwM2JiZmQyNWU4Y2QwMzY0MTQxIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "key equal to the curve order",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZWJhYWVkY2U2YWY0OGEwM2JiZmQyNWU4Y2QwMzY0MTQwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0x80c0dbf239224071c59dd8970ab9d542e3414ab2",
+				"agentKey": "0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+				"network": "Mainnet",
+				"validUntil": 1800000000001
+			},
+			"name": "largest key",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZWJhYWVkY2U2YWY0OGEwM2JiZmQyNWU4Y2QwMzY0MTQwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0x80c0dbf239224071c59dd8970ab9d542e3414ab2",
+				"agentKey": "0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140",
+				"network": "Mainnet",
+				"validUntil": 1800000000001
+			},
+			"name": "largest key",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHgxMjMiLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "short address",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHgxMjMiLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "short address",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxXG4iLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "address with a trailing newline",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxXG4iLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "address with a trailing newline",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoyLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "version 2",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoyLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "version 2",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoiMSIsImFkZHJlc3MiOiIweEFiQ2RFZjAxMjM0NTY3ODlhQmNEZUYwMTIzNDU2Nzg5QWJDZEVmMDEiLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "version as a string",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoiMSIsImFkZHJlc3MiOiIweEFiQ2RFZjAxMjM0NTY3ODlhQmNEZUYwMTIzNDU2Nzg5QWJDZEVmMDEiLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "version as a string",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "missing version",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "missing version",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "missing key",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "missing key",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQifQ",
+			"name": "missing expiry",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQifQ",
+			"name": "missing expiry",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Im1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "lowercase network",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Im1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxfQ",
+			"name": "lowercase network",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IkRldm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "unknown network",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IkRldm5ldCIsInZhbGlkVW50aWwiOjE4MDAwMDAwMDAwMDF9",
+			"name": "unknown network",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoiMTgwMDAwMDAwMDAwMSJ9",
+			"name": "expiry as a string",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoiMTgwMDAwMDAwMDAwMSJ9",
+			"name": "expiry as a string",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjowfQ",
+			"name": "expiry zero",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjowfQ",
+			"name": "expiry zero",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjotMX0",
+			"name": "expiry negative",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjotMX0",
+			"name": "expiry negative",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAwLjV9",
+			"name": "expiry fractional",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAwLjV9",
+			"name": "expiry fractional",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1
+			},
+			"name": "expiry of one",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "expired"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1
+			},
+			"name": "expiry of one",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "expired"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjo5MDA3MTk5MjU0NzQwOTkxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 9007199254740991
+			},
+			"name": "expiry at the largest safe integer",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjo5MDA3MTk5MjU0NzQwOTkxfQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 9007199254740991
+			},
+			"name": "expiry at the largest safe integer",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjo5MDA3MTk5MjU0NzQwOTkyfQ",
+			"name": "expiry past the largest safe integer",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjo5MDA3MTk5MjU0NzQwOTkyfQ",
+			"name": "expiry past the largest safe integer",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjo5MDA3MTk5MjU0NzQwOTkxLjR9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 9007199254740991
+			},
+			"name": "expiry rounding down to safe",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjo5MDA3MTk5MjU0NzQwOTkxLjR9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 9007199254740991
+			},
+			"name": "expiry rounding down to safe",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxLjllMTJ9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "expiry in exponent form",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxLjllMTJ9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "expiry in exponent form",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxOTAwMDAwMDAwMDAwLjB9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "expiry with a zero fraction",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxOTAwMDAwMDAwMDAwLjB9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "expiry with a zero fraction",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLjAsImFkZHJlc3MiOiIweEFiQ2RFZjAxMjM0NTY3ODlhQmNEZUYwMTIzNDU2Nzg5QWJDZEVmMDEiLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE5MDAwMDAwMDAwMDB9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "version 1.0",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLjAsImFkZHJlc3MiOiIweEFiQ2RFZjAxMjM0NTY3ODlhQmNEZUYwMTIzNDU2Nzg5QWJDZEVmMDEiLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE5MDAwMDAwMDAwMDB9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "version 1.0",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxZTAsImFkZHJlc3MiOiIweEFiQ2RFZjAxMjM0NTY3ODlhQmNEZUYwMTIzNDU2Nzg5QWJDZEVmMDEiLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE5MDAwMDAwMDAwMDB9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "version 1e0",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxZTAsImFkZHJlc3MiOiIweEFiQ2RFZjAxMjM0NTY3ODlhQmNEZUYwMTIzNDU2Nzg5QWJDZEVmMDEiLCJrZXkiOiIweGFjMDk3NGJlYzM5YTE3ZTM2YmE0YTZiNGQyMzhmZjk0NGJhY2I0NzhjYmVkNWVmY2FlNzg0ZDdiZjRmMmZmODAiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE5MDAwMDAwMDAwMDB9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "version 1e0",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxLCJuYW1lIjoiZGVza3RvcCIsImV4dHJhIjpbMSx7ImEiOm51bGx9XX0",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000000001
+			},
+			"name": "extra fields",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxODAwMDAwMDAwMDAxLCJuYW1lIjoiZGVza3RvcCIsImV4dHJhIjpbMSx7ImEiOm51bGx9XX0",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1800000000001
+			},
+			"name": "extra fields",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IlRlc3RuZXQiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE5MDAwMDAwMDAwMDB9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "duplicate keys, last wins",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6IlRlc3RuZXQiLCJuZXR3b3JrIjoiTWFpbm5ldCIsInZhbGlkVW50aWwiOjE5MDAwMDAwMDAwMDB9",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "duplicate keys, last wins",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJuZXR3b3JrIjoiRGV2bmV0IiwidmFsaWRVbnRpbCI6MTkwMDAwMDAwMDAwMH0",
+			"name": "duplicate keys, last is bad",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJuZXR3b3JrIjoiRGV2bmV0IiwidmFsaWRVbnRpbCI6MTkwMDAwMDAwMDAwMH0",
+			"name": "duplicate keys, last is bad",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxOTAwMDAwMDAwMDAwLCJuIjoi6f8ifQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "latin-1 bytes in an extra field",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxOTAwMDAwMDAwMDAwLCJuIjoi6f8ifQ",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "latin-1 bytes in an extra field",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#IHsKCSJ2IiA6IDEgLCAiYWRkcmVzcyI6IjB4QWJDZEVmMDEyMzQ1Njc4OWFCY0RlRjAxMjM0NTY3ODlBYkNkRWYwMSIsImtleSI6IjB4YWMwOTc0YmVjMzlhMTdlMzZiYTRhNmI0ZDIzOGZmOTQ0YmFjYjQ3OGNiZWQ1ZWZjYWU3ODRkN2JmNGYyZmY4MCIsIm5ldHdvcmsiOiJNYWlubmV0IiwidmFsaWRVbnRpbCI6MTkwMDAwMDAwMDAwMH0NCg",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "json with whitespace",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "ok"
+		},
+		{
+			"input": "https://app.example.com/link#IHsKCSJ2IiA6IDEgLCAiYWRkcmVzcyI6IjB4QWJDZEVmMDEyMzQ1Njc4OWFCY0RlRjAxMjM0NTY3ODlBYkNkRWYwMSIsImtleSI6IjB4YWMwOTc0YmVjMzlhMTdlMzZiYTRhNmI0ZDIzOGZmOTQ0YmFjYjQ3OGNiZWQ1ZWZjYWU3ODRkN2JmNGYyZmY4MCIsIm5ldHdvcmsiOiJNYWlubmV0IiwidmFsaWRVbnRpbCI6MTkwMDAwMDAwMDAwMH0NCg",
+			"link": {
+				"address": "0xabcdef0123456789abcdef0123456789abcdef01",
+				"agentAddress": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+				"agentKey": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+				"network": "Mainnet",
+				"validUntil": 1900000000000
+			},
+			"name": "json with whitespace",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "wrong-network"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxOTAwMDAwMDAwMDAwfXg",
+			"name": "json with trailing garbage",
+			"network": "Mainnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		},
+		{
+			"input": "https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHhBYkNkRWYwMTIzNDU2Nzg5YUJjRGVGMDEyMzQ1Njc4OUFiQ2RFZjAxIiwia2V5IjoiMHhhYzA5NzRiZWMzOWExN2UzNmJhNGE2YjRkMjM4ZmY5NDRiYWNiNDc4Y2JlZDVlZmNhZTc4NGQ3YmY0ZjJmZjgwIiwibmV0d29yayI6Ik1haW5uZXQiLCJ2YWxpZFVudGlsIjoxOTAwMDAwMDAwMDAwfXg",
+			"name": "json with trailing garbage",
+			"network": "Testnet",
+			"nowMs": 1800000000000,
+			"status": "invalid"
+		}
+	],
+	"source": "apps/terminal/src/lib/phone-link/link-payload.ts createPhoneLinkUrl, readPhoneLink"
+}
