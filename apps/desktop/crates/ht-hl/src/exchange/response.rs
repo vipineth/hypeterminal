@@ -1,5 +1,5 @@
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::ExchangeError;
@@ -20,19 +20,20 @@ pub enum ExchangeResponse {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+/// Serializes back to the exchange's own shape, for readers written against the raw reply.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum OrderStatus {
     Resting {
         oid: u64,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         cloid: Option<String>,
     },
     Filled {
         total_sz: String,
         avg_px: String,
         oid: u64,
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         cloid: Option<String>,
     },
     Error(String),
@@ -131,6 +132,20 @@ mod tests {
                 OrderStatus::WaitingForTrigger,
             ])
         );
+    }
+
+    #[test]
+    fn statuses_serialize_back_to_the_exchange_shape() {
+        let raw = json!([
+            {"resting": {"oid": 1, "cloid": "0x00000000000000000000000000000abc"}},
+            {"resting": {"oid": 2}},
+            {"filled": {"totalSz": "0.02", "avgPx": "1891.4", "oid": 3}},
+            {"error": "Order must have minimum value of $10."},
+            "waitingForFill",
+            "waitingForTrigger",
+        ]);
+        let statuses: Vec<OrderStatus> = serde_json::from_value(raw.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&statuses).unwrap(), raw);
     }
 
     #[test]

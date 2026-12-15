@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
 use ht_hl::ws::types::{L2Book, WsData, parse_frame};
+use ht_hl::ws::user::UserData;
 use ht_hl::ws::{ConnectionState, WsClient, WsConfig};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
@@ -318,6 +319,49 @@ async fn context_frames_reach_their_feeds() {
     assert_eq!(spot[0].coin, "PURR/USDC");
     let bbo = timeout(WAIT, bbo.recv()).await.unwrap().unwrap();
     assert!(bbo.bbo.iter().all(Option::is_some));
+    assert_eq!(eth.try_recv(), None);
+}
+
+/// `activeAssetData` is keyed by user and coin; a frame for another coin or user is not ours.
+#[tokio::test(flavor = "multi_thread")]
+async fn active_asset_data_reaches_only_its_user_and_coin() {
+    let mut server = FakeServer::start().await;
+    let client = WsClient::with_config(&Handle::current(), server.config());
+    let user = "0x00000000000000000000000000000000000000AA";
+    let mut btc = client.active_asset_data(user, "BTC");
+    let mut eth = client.active_asset_data(user, "ETH");
+    let mut wire = Vec::new();
+    for _ in 0..2 {
+        wire.push(server.next_frame().await.1["subscription"].clone());
+    }
+    assert!(wire.contains(&json!({
+        "type": "activeAssetData",
+        "user": "0x00000000000000000000000000000000000000aa",
+        "coin": "BTC"
+    })));
+    let frame = |user: &str, coin: &str| {
+        json!({"channel": "activeAssetData", "data": {
+            "user": user, "coin": coin, "leverage": {"type": "cross", "value": 20},
+            "maxTradeSzs": ["0.5", "0.4"], "availableToTrade": ["286.1", "285.9"], "markPx": "90000.0"
+        }})
+        .to_string()
+    };
+    server.send(
+        0,
+        &frame("0x00000000000000000000000000000000000000bb", "BTC"),
+    );
+    server.send(
+        0,
+        &frame("0x00000000000000000000000000000000000000aa", "BTC"),
+    );
+    let UserData::ActiveAssetData(data) = timeout(WAIT, btc.recv()).await.unwrap().unwrap() else {
+        panic!("not activeAssetData")
+    };
+    assert_eq!(data.user, "0x00000000000000000000000000000000000000aa");
+    assert_eq!(
+        data.available_to_trade,
+        ["286.1".to_owned(), "285.9".to_owned()]
+    );
     assert_eq!(eth.try_recv(), None);
 }
 

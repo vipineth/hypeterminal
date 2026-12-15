@@ -377,6 +377,14 @@ impl WsClient {
         })
     }
 
+    /// What `user` can trade on `coin` (`activeAssetData`), the order form's margin source.
+    pub fn active_asset_data(&self, user: &str, coin: &str) -> Feed<UserData> {
+        self.subscribe(Subscription::User(UserSubscription::ActiveAssetData {
+            user: user::wire_user(user),
+            coin: coin.to_owned(),
+        }))
+    }
+
     /// One account's stream. `user` may be checksummed; it goes out lowercase.
     pub fn user_stream(&self, user: &str, stream: UserStream) -> Feed<UserData> {
         let user = user::wire_user(user);

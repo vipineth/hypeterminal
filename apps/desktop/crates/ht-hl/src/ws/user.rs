@@ -2,8 +2,8 @@
 //! `ht_core::wire_account`, so what decodes here is what the account math reads.
 
 use ht_core::wire_account::{
-    AllDexsClearinghouseState, FrontendOpenOrder, SpotClearinghouseState, UserFill,
-    UserFundingsEvent, WebData3UserState,
+    ActiveAssetData, AllDexsClearinghouseState, FrontendOpenOrder, SpotClearinghouseState,
+    UserFill, UserFundingsEvent, WebData3UserState,
 };
 use serde::{Deserialize, Serialize};
 
@@ -51,6 +51,9 @@ pub enum UserData {
     OpenOrders(OpenOrders),
     UserFills(UserFills),
     UserFundings(UserFundingsEvent),
+    /// What the account can trade on one coin: leverage, max sizes, available margin.
+    /// Boxed: much larger than the other frames' payloads.
+    ActiveAssetData(Box<ActiveAssetData>),
 }
 
 impl UserData {
@@ -62,6 +65,7 @@ impl UserData {
             UserData::OpenOrders(_) => "openOrders",
             UserData::UserFills(_) => "userFills",
             UserData::UserFundings(_) => "userFundings",
+            UserData::ActiveAssetData(_) => "activeAssetData",
         }
     }
 
@@ -74,6 +78,7 @@ impl UserData {
             UserData::OpenOrders(data) => &data.user,
             UserData::UserFills(data) => &data.user,
             UserData::UserFundings(data) => &data.user,
+            UserData::ActiveAssetData(data) => &data.user,
         }
     }
 
@@ -91,6 +96,7 @@ impl UserData {
             "openOrders" => data(raw, UserData::OpenOrders),
             "userFills" => data(raw, UserData::UserFills),
             "userFundings" => data(raw, UserData::UserFundings),
+            "activeAssetData" => data(raw, UserData::ActiveAssetData),
             _ => return None,
         })
     }
@@ -121,6 +127,10 @@ pub(crate) enum UserSubscription {
     UserFundings {
         user: String,
     },
+    ActiveAssetData {
+        user: String,
+        coin: String,
+    },
 }
 
 impl UserSubscription {
@@ -132,6 +142,7 @@ impl UserSubscription {
             UserSubscription::OpenOrders { .. } => "openOrders",
             UserSubscription::UserFills { .. } => "userFills",
             UserSubscription::UserFundings { .. } => "userFundings",
+            UserSubscription::ActiveAssetData { .. } => "activeAssetData",
         }
     }
 
@@ -142,11 +153,13 @@ impl UserSubscription {
             | UserSubscription::SpotState { user }
             | UserSubscription::OpenOrders { user, .. }
             | UserSubscription::UserFills { user, .. }
-            | UserSubscription::UserFundings { user } => user,
+            | UserSubscription::UserFundings { user }
+            | UserSubscription::ActiveAssetData { user, .. } => user,
         }
     }
 
-    /// The `@nktkas/hyperliquid` filters: same channel and user, and for `openOrders` the same dex.
+    /// The `@nktkas/hyperliquid` filters: same channel and user, for `openOrders` the same dex and
+    /// for `activeAssetData` the same coin.
     pub(crate) fn matches(&self, data: &UserData) -> bool {
         if self.method() != data.channel() || self.user() != data.user() {
             return false;
@@ -154,6 +167,9 @@ impl UserSubscription {
         match (self, data) {
             (UserSubscription::OpenOrders { dex, .. }, UserData::OpenOrders(orders)) => {
                 *dex == orders.dex
+            }
+            (UserSubscription::ActiveAssetData { coin, .. }, UserData::ActiveAssetData(data)) => {
+                *coin == data.coin
             }
             _ => true,
         }

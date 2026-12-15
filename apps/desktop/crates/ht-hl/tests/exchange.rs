@@ -2,8 +2,10 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use ht_core::order_plan::ActionError;
 use ht_core::signing::{
-    Address, Chain, L1Action, PrivateKey, Signature, action_hash, l1_digest, recover_address,
+    Address, Chain, L1Action, PrivateKey, Signature, UpdateLeverageAction, action_hash, l1_digest,
+    recover_address,
 };
 use ht_hl::Network;
 use ht_hl::agents::{AgentGrant, agent_grant};
@@ -140,6 +142,22 @@ async fn mainnet_is_refused_before_any_io() {
         let error = client.send_l1(&key, &L1Action::Noop).await.unwrap_err();
         assert!(matches!(error, ExchangeError::MainnetRefused), "{error}");
     }
+}
+
+#[tokio::test]
+async fn an_action_the_sdk_would_refuse_is_never_signed_or_sent() {
+    let key = PrivateKey::from_hex(DEV_KEY).unwrap();
+    let client = ExchangeClient::with_base_url(Network::Testnet, "http://127.0.0.1:9");
+    let leverage = L1Action::UpdateLeverage(UpdateLeverageAction {
+        asset: 0,
+        is_cross: true,
+        leverage: 0,
+    });
+    let error = client.send_l1(&key, &leverage).await.unwrap_err();
+    assert!(
+        matches!(error, ExchangeError::Invalid(ActionError::LeverageBelowOne)),
+        "{error}"
+    );
 }
 
 #[tokio::test]
