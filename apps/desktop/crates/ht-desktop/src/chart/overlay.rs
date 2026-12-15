@@ -153,48 +153,40 @@ pub struct Placed {
     pub edge: Option<Edge>,
 }
 
-/// Places each price's tag on the candle pane: at its price, kept whole on the pane, prices off
-/// it pinned to the nearer edge. Tags never overlap: down the pane (the higher price first on a
-/// tie) each sits at least a tag below the one before, and the stack is pushed back up off the
-/// bottom edge. A pane too short for every tag lets the top ones run off it.
+/// Places each price's tag on the candle pane, at its price. Tags on the pane may overlap, as on
+/// the web; moving them off their lines would misplace them. Tags that would cross an edge (their
+/// price off the pane, or within half a tag of its edge) stack against that edge a tag apart, in
+/// price order: the highest on top.
 pub fn place(layout: &Layout, prices: &[f64]) -> Vec<Placed> {
     let tag = px(LINE_TAG_HEIGHT);
     let (top, bottom) = (layout.candles.top(), layout.candles.bottom());
     let (first, last) = (top + tag / 2., bottom - tag / 2.);
-    let mut placed: Vec<Placed> = prices
+    let ys: Vec<Pixels> = prices.iter().map(|price| layout.y_of(*price)).collect();
+    let mut placed: Vec<Placed> = ys
         .iter()
-        .map(|price| {
-            let y = layout.y_of(*price);
-            let edge = if y < top {
+        .map(|y| Placed {
+            y: *y,
+            edge: if *y < top {
                 Some(Edge::Above)
-            } else if y > bottom {
+            } else if *y > bottom {
                 Some(Edge::Below)
             } else {
                 None
-            };
-            Placed {
-                y: y.max(first).min(last),
-                edge,
-            }
+            },
         })
         .collect();
-    let mut order: Vec<usize> = (0..prices.len()).collect();
-    order.sort_by(|a, b| {
-        placed[*a]
-            .y
-            .partial_cmp(&placed[*b].y)
-            .unwrap_or(std::cmp::Ordering::Equal)
-            .then(prices[*b].total_cmp(&prices[*a]))
-    });
-    for pair in order.windows(2) {
-        placed[pair[1]].y = placed[pair[1]].y.max(placed[pair[0]].y + tag);
-    }
-    if let Some(&lowest) = order.last() {
-        placed[lowest].y = placed[lowest].y.min(last);
-    }
-    for pair in order.windows(2).rev() {
-        placed[pair[0]].y = placed[pair[0]].y.min(placed[pair[1]].y - tag);
-    }
+    let mut stack = |crosses: &dyn Fn(Pixels) -> bool, at_edge: &dyn Fn(Pixels) -> Pixels| {
+        let mut crossing: Vec<usize> = (0..prices.len()).filter(|i| crosses(ys[*i])).collect();
+        // Nearest the pane first, so it lands farthest from the edge.
+        let from_middle = |i: usize| (ys[i] - (top + bottom) / 2.).abs().as_f32();
+        crossing.sort_by(|a, b| from_middle(*a).total_cmp(&from_middle(*b)));
+        let count = crossing.len();
+        for (k, i) in crossing.into_iter().enumerate() {
+            placed[i].y = at_edge(tag * (count - 1 - k) as f32);
+        }
+    };
+    stack(&|y| y < first, &|from_edge| first + from_edge);
+    stack(&|y| y > last, &|from_edge| last - from_edge);
     placed
 }
 
@@ -370,18 +362,25 @@ pub mod tests {
     }
 
     #[test]
-    fn close_prices_push_their_tags_a_tag_apart() {
+    fn close_prices_keep_their_tags_on_their_lines() {
         let layout = layout();
+        let placed = place(&layout, &[100.5, 100.501]);
+        assert_eq!(placed[0].y, layout.y_of(100.5));
+        assert_eq!(placed[1].y, layout.y_of(100.501));
+
+        // A tag at the bottom price would cross the edge: it stacks above the pinned one.
         let tag = px(LINE_TAG_HEIGHT);
-        let mid = layout.y_of(100.5);
-        let placed = place(&layout, &[100.5, 100.501, 100.499]);
-        assert_eq!(
-            placed[1].y,
-            layout.y_of(100.501),
-            "the highest keeps its place"
-        );
-        assert_eq!(placed[0].y, layout.y_of(100.501) + tag);
-        assert_eq!(placed[2].y, layout.y_of(100.501) + tag * 2.);
-        assert!(placed[2].y > mid);
+        let placed = place(&layout, &[0.5, layout.low]);
+        assert_eq!(placed[0].y, px(400.) - tag / 2.);
+        assert_eq!(placed[1].y, px(400.) - tag / 2. - tag);
+        assert_eq!((placed[0].edge, placed[1].edge), (Some(Edge::Below), None));
+
+        // A tag on its line near the bottom keeps it, under the stack; the chart paints the stack
+        // over it so an edge tag is never half hidden.
+        let near = layout.price_at(px(400.) - tag * 1.5);
+        let placed = place(&layout, &[0.5, 0.6, near]);
+        assert_eq!(placed[0].y, px(400.) - tag / 2.);
+        assert_eq!(placed[1].y, px(400.) - tag / 2. - tag);
+        assert_eq!((placed[2].y, placed[2].edge), (layout.y_of(near), None));
     }
 }

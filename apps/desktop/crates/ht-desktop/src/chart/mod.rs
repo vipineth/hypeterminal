@@ -26,7 +26,7 @@ use axis::{legend_price, legend_time, legend_volume};
 pub use feed::CandleSource;
 use feed::{CandleUpdate, INTERVALS, Interval, default_interval};
 use overlay::{LINE_TAG_HEIGHT, PriceLine, place, price_lines};
-use plot::{Colors, Layout, Scene};
+use plot::{ChartType, Colors, Layout, Scene};
 use series::{Bar, Merge, Series};
 use stats::FrameStats;
 use viewport::Viewport;
@@ -94,6 +94,7 @@ pub struct Chart {
     /// The account the bottom panels show, connected or watched; its lines are drawn.
     account: Entity<AccountData>,
     interval: &'static Interval,
+    chart_type: ChartType,
     series: Series,
     load: Load,
     older: Older,
@@ -128,6 +129,7 @@ impl Chart {
             selected,
             account,
             interval: default_interval(),
+            chart_type: ChartType::default(),
             series: Series::default(),
             load: Load::Loading,
             older: Older::Idle,
@@ -160,6 +162,11 @@ impl Chart {
         }
         self.interval = interval;
         self.reload(cx);
+    }
+
+    fn set_chart_type(&mut self, chart_type: ChartType, cx: &mut Context<Self>) {
+        self.chart_type = chart_type;
+        cx.notify();
     }
 
     fn reopen(&mut self, coin: SharedString, cx: &mut Context<Self>) {
@@ -320,6 +327,7 @@ impl Chart {
             axis_line: theme.border,
             axis_text: theme.muted_foreground,
             crosshair: theme.muted_foreground.opacity(0.6),
+            secondary: theme.muted_foreground,
             tag: theme.foreground,
             tag_text: theme.background,
         }
@@ -348,7 +356,9 @@ impl Chart {
             "More"
         };
         let current = self.interval;
+        let chart_type = self.chart_type;
         let this = cx.entity().downgrade();
+        let types = this.clone();
         h_flex()
             .id("chart-toolbar")
             .flex_none()
@@ -394,6 +404,29 @@ impl Chart {
                                 )
                             },
                         )
+                    }),
+            )
+            .child(div().mx_1().h(px(12.)).w(px(1.)).bg(cx.theme().border))
+            .child(
+                Button::new("chart-type")
+                    .ghost()
+                    .xsmall()
+                    .label(chart_type.label())
+                    .dropdown_caret(true)
+                    .tooltip("Chart type")
+                    .dropdown_menu(move |menu, _, _| {
+                        ChartType::ALL.iter().fold(menu, |menu, kind| {
+                            let this = types.clone();
+                            let kind = *kind;
+                            menu.item(
+                                PopupMenuItem::new(kind.label())
+                                    .checked(chart_type == kind)
+                                    .on_click(move |_, _, cx| {
+                                        this.update(cx, |chart, cx| chart.set_chart_type(kind, cx))
+                                            .ok();
+                                    }),
+                            )
+                        })
                     }),
             )
     }
@@ -476,7 +509,8 @@ impl Chart {
 
     /// The crosshair's price and time tags on the axes.
     fn crosshair_tags(&self, layout: &Layout, cx: &App) -> Vec<AnyElement> {
-        let Some(pointer) = self.pointer else {
+        // The canvas paints no crosshair mid-drag, so it hides no last-price tag then either.
+        let Some(pointer) = self.pointer.filter(|_| self.drag_x.is_none()) else {
             return Vec::new();
         };
         let n = self.series.bars().len();
@@ -539,7 +573,7 @@ impl Chart {
         )
     }
 
-    /// Each line's tag at the right of the candle pane: `chart-line-position`,
+    /// Each line's tag at the right of the candle pane, as on the web: `chart-line-position`,
     /// `chart-line-liquidation` and `chart-line-order-<n>` in the open orders' order.
     fn line_tags(&self, layout: &Layout, cx: &App) -> Vec<AnyElement> {
         let lines = self.price_lines(cx);
@@ -549,10 +583,11 @@ impl Chart {
         let origin = self.canvas.get().origin;
         let right = self.canvas.get().right() - layout.candles.right() + px(4.);
         let mut orders = 0;
-        lines
+        let mut tags = lines
             .iter()
             .zip(place(layout, &prices))
             .map(|(line, placed)| {
+                let stacked = placed.y != layout.y_of(line.price);
                 let id = match line.kind {
                     overlay::LineKind::Position => SharedString::from("chart-line-position"),
                     overlay::LineKind::Liquidation => "chart-line-liquidation".into(),
@@ -573,7 +608,7 @@ impl Chart {
                     .collect::<Vec<_>>()
                     .join(" ")
                     .into();
-                h_flex()
+                let tag = h_flex()
                     .id(id)
                     .aria_label(text)
                     .test_support()
@@ -589,9 +624,14 @@ impl Chart {
                     .children(arrow)
                     .child(line.label.clone())
                     .child(line.price_text.clone())
-                    .into_any_element()
+                    .into_any_element();
+                (stacked, line.kind == overlay::LineKind::Position, tag)
             })
-            .collect()
+            .collect::<Vec<_>>();
+        // Painted last: tags stacked at an edge, which can reach over tags still on their lines,
+        // and above all the position's.
+        tags.sort_by_key(|(stacked, position, _)| (*stacked, *position));
+        tags.into_iter().map(|(_, _, tag)| tag).collect()
     }
 
     fn scene(&self, layout: Layout, cx: &App) -> Scene {
@@ -624,6 +664,7 @@ impl Chart {
             local_times,
             viewport: self.viewport,
             interval_ms: self.interval.ms,
+            chart_type: self.chart_type,
             price_decimals: self.price_decimals(cx),
             last: bars.last().copied(),
             crosshair: self.pointer.filter(|_| self.drag_x.is_none()),

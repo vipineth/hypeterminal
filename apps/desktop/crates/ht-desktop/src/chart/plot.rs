@@ -5,7 +5,9 @@ use std::ops::Range;
 
 use gpui_kit::*;
 
-use super::axis::{self, grouped, legend_price, price_ticks, step_decimals, time_ticks};
+use super::axis::{
+    self, grouped, legend_price, legend_volume, price_ticks, step_decimals, time_ticks,
+};
 use super::series::Bar;
 use super::viewport::Viewport;
 
@@ -17,9 +19,40 @@ const VOLUME_SHARE: f32 = 0.2;
 const PRICE_PADDING: f64 = 0.08;
 /// A candle body's share of its slot.
 const BODY_SHARE: f32 = 0.7;
+/// klinecharts' grid `dashedValue`.
+const GRID_DASH: (f32, f32) = (2., 2.);
+/// How far the high and low marks reach from their candle.
+const MARK_LENGTH: f32 = 16.;
 const FONT_SIZE: f32 = 11.;
+/// The web's `priceMark.high.textSize`.
+const MARK_TEXT_SIZE: f32 = 10.;
 /// The last-price tag's height; the crosshair's price tag is as tall.
 pub const PRICE_TAG_HEIGHT: f32 = FONT_SIZE + 8.;
+
+/// How the candles are drawn: the web's `CHART_TYPES`, in its order. Not saved, like the web.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChartType {
+    #[default]
+    Candles,
+    /// Every body an outline, like klinecharts' `candle_stroke`.
+    Hollow,
+    Ohlc,
+    /// A line through the closes over a fading fill.
+    Area,
+}
+
+impl ChartType {
+    pub const ALL: [Self; 4] = [Self::Candles, Self::Hollow, Self::Ohlc, Self::Area];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Candles => "Candles",
+            Self::Hollow => "Hollow",
+            Self::Ohlc => "OHLC",
+            Self::Area => "Area",
+        }
+    }
+}
 
 /// The canvas split into panes, and the price range of the candles on screen.
 #[derive(Debug, Clone, PartialEq)]
@@ -134,6 +167,8 @@ pub struct Colors {
     pub axis_line: Hsla,
     pub axis_text: Hsla,
     pub crosshair: Hsla,
+    /// The area line and the high and low marks: the web's `textSecondary`.
+    pub secondary: Hsla,
     /// The last-price tag: the web's `overlayTextColor` on `background`.
     pub tag: Hsla,
     pub tag_text: Hsla,
@@ -149,6 +184,7 @@ pub struct Scene {
     /// Local open times of `bars`, for the time axis.
     pub local_times: Vec<i64>,
     pub interval_ms: u64,
+    pub chart_type: ChartType,
     pub price_decimals: u32,
     pub last: Option<Bar>,
     pub crosshair: Option<Point<Pixels>>,
@@ -207,13 +243,14 @@ impl Scene {
                 let decimals = step_decimals(step);
                 for price in ticks {
                     let y = layout.y_of(price);
-                    window.paint_quad(fill(
-                        Bounds::new(
-                            point(layout.candles.origin.x, y),
-                            size(layout.candles.size.width, px(1.)),
-                        ),
+                    dashed_h(
+                        window,
+                        layout.candles.origin.x,
+                        layout.candles.right(),
+                        y,
                         colors.grid,
-                    ));
+                        GRID_DASH,
+                    );
                     let text = label(grouped(price, decimals), colors.axis_text, window);
                     text.paint(
                         point(layout.price_axis.origin.x + px(6.), y - line_height / 2.),
@@ -226,6 +263,26 @@ impl Scene {
                     .ok();
                 }
 
+                // The volume pane's own scale, as klinecharts' VOL pane has.
+                let height = layout.volume.size.height.as_f32();
+                if layout.max_volume > 0. {
+                    let (ticks, _) = price_ticks(0., layout.max_volume, height);
+                    for volume in ticks.into_iter().filter(|v| *v > 0.) {
+                        let y = layout.volume.bottom()
+                            - px((volume / layout.max_volume) as f32 * height);
+                        let text = label(legend_volume(volume), colors.axis_text, window);
+                        text.paint(
+                            point(layout.price_axis.origin.x + px(6.), y - line_height / 2.),
+                            line_height,
+                            TextAlign::Left,
+                            None,
+                            window,
+                            cx,
+                        )
+                        .ok();
+                    }
+                }
+
                 // Time labels and vertical grid.
                 let ticks = time_ticks(
                     &self.local_times,
@@ -236,13 +293,14 @@ impl Scene {
                 let skip = self.local_times.len() - self.layout.visible.len();
                 for index in ticks {
                     let x = layout.x_of(&self.viewport, index, self.n);
-                    window.paint_quad(fill(
-                        Bounds::new(
-                            point(x, layout.candles.origin.y),
-                            size(px(1.), layout.volume.bottom() - layout.candles.origin.y),
-                        ),
+                    dashed_v(
+                        window,
+                        x,
+                        layout.candles.origin.y,
+                        layout.volume.bottom(),
                         colors.grid,
-                    ));
+                        GRID_DASH,
+                    );
                     let at = index - self.first() + skip;
                     let text = label(
                         axis::axis_time(
@@ -302,7 +360,8 @@ impl Scene {
                         (4., 3.),
                     );
                 }
-                self.paint_candles(window);
+                self.paint_series(window);
+                self.paint_high_low(window, cx);
             },
         );
 
@@ -395,27 +454,21 @@ impl Scene {
         }
     }
 
-    fn paint_candles(&self, window: &mut Window) {
+    /// Volume bars, then the candles as the chart type draws them.
+    fn paint_series(&self, window: &mut Window) {
         let layout = &self.layout;
         let colors = self.colors;
-        let bar_width = self.viewport.bar_width;
-        let body = (bar_width * BODY_SHARE).round().max(1.);
+        let body = (self.viewport.bar_width * BODY_SHARE).round().max(1.);
         let volume_scale = if layout.max_volume > 0. {
             layout.volume.size.height.as_f32() as f64 / layout.max_volume
         } else {
             0.
         };
-        let up_volume = colors.up.opacity(0.5);
-        let down_volume = colors.down.opacity(0.5);
         for (offset, bar) in self.on_screen().iter().enumerate() {
             let center = layout
                 .x_of(&self.viewport, self.first() + offset, self.n)
                 .round();
-            let (color, volume_color) = if bar.is_up() {
-                (colors.up, up_volume)
-            } else {
-                (colors.down, down_volume)
-            };
+            let color = if bar.is_up() { colors.up } else { colors.down };
             let left = center - px(body / 2.).round();
             let height = px((bar.volume * volume_scale) as f32);
             window.paint_quad(fill(
@@ -423,24 +476,165 @@ impl Scene {
                     point(left, layout.volume.bottom() - height),
                     size(px(body), height),
                 ),
-                volume_color,
+                color.opacity(0.5),
             ));
-            let high = layout.y_of(bar.high);
-            let low = layout.y_of(bar.low);
-            window.paint_quad(fill(
-                Bounds::new(point(center, high), size(px(1.), (low - high).max(px(1.)))),
-                color,
-            ));
-            let open = layout.y_of(bar.open);
-            let close = layout.y_of(bar.close);
-            let top = open.min(close);
-            window.paint_quad(fill(
-                Bounds::new(
-                    point(left, top),
-                    size(px(body), (open.max(close) - top).max(px(1.))),
+            let (high, low) = (layout.y_of(bar.high), layout.y_of(bar.low));
+            let (open, close) = (layout.y_of(bar.open), layout.y_of(bar.close));
+            let (top, bottom) = (open.min(close), open.max(close));
+            let body_rect =
+                Bounds::new(point(left, top), size(px(body), (bottom - top).max(px(1.))));
+            let wick = |from: Pixels, to: Pixels| {
+                fill(
+                    Bounds::new(point(center, from), size(px(1.), (to - from).max(px(1.)))),
+                    color,
+                )
+            };
+            match self.chart_type {
+                ChartType::Candles => {
+                    window.paint_quad(wick(high, low));
+                    window.paint_quad(fill(body_rect, color));
+                }
+                ChartType::Hollow => {
+                    if top > high {
+                        window.paint_quad(wick(high, top));
+                    }
+                    if low > bottom {
+                        window.paint_quad(wick(bottom, low));
+                    }
+                    window.paint_quad(outline(body_rect, color, BorderStyle::Solid));
+                }
+                ChartType::Ohlc => {
+                    let tick = px((body / 2.).round().max(1.));
+                    window.paint_quad(wick(high, low));
+                    window.paint_quad(fill(
+                        Bounds::new(point(center - tick, open), size(tick, px(1.))),
+                        color,
+                    ));
+                    window.paint_quad(fill(
+                        Bounds::new(point(center + px(1.), close), size(tick, px(1.))),
+                        color,
+                    ));
+                }
+                ChartType::Area => {}
+            }
+        }
+        if self.chart_type == ChartType::Area {
+            self.paint_area(window);
+        }
+    }
+
+    /// The web's area: a 2 px line through the closes in `textSecondary`, over a fill fading from
+    /// 18% to 2%. Straight segments; the web smooths them.
+    fn paint_area(&self, window: &mut Window) {
+        let layout = &self.layout;
+        let from = self.first() + self.layout.visible.len() - self.bars.len();
+        let points: Vec<Point<Pixels>> = self
+            .bars
+            .iter()
+            .enumerate()
+            .map(|(k, bar)| {
+                point(
+                    layout.x_of(&self.viewport, from + k, self.n),
+                    layout.y_of(bar.close),
+                )
+            })
+            .collect();
+        let (Some(first), Some(last)) = (points.first(), points.last()) else {
+            return;
+        };
+        let mut area = PathBuilder::fill();
+        area.move_to(point(first.x, layout.candles.bottom()));
+        for at in &points {
+            area.line_to(*at);
+        }
+        area.line_to(point(last.x, layout.candles.bottom()));
+        area.close();
+        let color = self.colors.secondary;
+        if let Ok(path) = area.build() {
+            window.paint_path(
+                path,
+                linear_gradient(
+                    180.,
+                    linear_color_stop(color.opacity(0.18), 0.),
+                    linear_color_stop(color.opacity(0.02), 1.),
                 ),
-                color,
+            );
+        }
+        let mut line = PathBuilder::stroke(px(2.));
+        line.move_to(*first);
+        for at in &points[1..] {
+            line.line_to(*at);
+        }
+        if let Ok(path) = line.build() {
+            window.paint_path(path, color);
+        }
+    }
+
+    /// The web's `priceMark.high` and `.low`: the highest high and lowest low on screen, each
+    /// marked with a short line toward the middle of the pane and its price.
+    fn paint_high_low(&self, window: &mut Window, cx: &mut App) {
+        let layout = &self.layout;
+        let on_screen = self.on_screen();
+        let extreme = |better: fn(f64, f64) -> bool, value: fn(&Bar) -> f64| {
+            on_screen
+                .iter()
+                .enumerate()
+                .reduce(|best, next| {
+                    if better(value(next.1), value(best.1)) {
+                        next
+                    } else {
+                        best
+                    }
+                })
+                .map(|(offset, bar)| (self.first() + offset, value(bar)))
+        };
+        let marks = [
+            extreme(|a, b| a > b, |bar| bar.high),
+            extreme(|a, b| a < b, |bar| bar.low),
+        ];
+        let font = window.text_style().font();
+        let middle = layout.candles.origin.x + layout.candles.size.width / 2.;
+        for (index, price) in marks.into_iter().flatten() {
+            let x = layout.x_of(&self.viewport, index, self.n).round();
+            let y = layout.y_of(price).round();
+            let toward_right = x < middle;
+            let end = if toward_right {
+                x + px(MARK_LENGTH)
+            } else {
+                x - px(MARK_LENGTH)
+            };
+            window.paint_quad(fill(
+                Bounds::new(point(x.min(end), y), size(px(MARK_LENGTH), px(1.))),
+                self.colors.secondary,
             ));
+            let text = legend_price(price, self.price_decimals);
+            let run = TextRun {
+                len: text.len(),
+                font: font.clone(),
+                color: self.colors.secondary,
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            let line =
+                window
+                    .text_system()
+                    .shape_line(text.into(), px(MARK_TEXT_SIZE), &[run], None);
+            let height = px(MARK_TEXT_SIZE + 4.);
+            let left = if toward_right {
+                end + px(3.)
+            } else {
+                end - px(3.) - line.width()
+            };
+            line.paint(
+                point(left, y - height / 2.),
+                height,
+                TextAlign::Left,
+                None,
+                window,
+                cx,
+            )
+            .ok();
         }
     }
 }
