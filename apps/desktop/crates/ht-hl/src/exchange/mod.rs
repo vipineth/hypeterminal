@@ -25,7 +25,7 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 /// test) each keep their own, so both can sign the same millisecond, and a restart after the
 /// clock stepped back can repeat an old nonce; Hyperliquid then refuses the second action. The
 /// web shares a high-water mark across tabs (a held lane lock plus `localStorage`); the desktop
-/// has no store every such process shares.
+/// keeps none on disk.
 static NONCES: LazyLock<Arc<NonceSource>> = LazyLock::new(Arc::default);
 
 /// The user's explicit choice to send real actions on mainnet. Nothing makes one implicitly, and
