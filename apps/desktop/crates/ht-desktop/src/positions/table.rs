@@ -5,6 +5,7 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{Icon as KitIcon, IconName};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -84,6 +85,10 @@ pub enum RowAction {
         coin: String,
         twap_id: u64,
     },
+    /// Opens a fill's transaction in the explorer, as the web's link on its time does.
+    OpenExplorer {
+        hash: String,
+    },
     /// Shows this coin's market everywhere, like a click on the web's `AssetBadge`.
     SelectMarket(String),
     /// Ticks or unticks one open order.
@@ -102,12 +107,24 @@ impl RowAction {
             RowAction::Cancel { oid, .. } => format!("cancel-order-{oid}").into(),
             RowAction::CancelAll => "cancel-all".into(),
             RowAction::CancelTwap { twap_id, .. } => format!("cancel-twap-{twap_id}").into(),
+            RowAction::OpenExplorer { hash } => format!("explorer-{hash}").into(),
             RowAction::SelectMarket(coin) => format!("select-market-{coin}").into(),
             RowAction::ToggleOrder(oid) => format!("select-order-{oid}").into(),
             RowAction::ToggleAllOrders => "select-all-orders".into(),
             RowAction::CancelSelected => "cancel-selected".into(),
         }
     }
+}
+
+/// A small icon beside a cell's first line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CellIcon {
+    /// `PlusIcon` before the text: the TP/SL cell's `Add`.
+    AddBefore,
+    /// `PlusIcon` after the prices: one of TP and SL set.
+    AddAfter,
+    /// `ArrowSquareOutIcon` after the text: a link out of the app.
+    OpenAfter,
 }
 
 /// Runs a row's action; the panel that owns the rows supplies it.
@@ -126,6 +143,9 @@ pub struct Cell {
     pub actions: Vec<Option<RowAction>>,
     /// Why the actions are off, as a tooltip.
     pub off_reason: Option<&'static str>,
+    pub icon: Option<CellIcon>,
+    /// What a click on the cell does, as a tooltip.
+    pub tooltip: Option<&'static str>,
 }
 
 impl Cell {
@@ -138,6 +158,8 @@ impl Cell {
             kind: CellKind::Text,
             actions: Vec::new(),
             off_reason: None,
+            icon: None,
+            tooltip: None,
         }
     }
 
@@ -190,6 +212,16 @@ impl Cell {
             actions: vec![action],
             ..Self::text("", Tone::Default)
         }
+    }
+
+    pub fn with_icon(mut self, icon: CellIcon) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    pub fn with_tooltip(mut self, tooltip: &'static str) -> Self {
+        self.tooltip = Some(tooltip);
+        self
     }
 
     pub fn with_side(mut self, long: bool) -> Self {
@@ -392,22 +424,36 @@ fn render_cell(index: usize, cell: &Cell, column: &Column, on_action: &OnAction,
         };
         div().flex_none().size(px(6.)).rounded_full().bg(color)
     });
-    let line = h_flex().gap_1().min_w_0().children(dot).children(
-        cell.parts
-            .iter()
-            .filter(|part| !part.text.is_empty())
-            .map(|part| {
-                div()
-                    .truncate()
-                    .when(cell.strong, |text| text.font_weight(FontWeight::SEMIBOLD))
-                    .text_color(part.tone.color(cx))
-                    .child(part.text.clone())
-            }),
-    );
+    let icon = |name: IconName| KitIcon::new(name).size(px(10.)).flex_none();
+    let (before, after) = match cell.icon {
+        Some(CellIcon::AddBefore) => (Some(icon(IconName::Plus)), None),
+        Some(CellIcon::AddAfter) => (None, Some(icon(IconName::Plus))),
+        Some(CellIcon::OpenAfter) => (None, Some(icon(IconName::ExternalLink))),
+        None => (None, None),
+    };
+    let line = h_flex()
+        .gap_1()
+        .min_w_0()
+        .children(dot)
+        .children(before)
+        .children(
+            cell.parts
+                .iter()
+                .filter(|part| !part.text.is_empty())
+                .map(|part| {
+                    div()
+                        .truncate()
+                        .when(cell.strong, |text| text.font_weight(FontWeight::SEMIBOLD))
+                        .text_color(part.tone.color(cx))
+                        .child(part.text.clone())
+                }),
+        )
+        .children(after);
     let line = match cell.actions.first().cloned().flatten() {
         // A click on the whole first line runs the action.
         Some(action) => {
             let on_action = on_action.clone();
+            let tooltip = cell.tooltip;
             line.id(action.id())
                 .aria_label(SharedString::from(cell.label()))
                 .test_support()
@@ -415,6 +461,11 @@ fn render_cell(index: usize, cell: &Cell, column: &Column, on_action: &OnAction,
                 .rounded(px(4.))
                 .hover(|line| line.bg(tokens.fill_hover.hsla()))
                 .on_click(move |_, window, cx| on_action(&action, window, cx))
+                .when_some(tooltip, |line, tooltip| {
+                    line.tooltip(move |window, cx| {
+                        gpui_kit::component::tooltip::Tooltip::new(tooltip).build(window, cx)
+                    })
+                })
                 .into_any_element()
         }
         None => line.into_any_element(),

@@ -230,6 +230,7 @@ impl AccountPanel {
             RowAction::SelectMarket(coin) => {
                 selected.update(cx, |selected, cx| selected.select(coin, cx));
             }
+            RowAction::OpenExplorer { hash } => cx.open_url(&rows::explorer_tx_url(hash)),
             RowAction::ToggleOrder(_) | RowAction::ToggleAllOrders | RowAction::CancelSelected => {
                 this.update(cx, |this, cx| this.on_selection(action, cx))
                     .ok();

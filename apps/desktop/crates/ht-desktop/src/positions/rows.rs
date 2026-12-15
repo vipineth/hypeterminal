@@ -21,7 +21,7 @@ use super::format::{
     clock_duration, date_time, date_time_seconds, date_time_short, duration, liquidation_price,
     local_offset, to_fixed_1,
 };
-use super::table::{Cell, Column, Part, Row, RowAction, Tone, left, right};
+use super::table::{Cell, CellIcon, Column, Part, Row, RowAction, Tone, left, right};
 use crate::markets::{Load, Markets};
 use crate::user::{AccountData, Viewing};
 
@@ -684,9 +684,21 @@ fn tpsl_cell(info: Option<TpSlOrderInfo>, price_decimals: Option<u32>) -> Cell {
         (None, Some(sl)) => vec![part(sl, Tone::Error)],
         (None, None) => vec![Part::new("Add", Tone::Muted)],
     };
-    Cell {
+    // The web marks both prices with a pencil, one with a plus, and `Add` with a plus before it.
+    let icon = match (tp, sl) {
+        (Some(_), Some(_)) => None,
+        (None, None) => Some(CellIcon::AddBefore),
+        _ => Some(CellIcon::AddAfter),
+    };
+    let cell = Cell {
         parts,
+        icon,
         ..Cell::text("", Tone::Default)
+    };
+    if tp.is_some() && sl.is_some() {
+        cell.with_tooltip("Edit TP/SL")
+    } else {
+        cell.with_tooltip("Add TP/SL")
     }
 }
 
@@ -941,9 +953,10 @@ fn fill_row(fill: &UserFill, model: &MarketModel) -> Row {
         Some(pnl) if pnl != 0.0 => Cell::text(usd(NumInput::Num(pnl), true), Tone::of(Some(pnl))),
         _ => Cell::text(FALLBACK, Tone::Muted),
     };
+    // Upper case, as the web's `uppercase` class shows it.
     let kind = match &fill.liquidation {
-        Some(_) => Cell::text("Liquidated", Tone::Error),
-        None => Cell::text(fill.dir.clone(), Tone::Default),
+        Some(_) => Cell::text("LIQUIDATED", Tone::Error),
+        None => Cell::text(fill.dir.to_uppercase(), Tone::Default),
     };
     Row::Data(vec![
         Cell::strong(asset_name(model, &fill.coin), Tone::Default)
@@ -976,8 +989,17 @@ fn fill_row(fill: &UserFill, model: &MarketModel) -> Row {
         Cell::text(
             date_time_short(fill.time, local_offset(fill.time)),
             Tone::Muted,
-        ),
+        )
+        .with_icon(CellIcon::OpenAfter)
+        .on_click(Some(RowAction::OpenExplorer {
+            hash: fill.hash.clone(),
+        })),
     ])
+}
+
+/// `getExplorerTxUrl` with its default chain, Arbitrum, as the web links a fill's time.
+pub fn explorer_tx_url(hash: &str) -> String {
+    format!("https://arbiscan.io/tx/{hash}")
 }
 
 fn funding_history(data: &AccountData, markets: &Markets) -> TabView {

@@ -1057,7 +1057,82 @@ async fn histories_keep_the_web_ring_buffers(cx: &mut TestAppContext) {
         Some(format!("{fills} trades"))
     );
     let shown = h.rows(cx, "trade-history");
-    assert!(shown.len() >= 3);
+    let mut history = ht_hl::ws::user::fills_history();
+    for line in text.lines() {
+        if let ServerFrame::Data(WsData::User(UserData::UserFills(event))) =
+            parse_frame(line).unwrap()
+        {
+            history.apply(event.fills, event.is_snapshot == Some(true));
+        }
+    }
+    let model = fake_model();
+    let mut kept: Vec<_> = history.items().iter().take(200).collect();
+    kept.sort_by_key(|fill| std::cmp::Reverse(fill.time));
+    let expected: Vec<String> = kept
+        .iter()
+        .map(|fill| {
+            let decimals = model.coin_decimals(&fill.coin);
+            let pnl = number(&fill.closed_pnl);
+            [
+                super::rows::asset_name(&model, &fill.coin),
+                match fill.liquidation {
+                    Some(_) => "LIQUIDATED".into(),
+                    None => fill.dir.to_uppercase(),
+                },
+                format_price(
+                    L,
+                    NumInput::Str(&fill.px),
+                    PriceOpts {
+                        number: NumberOpts {
+                            decimals: decimals.map(|d| d.price_decimals as u8),
+                            ..NumberOpts::default()
+                        },
+                        trim_zeros: None,
+                    },
+                ),
+                format_number(
+                    L,
+                    NumInput::Str(&fill.sz),
+                    NumberOpts {
+                        decimals: decimals.map(|d| d.sz_decimals as u8),
+                        ..NumberOpts::default()
+                    },
+                ),
+                format_token(
+                    L,
+                    NumInput::Str(&fill.fee),
+                    TokenOpts {
+                        number: NumberOpts::default(),
+                        symbol: Some(&fill.fee_token),
+                    },
+                ),
+                if pnl == 0.0 {
+                    "-".into()
+                } else {
+                    usd(NumInput::Num(pnl), Some(SignDisplay::ExceptZero))
+                },
+                super::format::date_time_short(fill.time, local_offset(fill.time)),
+            ]
+            .join(" | ")
+        })
+        .collect();
+    assert_prefix(&shown, &expected, 3);
+    assert!(
+        shown[0]
+            .split(" | ")
+            .nth(1)
+            .unwrap()
+            .chars()
+            .all(|c| !c.is_lowercase()),
+        "the direction reads upper case: {}",
+        shown[0]
+    );
+    // The time links out; the driver never clicks it.
+    assert!(h.exists(cx, &format!("explorer-{}", kept[0].hash)));
+    assert_eq!(
+        super::rows::explorer_tx_url(&kept[0].hash),
+        format!("https://arbiscan.io/tx/{}", kept[0].hash)
+    );
     h.show(cx, "funding-history");
     assert_eq!(
         h.label(cx, "funding-history-message").as_deref(),
