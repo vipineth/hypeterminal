@@ -537,4 +537,6 @@ export async function main(out: string) {
 	write(out, "link.json", (await import("./gen-vectors-link")).linkVectors());
 	await (await import("./gen-vectors-orders")).writeOrderVectors((file, value) => write(out, file, value));
 	for (const [file, vectors] of Object.entries(accountVectors())) write(out, file, vectors);
+	write(out, "order-form.json", (await import("./gen-vectors-form")).orderFormVectors());
+	write(out, "order-result.json", (await import("./gen-vectors-result")).orderResultVectors());
 }
