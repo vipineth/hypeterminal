@@ -4,6 +4,7 @@
 //! key, posts it with the account's one exchange client, and turns the reply into a toast the way
 //! the web's `use-submit-plan.ts` and `order-toast.tsx` do.
 
+pub mod actions;
 mod overlay;
 pub mod panel;
 pub mod ticket;
@@ -27,6 +28,8 @@ use tokio::runtime::Handle;
 use tokio::sync::oneshot;
 
 pub use overlay::TradeOverlay;
+#[cfg(test)]
+pub use overlay::toast_label;
 
 use crate::account::{Account, AccountGlobal};
 
@@ -140,10 +143,10 @@ pub enum Reading {
         label: OrderLabel,
     },
     /// A position row's market close, reverse, limit close or TP/SL: a toast with `title` on
-    /// success, the error (or `failure`) otherwise.
+    /// success (none for TP/SL, as on the web), the error (or `failure`) otherwise.
     Row {
         asset: u64,
-        title: String,
+        title: Option<String>,
         description: Option<String>,
         failure: String,
         legs: Vec<PlanLeg>,
@@ -289,12 +292,26 @@ impl Trading {
         self.busy.contains(&Busy::Ticket)
     }
 
-    pub fn is_row_busy(&self, asset: u64) -> bool {
-        self.busy.contains(&Busy::Row(asset))
+    /// Assets with a close, reverse or TP/SL in flight.
+    pub fn busy_assets(&self) -> Vec<u64> {
+        self.busy
+            .iter()
+            .filter_map(|busy| match busy {
+                Busy::Row(asset) => Some(*asset),
+                _ => None,
+            })
+            .collect()
     }
 
-    pub fn is_cancelling(&self, oid: u64) -> bool {
-        self.busy.contains(&Busy::Oid(oid))
+    /// Orders with a cancel in flight.
+    pub fn cancelling_oids(&self) -> Vec<u64> {
+        self.busy
+            .iter()
+            .filter_map(|busy| match busy {
+                Busy::Oid(oid) => Some(*oid),
+                _ => None,
+            })
+            .collect()
     }
 
     pub fn is_updating_leverage(&self, asset: u64) -> bool {
@@ -441,15 +458,21 @@ impl Trading {
                 description,
                 failure,
                 ..
-            } => self.push(match result {
-                OrderResult::Placed { .. } => ToastBody::Message {
+            } => self.push(match (result, title) {
+                (OrderResult::Placed { .. }, None) => {
+                    cx.notify();
+                    return;
+                }
+                (OrderResult::Placed { .. }, Some(title)) => ToastBody::Message {
                     success: true,
                     title: title.clone(),
                     description: description.clone(),
                 },
-                failed => ToastBody::Message {
+                (failed, _) => ToastBody::Message {
                     success: false,
-                    title: error_text(&failed).unwrap_or_else(|| failure.clone()),
+                    title: error_text(&failed)
+                        .filter(|error| !error.is_empty())
+                        .unwrap_or_else(|| failure.clone()),
                     description: None,
                 },
             }),

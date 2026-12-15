@@ -1,7 +1,7 @@
 //! The account panels under the chart: balances, positions, open orders, trade history and
 //! funding history, like the web's bottom panel (`components/trade/positions/*`), plus the
-//! account summary under order entry (`tradebox/account-panel.tsx`). Read-only: row actions
-//! that write are shown disabled until order entry (M13).
+//! account summary under order entry (`tradebox/account-panel.tsx`). Positions close, reverse
+//! and take TP/SL, and orders cancel, through [`Trading`] on the connected account only.
 
 mod format;
 mod rows;
@@ -25,24 +25,35 @@ use ht_core::signing::Address;
 use crate::account::short_address;
 use crate::markets::Markets;
 use crate::store::SelectedMarket;
+use crate::trade::{Trading, actions};
 use crate::user::{AccountData, Viewing};
 pub use rows::Tab;
-use rows::{Body, Caption, TabView, view};
+use rows::{Body, Caption, TabView, Writes, view};
 pub use summary::AccountSummary;
-use table::Row;
+pub use table::RowAction;
+use table::{OnAction, Row};
 
 /// Every account tab in one dock group, in the web's order, opened on Positions like the web.
 pub fn tabs(
     data: &Entity<AccountData>,
     markets: &Entity<Markets>,
+    trading: Option<&Entity<Trading>>,
     window: &mut Window,
     cx: &mut App,
 ) -> DockLayout {
     Tab::ALL
         .iter()
         .fold(DockLayout::tabs(), |tabs, tab| {
-            let panel =
-                cx.new(|cx| AccountPanel::new(*tab, data.clone(), markets.clone(), window, cx));
+            let panel = cx.new(|cx| {
+                AccountPanel::new(
+                    *tab,
+                    data.clone(),
+                    markets.clone(),
+                    trading.cloned(),
+                    window,
+                    cx,
+                )
+            });
             tabs.panel_view(panel_handle(panel), cx)
         })
         .active_index(
@@ -66,6 +77,8 @@ pub struct AccountPanel {
     tab: Tab,
     data: Entity<AccountData>,
     markets: Entity<Markets>,
+    /// Where row actions go. None in views with no account (tests of the read-only tables).
+    trading: Option<Entity<Trading>>,
     /// The web's `hideSmallBalances`, on by default. Balances only.
     hide_small: bool,
     watch: Entity<InputState>,
@@ -81,12 +94,13 @@ impl AccountPanel {
         tab: Tab,
         data: Entity<AccountData>,
         markets: Entity<Markets>,
+        trading: Option<Entity<Trading>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let watch =
             cx.new(|cx| InputState::new(window, cx).placeholder("0x… any address, read-only"));
-        let observers = vec![
+        let mut observers = vec![
             cx.observe(&data, |_, _, cx| cx.notify()),
             cx.observe(&markets, |_, _, cx| cx.notify()),
             cx.subscribe_in(&watch, window, |this, _, event, window, cx| {
@@ -95,10 +109,14 @@ impl AccountPanel {
                 }
             }),
         ];
+        if let Some(trading) = &trading {
+            observers.push(cx.observe(trading, |_, _, cx| cx.notify()));
+        }
         Self {
             tab,
             data,
             markets,
+            trading,
             hide_small: true,
             watch,
             watch_error: None,
@@ -134,13 +152,41 @@ impl AccountPanel {
             self.data.read(cx),
             self.markets.read(cx),
             self.hide_small,
+            &self.writes(cx),
         )
+    }
+
+    /// Writes only on the connected account's own rows: a watched account is read-only.
+    fn writes(&self, cx: &App) -> Writes {
+        let Some(trading) = &self.trading else {
+            return Writes::default();
+        };
+        let trading = trading.read(cx);
+        Writes {
+            enabled: self.data.read(cx).connected_address().is_some(),
+            busy_assets: trading.busy_assets(),
+            cancelling: trading.cancelling_oids(),
+        }
+    }
+
+    fn on_action(&self) -> OnAction {
+        let (trading, data, markets) = (
+            self.trading.clone(),
+            self.data.clone(),
+            self.markets.clone(),
+        );
+        Rc::new(move |action, window, cx| {
+            if let Some(trading) = &trading {
+                actions::run(action, trading, &data, &markets, window, cx);
+            }
+        })
     }
 
     fn render_rows(&mut self, range: Range<usize>, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let columns = self.tab.columns();
         let height = px(self.tab.row_height());
         let name = self.id("row");
+        let on_action = self.on_action();
         range
             .filter_map(|index| {
                 let row = self.rows.get(index)?;
@@ -150,6 +196,7 @@ impl AccountPanel {
                     row,
                     columns,
                     height,
+                    &on_action,
                     cx,
                 ))
             })
@@ -213,12 +260,26 @@ impl AccountPanel {
                         .text_color(part.tone.color(cx))
                         .child(part.text.clone())
                         .into_any_element(),
-                    Caption::Action(label) => Button::new((self.id("caption-action"), i))
-                        .link()
-                        .xsmall()
-                        .label(*label)
-                        .disabled(true)
-                        .into_any_element(),
+                    Caption::Action(label, action) => {
+                        let id: ElementId = match action {
+                            Some(action) => action.id().into(),
+                            None => (self.id("caption-action"), i).into(),
+                        };
+                        let button = Button::new(id)
+                            .link()
+                            .xsmall()
+                            .label(*label)
+                            .disabled(action.is_none());
+                        match action.clone() {
+                            Some(action) => {
+                                let on_action = self.on_action();
+                                button
+                                    .on_click(move |_, window, cx| on_action(&action, window, cx))
+                                    .into_any_element()
+                            }
+                            None => button.into_any_element(),
+                        }
+                    }
                     Caption::HideSmall(checked) => Checkbox::new(self.id("hide-small"))
                         .label("Hide small")
                         .checked(*checked)
