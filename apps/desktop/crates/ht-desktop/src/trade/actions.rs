@@ -24,7 +24,7 @@ use ht_core::order_format::{Side, TpSl};
 use ht_core::order_plan::{
     LimitClose, MarketClose, OrderIntent, Plan, PlanId, PositionTpSl, build_plan, default_builder,
 };
-use ht_core::signing::{CancelAction, CancelWire, L1Action, TwapCancelAction};
+use ht_core::signing::{Address, CancelAction, CancelWire, L1Action, TwapCancelAction};
 
 use super::ticket::{accept_number, is_number_text};
 use super::{Reading, Submission, Trading};
@@ -44,16 +44,17 @@ pub fn run(
     cx: &mut App,
 ) {
     // Rows of a watched account never offer writes; this guards a stale click too.
-    if data.read(cx).connected_address().is_none() {
+    let Some(account) = data.read(cx).connected_address() else {
         return;
-    }
+    };
     match action {
         RowAction::Close(coin) => {
             let Some(position) = OpenPosition::read(coin, data, markets, cx) else {
                 return;
             };
+            let bound = Bound::new(account, position, data, markets);
             let trading = trading.clone();
-            let dialog = cx.new(|cx| CloseDialog::new(position, trading, window, cx));
+            let dialog = cx.new(|cx| CloseDialog::new(bound, trading, window, cx));
             let title: SharedString = format!("Close {coin}").into();
             window.open_dialog(cx, move |modal, _, _| {
                 modal.title(title.clone()).w(px(400.)).child(dialog.clone())
@@ -63,8 +64,9 @@ pub fn run(
             let Some(position) = OpenPosition::read(coin, data, markets, cx) else {
                 return;
             };
-            let (trading, markets) = (trading.clone(), markets.clone());
-            let dialog = cx.new(|cx| TpSlDialog::new(position, trading, markets, window, cx));
+            let bound = Bound::new(account, position, data, markets);
+            let trading = trading.clone();
+            let dialog = cx.new(|cx| TpSlDialog::new(bound, trading, window, cx));
             window.open_dialog(cx, move |modal, _, _| {
                 modal
                     .title("Manage TP/SL")
@@ -230,6 +232,81 @@ impl OpenPosition {
     }
 }
 
+/// A dialog's position, bound to the account and coin it opened on. The dialog shows the
+/// position as it was read; a press re-reads it and sends only if it still matches what the
+/// user saw. The web sends from the snapshot it took on open.
+pub struct Bound {
+    account: Address,
+    position: OpenPosition,
+    data: Entity<AccountData>,
+    markets: Entity<Markets>,
+    /// Why the last press sent nothing.
+    stale: Option<String>,
+}
+
+impl Bound {
+    fn new(
+        account: Address,
+        position: OpenPosition,
+        data: &Entity<AccountData>,
+        markets: &Entity<Markets>,
+    ) -> Self {
+        Self {
+            account,
+            position,
+            data: data.clone(),
+            markets: markets.clone(),
+            stale: None,
+        }
+    }
+
+    /// The live position to send for, priced at the mid of this moment, when its account, side
+    /// and size are the ones on screen. Otherwise nothing: the screen takes the live position, if
+    /// any, and says why, so the next press confirms what the user now sees.
+    fn confirm(&mut self, cx: &App) -> Option<OpenPosition> {
+        let coin = self.position.coin.clone();
+        let live = (self.data.read(cx).connected_address() == Some(self.account))
+            .then(|| OpenPosition::read(&coin, &self.data, &self.markets, cx))
+            .flatten();
+        let Some(live) = live else {
+            self.stale = Some(
+                if self.data.read(cx).connected_address() == Some(self.account) {
+                    format!("There is no {coin} position now. Nothing was sent.")
+                } else {
+                    "The connected account changed. Nothing was sent.".to_owned()
+                },
+            );
+            return None;
+        };
+        let same_size = Big::parse(&live.size).ok() == Big::parse(&self.position.size).ok();
+        if live.is_long != self.position.is_long || !same_size {
+            let side = if live.is_long { "Long" } else { "Short" };
+            self.stale = Some(format!(
+                "The {coin} position changed to {side} {} {coin}. Nothing was sent: check it \
+                 and press again.",
+                live.size
+            ));
+            self.position = live;
+            return None;
+        }
+        self.stale = None;
+        self.position = live.clone();
+        Some(live)
+    }
+}
+
+fn stale_note(id: &'static str, text: Option<&String>, cx: &App) -> Option<impl IntoElement> {
+    text.map(|text| {
+        div()
+            .id(id)
+            .aria_label(SharedString::from(text.clone()))
+            .test_support()
+            .text_xs()
+            .text_color(cx.theme().danger)
+            .child(text.clone())
+    })
+}
+
 /// A plan from a position row, read as `Reading::Row`.
 fn row_submission(
     market: &Market,
@@ -386,7 +463,7 @@ fn pnl_color(value: f64, cx: &App) -> Hsla {
 
 /// Market close, reverse and limit close for one position.
 pub struct CloseDialog {
-    position: OpenPosition,
+    bound: Bound,
     trading: Entity<Trading>,
     price: Entity<InputState>,
     size: Entity<InputState>,
@@ -395,11 +472,12 @@ pub struct CloseDialog {
 
 impl CloseDialog {
     fn new(
-        position: OpenPosition,
+        bound: Bound,
         trading: Entity<Trading>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let position = &bound.position;
         let price_decimals = position.market.price_decimals() as usize;
         let sz_decimals = position.market.sz_decimals();
         let price = number_input(
@@ -419,7 +497,7 @@ impl CloseDialog {
                 cx.observe(&price, |_, _, cx| cx.notify()),
                 cx.observe(&size, |_, _, cx| cx.notify()),
             ],
-            position,
+            bound,
             trading,
             price,
             size,
@@ -431,16 +509,22 @@ impl CloseDialog {
         let price = self.price.read(cx).value().to_string();
         let size = self.size.read(cx).value().to_string();
         let size_n = number(&size);
-        is_positive(&price) && is_positive(&size) && size_n <= self.position.size_number()
+        is_positive(&price) && is_positive(&size) && size_n <= self.bound.position.size_number()
     }
 
+    /// Builds the write for the live position, or shows why there is none.
     fn send(
         &mut self,
-        submission: Option<Submission>,
+        build: impl FnOnce(&OpenPosition, &PlanId, &mut App) -> Option<Submission>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(submission) = submission else {
+        let Some(position) = self.bound.confirm(cx) else {
+            cx.notify();
+            return;
+        };
+        let plan_id = self.trading.read(cx).plan_id();
+        let Some(submission) = build(&position, &plan_id, cx) else {
             return;
         };
         window.close_dialog(cx);
@@ -451,7 +535,7 @@ impl CloseDialog {
 
 impl Render for CloseDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = &self.position;
+        let p = &self.bound.position;
         let theme = cx.theme().clone();
         let side = if p.is_long { "Long" } else { "Short" };
         let busy = self
@@ -464,6 +548,7 @@ impl Render for CloseDialog {
             .id("close-dialog")
             .test_support()
             .gap_3()
+            .children(stale_note("close-stale", self.bound.stale.as_ref(), cx))
             .child(
                 v_flex()
                     .gap_1()
@@ -498,11 +583,14 @@ impl Render for CloseDialog {
                             .label("Market Close")
                             .disabled(busy)
                             .on_click(cx.listener(|this, _, window, cx| {
-                                let plan_id = this.trading.read(cx).plan_id();
-                                let slippage = slippage_bps(cx);
-                                let submission =
-                                    close_submission(&this.position, false, slippage, &plan_id);
-                                this.send(submission, window, cx);
+                                this.send(
+                                    |position, plan_id, cx| {
+                                        let slippage = slippage_bps(cx);
+                                        close_submission(position, false, slippage, plan_id)
+                                    },
+                                    window,
+                                    cx,
+                                );
                             })),
                     )
                     .child(
@@ -513,11 +601,14 @@ impl Render for CloseDialog {
                             .label("Reverse")
                             .disabled(busy || p.market.is_delisted())
                             .on_click(cx.listener(|this, _, window, cx| {
-                                let plan_id = this.trading.read(cx).plan_id();
-                                let slippage = slippage_bps(cx);
-                                let submission =
-                                    close_submission(&this.position, true, slippage, &plan_id);
-                                this.send(submission, window, cx);
+                                this.send(
+                                    |position, plan_id, cx| {
+                                        let slippage = slippage_bps(cx);
+                                        close_submission(position, true, slippage, plan_id)
+                                    },
+                                    window,
+                                    cx,
+                                );
                             })),
                     ),
             )
@@ -568,9 +659,10 @@ impl Render for CloseDialog {
                                                     .label("Max")
                                                     .on_click(cx.listener(
                                                         |this, _, window, cx| {
+                                                            let position = &this.bound.position;
                                                             let size = truncate_decimals(
-                                                                &this.position.size,
-                                                                this.position.market.sz_decimals(),
+                                                                &position.size,
+                                                                position.market.sz_decimals(),
                                                             );
                                                             this.size.update(cx, |input, cx| {
                                                                 input.set_value(size, window, cx)
@@ -594,10 +686,13 @@ impl Render for CloseDialog {
                                 }
                                 let price = this.price.read(cx).value().to_string();
                                 let size = this.size.read(cx).value().to_string();
-                                let plan_id = this.trading.read(cx).plan_id();
-                                let submission =
-                                    limit_close_submission(&this.position, &price, &size, &plan_id);
-                                this.send(submission, window, cx);
+                                this.send(
+                                    |position, plan_id, _| {
+                                        limit_close_submission(position, &price, &size, plan_id)
+                                    },
+                                    window,
+                                    cx,
+                                );
                             })),
                     ),
             )
@@ -626,9 +721,8 @@ fn trigger_error(
 
 /// Take profit and stop loss on a whole position.
 pub struct TpSlDialog {
-    position: OpenPosition,
+    bound: Bound,
     trading: Entity<Trading>,
-    markets: Entity<Markets>,
     tp: Entity<InputState>,
     sl: Entity<InputState>,
     _observers: Vec<Subscription>,
@@ -636,12 +730,12 @@ pub struct TpSlDialog {
 
 impl TpSlDialog {
     fn new(
-        position: OpenPosition,
+        bound: Bound,
         trading: Entity<Trading>,
-        markets: Entity<Markets>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let position = &bound.position;
         let decimals = position.market.price_decimals();
         let existing = |price: Option<f64>| {
             price.map_or_else(String::new, |price| js_number_to_fixed(price, decimals))
@@ -652,11 +746,10 @@ impl TpSlDialog {
             _observers: vec![
                 cx.observe(&tp, |_, _, cx| cx.notify()),
                 cx.observe(&sl, |_, _, cx| cx.notify()),
-                cx.observe(&markets, |_, _, cx| cx.notify()),
+                cx.observe(&bound.markets, |_, _, cx| cx.notify()),
             ],
-            position,
+            bound,
             trading,
-            markets,
             tp,
             sl,
         }
@@ -664,9 +757,10 @@ impl TpSlDialog {
 
     /// `useLiveMarkPx`: the asset context's mark.
     fn mark(&self, cx: &App) -> Option<String> {
-        self.markets
+        self.bound
+            .markets
             .read(cx)
-            .ctx(&self.position.coin)
+            .ctx(&self.bound.position.coin)
             .and_then(|ctx| ctx.mark_px.clone())
             .filter(|px| is_positive(px))
     }
@@ -683,8 +777,9 @@ impl TpSlDialog {
         let tp = self.tp.read(cx).value().to_string();
         let sl = self.sl.read(cx).value().to_string();
         let mark = self.mark(cx);
-        let tp_error = trigger_error(&self.position, &tp, TpSl::Tp, mark.as_deref());
-        let sl_error = trigger_error(&self.position, &sl, TpSl::Sl, mark.as_deref());
+        let position = &self.bound.position;
+        let tp_error = trigger_error(position, &tp, TpSl::Tp, mark.as_deref());
+        let sl_error = trigger_error(position, &sl, TpSl::Sl, mark.as_deref());
         let blocked = if mark.is_none() {
             Some("Waiting for live mark price")
         } else if !is_positive(&tp) && !is_positive(&sl) {
@@ -700,14 +795,14 @@ impl TpSlDialog {
             .trading
             .read(cx)
             .busy_assets()
-            .contains(&self.position.market.asset_id().get());
+            .contains(&self.bound.position.market.asset_id().get());
         self.check(cx) == (None, None, None) && !busy
     }
 }
 
 impl Render for TpSlDialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = &self.position;
+        let p = &self.bound.position;
         let theme = cx.theme().clone();
         let (tp_error, sl_error, blocked) = self.check(cx);
         let can_submit = self.can_submit(cx);
@@ -732,6 +827,7 @@ impl Render for TpSlDialog {
             )))
             .test_support()
             .gap_3()
+            .children(stale_note("tpsl-stale", self.bound.stale.as_ref(), cx))
             .child(
                 v_flex()
                     .gap_1()
@@ -804,11 +900,20 @@ impl Render for TpSlDialog {
                                 if !this.can_submit(cx) {
                                     return;
                                 }
+                                let Some(position) = this.bound.confirm(cx) else {
+                                    cx.notify();
+                                    return;
+                                };
+                                // The checks ran against the position on screen; a re-read one
+                                // must pass them too.
+                                if !this.can_submit(cx) {
+                                    return;
+                                }
                                 let tp = this.tp.read(cx).value().to_string();
                                 let sl = this.sl.read(cx).value().to_string();
                                 let plan_id = this.trading.read(cx).plan_id();
                                 let Some(submission) =
-                                    tpsl_submission(&this.position, &tp, &sl, &plan_id)
+                                    tpsl_submission(&position, &tp, &sl, &plan_id)
                                 else {
                                     return;
                                 };

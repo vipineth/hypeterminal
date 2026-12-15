@@ -1199,6 +1199,25 @@ impl Harness {
         cx.run_until_parked();
     }
 
+    /// Lets a closing dialog play out its exit transition and unmount.
+    fn finish_transitions(&self, cx: &mut TestAppContext) {
+        for _ in 0..3 {
+            cx.executor().advance_clock(Duration::from_millis(500));
+            cx.update_window(self.window, |_, window, cx| window.render_frame(cx))
+                .unwrap();
+            cx.run_until_parked();
+        }
+    }
+
+    fn key(&self, cx: &mut TestAppContext, key: &str) {
+        cx.update_window(self.window, |_, window, cx| {
+            window.render_frame(cx);
+            window.press(key, cx);
+        })
+        .unwrap();
+        cx.run_until_parked();
+    }
+
     fn exists(&self, cx: &mut TestAppContext, id: &str) -> bool {
         self.label(cx, id).is_some()
             || cx
@@ -1604,4 +1623,117 @@ async fn a_mainnet_close_waits_for_the_users_yes(cx: &mut TestAppContext) {
     assert!(!h.exists(cx, "mainnet-confirm"));
     assert!(h.sent().is_empty());
     assert!(h.toasts(cx).is_empty());
+}
+
+/// The fixture with BTC's `szi` replaced, or BTC gone when `szi` is `None`.
+fn with_btc(fixture: &Fixture, szi: Option<&str>) -> Fixture {
+    let mut perp = fixture.perp.clone();
+    for (_, state) in &mut perp.clearinghouse_states {
+        match szi {
+            Some(szi) => {
+                for asset in &mut state.asset_positions {
+                    if asset.position.coin == "BTC" {
+                        asset.position.szi = szi.into();
+                    }
+                }
+            }
+            None => state
+                .asset_positions
+                .retain(|asset| asset.position.coin != "BTC"),
+        }
+    }
+    Fixture {
+        user: fixture.user.clone(),
+        web: fixture.web.clone(),
+        perp,
+        spot: fixture.spot.clone(),
+    }
+}
+
+#[gpui_kit::test]
+async fn a_close_or_reverse_sends_nothing_once_the_position_changed(cx: &mut TestAppContext) {
+    let h = open_on(cx, "stale-close", Network::Testnet);
+    let fixture = h.connect_with_positions(cx, known_orders());
+    h.show(cx, "positions");
+
+    // Opened on the 6.8458 BTC short; the position flips to a 1 BTC long before Reverse.
+    h.click(cx, "close-BTC");
+    h.send_fixture(cx, &with_btc(&fixture, Some("1.0")));
+    h.click(cx, "close-reverse");
+    assert!(
+        h.sent().is_empty(),
+        "a reverse of the old short is not sent"
+    );
+    let why = h.label(cx, "close-stale").expect("the dialog says why");
+    assert!(why.contains("changed"), "{why}");
+    assert!(why.contains("Long 1.0 BTC"), "{why}");
+    // A second press confirms the live position: it reverses the long at the mid of the moment.
+    h._markets
+        .send(MarketsUpdate::Ctxs(vec![(
+            "BTC".into(),
+            AssetCtx {
+                mid_px: Some("67000".into()),
+                ..ctx("100000", "95000", "900")
+            },
+        )]))
+        .unwrap();
+    h.settle(cx);
+    h.exchange.reply(Ok(filled()));
+    h.click(cx, "close-reverse");
+    assert_eq!(
+        h.sent(),
+        vec![planned(&OrderIntent::Reverse(MarketClose {
+            size: "1.0".into(),
+            is_long: true,
+            mark_px: "67000".into(),
+            slippage_bps: 250.0,
+        }))]
+    );
+
+    h.finish_transitions(cx);
+    assert!(!h.exists(cx, "close-dialog"), "the dialog closes on send");
+
+    // The position is gone before Market Close: nothing goes out.
+    h.click(cx, "close-BTC");
+    h.send_fixture(cx, &with_btc(&fixture, None));
+    h.click(cx, "close-market");
+    assert_eq!(h.sent().len(), 1, "a close of a flat position is not sent");
+    let why = h.label(cx, "close-stale").expect("the dialog says why");
+    assert!(why.contains("no BTC position"), "{why}");
+}
+
+#[gpui_kit::test]
+async fn a_limit_close_or_tpsl_sends_nothing_once_the_position_changed(cx: &mut TestAppContext) {
+    let h = open_on(cx, "stale-limit", Network::Testnet);
+    let fixture = h.connect_with_positions(cx, known_orders());
+    h.show(cx, "positions");
+
+    h.click(cx, "close-BTC");
+    h.fill(cx, "limit-close-price", "60000");
+    h.send_fixture(cx, &with_btc(&fixture, Some("2.0")));
+    h.click(cx, "limit-close-submit");
+    assert!(
+        h.sent().is_empty(),
+        "a limit close of the old short is not sent"
+    );
+    assert!(
+        h.label(cx, "close-stale")
+            .is_some_and(|why| why.contains("Long 2.0 BTC"))
+    );
+    h.key(cx, "escape");
+
+    h.send_fixture(cx, &fixture);
+    h.click(cx, "tpsl-BTC");
+    h.fill(cx, "tpsl-tp-price", "60000");
+    h.fill(cx, "tpsl-sl-price", "120000");
+    h.send_fixture(cx, &with_btc(&fixture, None));
+    h.click(cx, "tpsl-submit");
+    assert!(
+        h.sent().is_empty(),
+        "TP/SL for a closed position is not sent"
+    );
+    assert!(
+        h.label(cx, "tpsl-stale")
+            .is_some_and(|why| why.contains("no BTC position"))
+    );
 }
