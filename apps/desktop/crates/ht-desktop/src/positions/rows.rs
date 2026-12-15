@@ -186,8 +186,6 @@ pub enum Body {
 pub struct TabView {
     pub caption: Vec<Caption>,
     pub body: Body,
-    /// `(n)` after the tab title.
-    pub count: Option<usize>,
 }
 
 /// Which writes the rows may offer: only on the connected account's own rows, and not twice
@@ -224,7 +222,6 @@ pub fn view(
         return TabView {
             caption,
             body: Body::Nobody(tab.nobody()),
-            count: None,
         };
     }
     match tab {
@@ -233,6 +230,33 @@ pub fn view(
         Tab::OpenOrders => open_orders(data, markets, writes),
         Tab::TradeHistory => trade_history(data, markets),
         Tab::FundingHistory => funding_history(data, markets),
+    }
+}
+
+/// `getTabCount` in `positions-panel.tsx`: the `(n)` after a tab's title, read from the data
+/// without building any row. Positions and Open Orders count zero while loading, as on the web.
+pub fn count(tab: Tab, data: &AccountData, markets: &Markets, hide_small: bool) -> Option<usize> {
+    if data.viewing() == Viewing::Nobody {
+        return None;
+    }
+    match tab {
+        Tab::Balances => {
+            let model = markets.model();
+            let loading = *markets.load() != Load::Ready;
+            match get_balances(
+                &data.account_state(),
+                model.dexes(),
+                loading,
+                hide_small,
+                None,
+            ) {
+                Balances::Ready { perp, spot, .. } => Some(perp.len() + spot.len()),
+                Balances::Loading | Balances::Error => None,
+            }
+        }
+        Tab::Positions => Some(data.positions().map_or(0, |positions| positions.len())),
+        Tab::OpenOrders => Some(data.open_orders().map_or(0, <[_]>::len)),
+        Tab::TradeHistory | Tab::FundingHistory => None,
     }
 }
 
@@ -348,7 +372,6 @@ fn balances(data: &AccountData, markets: &Markets, hide_small: bool) -> TabView 
                 return TabView {
                     caption,
                     body: Body::Message(Tab::Balances.empty()),
-                    count: Some(0),
                 };
             }
             (perp, spot)
@@ -357,11 +380,9 @@ fn balances(data: &AccountData, markets: &Markets, hide_small: bool) -> TabView 
             return TabView {
                 caption,
                 body: Body::Message(Tab::Balances.loading()),
-                count: None,
             };
         }
     };
-    let count = perp.len() + spot.len();
     let mut rows = Vec::new();
     if !perp.is_empty() {
         rows.push(Row::Section(Part::new("Perpetuals", Tone::Brand)));
@@ -374,7 +395,6 @@ fn balances(data: &AccountData, markets: &Markets, hide_small: bool) -> TabView 
     TabView {
         caption,
         body: Body::Rows(rows),
-        count: Some(count),
     }
 }
 
@@ -473,7 +493,6 @@ fn positions(data: &AccountData, markets: &Markets, writes: &Writes) -> TabView 
         return TabView {
             caption: Vec::new(),
             body: Body::Message(Tab::Positions.loading()),
-            count: None,
         };
     };
     let tpsl = build_tp_sl_orders_by_coin(data.open_orders().unwrap_or_default());
@@ -489,7 +508,6 @@ fn positions(data: &AccountData, markets: &Markets, writes: &Writes) -> TabView 
         .collect::<Vec<_>>();
     TabView {
         caption: vec![count_caption(rows.len(), "positions")],
-        count: Some(rows.len()),
         body: body(Tab::Positions, Some(rows)),
     }
 }
@@ -598,7 +616,6 @@ fn open_orders(data: &AccountData, markets: &Markets, writes: &Writes) -> TabVie
         return TabView {
             caption: cancel_captions(None),
             body: Body::Message(Tab::OpenOrders.loading()),
-            count: None,
         };
     };
     let rows = orders
@@ -619,7 +636,6 @@ fn open_orders(data: &AccountData, markets: &Markets, writes: &Writes) -> TabVie
     ));
     TabView {
         caption,
-        count: Some(orders.len()),
         body: body(Tab::OpenOrders, Some(rows)),
     }
 }
@@ -703,7 +719,6 @@ fn trade_history(data: &AccountData, markets: &Markets) -> TabView {
         return TabView {
             caption: Vec::new(),
             body: Body::Message(Tab::TradeHistory.loading()),
-            count: None,
         };
     };
     let mut fills: Vec<&UserFill> = fills.iter().take(MAX_HISTORY_ROWS).collect();
@@ -715,7 +730,6 @@ fn trade_history(data: &AccountData, markets: &Markets) -> TabView {
         .collect::<Vec<_>>();
     TabView {
         caption: vec![count_caption(rows.len(), "trades")],
-        count: None,
         body: body(Tab::TradeHistory, Some(rows)),
     }
 }
@@ -770,7 +784,6 @@ fn funding_history(data: &AccountData, markets: &Markets) -> TabView {
         return TabView {
             caption: Vec::new(),
             body: Body::Message(Tab::FundingHistory.loading()),
-            count: None,
         };
     };
     let mut updates: Vec<&FundingPayment> = fundings.iter().take(MAX_HISTORY_ROWS).collect();
@@ -789,7 +802,6 @@ fn funding_history(data: &AccountData, markets: &Markets) -> TabView {
             usd(NumInput::Num(total), true),
             Tone::of(Some(total)),
         ))],
-        count: None,
         body: body(Tab::FundingHistory, Some(rows)),
     }
 }

@@ -374,6 +374,50 @@ async fn without_an_account_every_tab_shows_the_web_prompt(cx: &mut TestAppConte
     .unwrap();
 }
 
+/// `getTabCount`: nothing without an account; while loading, Positions and Open Orders count
+/// zero and Balances nothing; once loaded, each counts its data.
+#[gpui_kit::test]
+async fn tab_titles_count_the_data_like_the_web(cx: &mut TestAppContext) {
+    let h = open(cx, "titles");
+    let titles = |h: &Harness, cx: &mut TestAppContext| {
+        ["balances", "positions", "open-orders", "trade-history"]
+            .map(|tab| h.label(cx, &format!("tab-{tab}")).unwrap())
+    };
+    assert_eq!(
+        titles(&h, cx),
+        ["Balances", "Positions", "Open Orders", "Trade History"]
+    );
+    h.watch(cx, WATCHED);
+    assert_eq!(
+        titles(&h, cx),
+        [
+            "Balances",
+            "Positions (0)",
+            "Open Orders (0)",
+            "Trade History"
+        ]
+    );
+    let fixture = fixture("mainnet-disabled-main-only");
+    h.send_fixture(cx, &fixture);
+    let orders = recorded_orders();
+    h.feeds.send(UserData::OpenOrders(orders.clone()));
+    h.settle(cx);
+    let balances = h.rows(cx, "balances");
+    let sections = balances
+        .iter()
+        .filter(|row| *row == "Perpetuals" || *row == "Spot")
+        .count();
+    assert_eq!(
+        titles(&h, cx),
+        [
+            format!("Balances ({})", balances.len() - sections),
+            "Positions (31)".into(),
+            format!("Open Orders ({})", orders.orders.len()),
+            "Trade History".into(),
+        ]
+    );
+}
+
 #[gpui_kit::test]
 async fn positions_rows_read_like_ht_core(cx: &mut TestAppContext) {
     let h = open(cx, "positions");
