@@ -4,7 +4,7 @@
 mod nonce;
 mod response;
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use ht_core::order_plan::{ActionError, validate_l1_action};
@@ -17,6 +17,16 @@ pub use response::{CancelStatus, ExchangeResponse, OrderStatus};
 
 /// Same default as the web SDK's `HttpTransport`.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// The process's one nonce source: every client draws from it, so an agent's nonces keep rising
+/// across clients, network switches and session rebuilds for as long as the process runs.
+///
+/// Known limit: two processes signing for one agent (two copies of the app, or the app and a
+/// test) each keep their own, so both can sign the same millisecond, and a restart after the
+/// clock stepped back can repeat an old nonce; Hyperliquid then refuses the second action. The
+/// web shares a high-water mark across tabs (a held lane lock plus `localStorage`); the desktop
+/// has no store every such process shares.
+static NONCES: LazyLock<Arc<NonceSource>> = LazyLock::new(Arc::default);
 
 /// The user's explicit choice to send real actions on mainnet. Nothing makes one implicitly, and
 /// no test does: a client without it refuses mainnet before any IO.
@@ -47,8 +57,8 @@ pub enum ExchangeError {
     Rejected(String),
 }
 
-/// One network's exchange endpoint. Clones share the nonce source, so every clone keeps each
-/// signer's nonces strictly increasing.
+/// One network's exchange endpoint. Every client shares the process's nonce source, so each
+/// signer's nonces stay strictly increasing.
 #[derive(Debug, Clone)]
 pub struct ExchangeClient {
     http: reqwest::Client,
@@ -74,7 +84,7 @@ impl ExchangeClient {
             url: format!("{}/exchange", base_url.trim_end_matches('/')),
             network,
             mainnet: None,
-            nonces: Arc::default(),
+            nonces: NONCES.clone(),
         }
     }
 
@@ -114,5 +124,31 @@ impl ExchangeClient {
             });
         }
         response::parse(&body)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ht_core::signing::Address;
+
+    use super::*;
+
+    /// A network switch builds a new client for the same agent; so does a second client in the
+    /// same process. Neither may hand out a nonce the agent already used.
+    #[test]
+    fn every_client_in_the_process_shares_each_signers_nonces() {
+        let agent = Address::from_bytes([0x7e; 20]);
+        let first = ExchangeClient::new(Network::Testnet);
+        let used = first.nonces.next_at(&agent, 1_000);
+        let rebuilt = ExchangeClient::new(Network::Testnet);
+        assert!(
+            rebuilt.nonces.next_at(&agent, 1_000) > used,
+            "same millisecond"
+        );
+        let other = ExchangeClient::with_base_url(Network::Mainnet, "http://127.0.0.1:9");
+        assert!(
+            other.nonces.next_at(&agent, 900) > used,
+            "the clock stepped back"
+        );
     }
 }
