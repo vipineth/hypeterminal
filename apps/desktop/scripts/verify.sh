@@ -43,6 +43,9 @@ fi
 
 if ((live)); then
 	step live
+	# Testnet keys live in the main checkout's web app env file, never in the repo or a worktree.
+	main_checkout=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+	export HT_TESTNET_ENV_FILE="${HT_TESTNET_ENV_FILE:-$main_checkout/apps/terminal/.env.local}"
 	cargo test --workspace --quiet -- --ignored live_
 fi
 

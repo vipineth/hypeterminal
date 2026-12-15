@@ -12479,6 +12479,158 @@
 			},
 			"type": "twapCancel",
 			"vaultAddress": "0x5AeDA56215b167893e80B4fE645BA6d5Bab767DE"
+		},
+		{
+			"actionHash": "0xac2cfbb84551dca2020b6eff52f02792e8ee7bc17f3555758efa00b69db0edae",
+			"address": "0xfcad0b19bb29d4674531d6f115237e16afce377c",
+			"body": "{\"action\":{\"type\":\"noop\"},\"signature\":{\"r\":\"0x70933fd20f7194ae553202968b66cacb63c60d67d345a2ba62bdd0a3f6804939\",\"s\":\"0x251f2a4cf86e809496df4e2e6b9c0d73feb1fc336c7adecc15b00ea4d3dc3bd3\",\"v\":28},\"nonce\":1765000000360}",
+			"chain": "mainnet",
+			"digest": "0xe5fb7e7556382324cddb9d8d3fd7576397a5584813420b6a47117d840fc4be79",
+			"expiresAfter": null,
+			"key": "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+			"name": "noop nonce only (mainnet)",
+			"nonce": 1765000000360,
+			"params": {},
+			"signature": {
+				"r": "0x70933fd20f7194ae553202968b66cacb63c60d67d345a2ba62bdd0a3f6804939",
+				"s": "0x251f2a4cf86e809496df4e2e6b9c0d73feb1fc336c7adecc15b00ea4d3dc3bd3",
+				"v": 28
+			},
+			"type": "noop",
+			"vaultAddress": null
+		},
+		{
+			"actionHash": "0x0ee0d21160dfacc745983722f5423bcfdc1a9d9b8aa1fca13fec8bfcc3a8ff64",
+			"address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+			"body": "{\"action\":{\"type\":\"noop\"},\"signature\":{\"r\":\"0x81fde6fc39527bbd3fe84bf87dd2cfe9c551a96ce9fb5976bade79e03f8ca86a\",\"s\":\"0x3d5299e88dce57650c8e7d3dc1011e63c3340c76f7ad0095387d820ab02788d6\",\"v\":27},\"nonce\":1765000000361,\"expiresAfter\":1765000030361}",
+			"chain": "mainnet",
+			"digest": "0xcae767bf4fd2346c89e6e24b57b70b4be880f863ba0fe9a2d2cab224eccae8b9",
+			"expiresAfter": 1765000030361,
+			"key": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+			"name": "noop nonce only (mainnet, expiresAfter)",
+			"nonce": 1765000000361,
+			"params": {},
+			"signature": {
+				"r": "0x81fde6fc39527bbd3fe84bf87dd2cfe9c551a96ce9fb5976bade79e03f8ca86a",
+				"s": "0x3d5299e88dce57650c8e7d3dc1011e63c3340c76f7ad0095387d820ab02788d6",
+				"v": 27
+			},
+			"type": "noop",
+			"vaultAddress": null
+		},
+		{
+			"actionHash": "0xbe1d3bdfb2164b293e03662a1861e6dd6baf0bf6b9a6243e34ef37b099a34fea",
+			"address": "0xfcad0b19bb29d4674531d6f115237e16afce377c",
+			"body": "{\"action\":{\"type\":\"noop\"},\"signature\":{\"r\":\"0xcaab1a6ae50447f5ba746eb83c4aa4b50f10bd0450d0dee917871596ce0d595a\",\"s\":\"0x0c6a4e0330aae45979e33d6e4793ef3e655b2ff9bca348ade9b27b5bd4074148\",\"v\":28},\"nonce\":1765000000362,\"vaultAddress\":\"0x5aeda56215b167893e80b4fe645ba6d5bab767de\"}",
+			"chain": "mainnet",
+			"digest": "0xd4ec0d0ab9eec9ebc265e7044978ca9d6a2670bc5ed1cffb0b6f0dfe45d29ff3",
+			"expiresAfter": null,
+			"key": "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+			"name": "noop nonce only (mainnet, vault)",
+			"nonce": 1765000000362,
+			"params": {},
+			"signature": {
+				"r": "0xcaab1a6ae50447f5ba746eb83c4aa4b50f10bd0450d0dee917871596ce0d595a",
+				"s": "0x0c6a4e0330aae45979e33d6e4793ef3e655b2ff9bca348ade9b27b5bd4074148",
+				"v": 28
+			},
+			"type": "noop",
+			"vaultAddress": "0x5AeDA56215b167893e80B4fE645BA6d5Bab767DE"
+		},
+		{
+			"actionHash": "0xb4f6f6b1cd0588f8e29da5911e710b92b137d45204bd3c5bd79f3387a3ecb06b",
+			"address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+			"body": "{\"action\":{\"type\":\"noop\"},\"signature\":{\"r\":\"0x7f5a8dc3bf4c90a6ba282252cf1ad3330d14962d093f1b450676178d0f850709\",\"s\":\"0x376198a1539285772f0717d73f4a11197f855c8edf8d3de7d5f40a27ddf9c127\",\"v\":28},\"nonce\":1765000000363,\"vaultAddress\":\"0x5aeda56215b167893e80b4fe645ba6d5bab767de\",\"expiresAfter\":1765000030363}",
+			"chain": "mainnet",
+			"digest": "0x454e1058f91e810972847f95173c4518c2fd57cddce70bf4ec39742163a8f53d",
+			"expiresAfter": 1765000030363,
+			"key": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+			"name": "noop nonce only (mainnet, vault, expiresAfter)",
+			"nonce": 1765000000363,
+			"params": {},
+			"signature": {
+				"r": "0x7f5a8dc3bf4c90a6ba282252cf1ad3330d14962d093f1b450676178d0f850709",
+				"s": "0x376198a1539285772f0717d73f4a11197f855c8edf8d3de7d5f40a27ddf9c127",
+				"v": 28
+			},
+			"type": "noop",
+			"vaultAddress": "0x5AeDA56215b167893e80B4fE645BA6d5Bab767DE"
+		},
+		{
+			"actionHash": "0xccbe585659d943eb864e6ae22488a451bf9fd8f641efac96f7c22f1d7c41cfe1",
+			"address": "0xfcad0b19bb29d4674531d6f115237e16afce377c",
+			"body": "{\"action\":{\"type\":\"noop\"},\"signature\":{\"r\":\"0x87d5685471b3e42ce77a4d87d47ccfdcb26c776a871321cd6202d2bc5ea9f370\",\"s\":\"0x030f6b71048f4724825aa9f20b2259be22a9e944332db58e567194df162f11a2\",\"v\":27},\"nonce\":1765000000364}",
+			"chain": "testnet",
+			"digest": "0x46859f98a9235c3a5221912139c89c2de26f7bb71f2e64a99bbb5fedcae49819",
+			"expiresAfter": null,
+			"key": "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+			"name": "noop nonce only (testnet)",
+			"nonce": 1765000000364,
+			"params": {},
+			"signature": {
+				"r": "0x87d5685471b3e42ce77a4d87d47ccfdcb26c776a871321cd6202d2bc5ea9f370",
+				"s": "0x030f6b71048f4724825aa9f20b2259be22a9e944332db58e567194df162f11a2",
+				"v": 27
+			},
+			"type": "noop",
+			"vaultAddress": null
+		},
+		{
+			"actionHash": "0x3917b723941d6272be2e9cdeefabf349e9a8e90b2d54365cd150bc285bfd1b96",
+			"address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+			"body": "{\"action\":{\"type\":\"noop\"},\"signature\":{\"r\":\"0x7675013bd40d2407ebe6084f6e561aeac6e47ff7e00ab1e574c5121619828b1e\",\"s\":\"0x227be47742a20d5b8150d5e27aae5fc3ba7b0faeec4d73ab08962bd96791f923\",\"v\":27},\"nonce\":1765000000365,\"expiresAfter\":1765000030365}",
+			"chain": "testnet",
+			"digest": "0xa12f293d000920fb071bced05dbdf7335fe1dc9619cd14a208f6b8ffa29948b2",
+			"expiresAfter": 1765000030365,
+			"key": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+			"name": "noop nonce only (testnet, expiresAfter)",
+			"nonce": 1765000000365,
+			"params": {},
+			"signature": {
+				"r": "0x7675013bd40d2407ebe6084f6e561aeac6e47ff7e00ab1e574c5121619828b1e",
+				"s": "0x227be47742a20d5b8150d5e27aae5fc3ba7b0faeec4d73ab08962bd96791f923",
+				"v": 27
+			},
+			"type": "noop",
+			"vaultAddress": null
+		},
+		{
+			"actionHash": "0x2f17a211f80f2060e0327aef96d3b45875c2b880abc5b27b9dd0d71e705052f2",
+			"address": "0xfcad0b19bb29d4674531d6f115237e16afce377c",
+			"body": "{\"action\":{\"type\":\"noop\"},\"signature\":{\"r\":\"0x963ce22161bbeb2a4708d223865d8dd0ec526fd2cd588599235cd13238058b12\",\"s\":\"0x1411796a7a67a81fae4d39b8db54a246d4a52a0b80da5f0f0ebe87e12dcf6faa\",\"v\":27},\"nonce\":1765000000366,\"vaultAddress\":\"0x5aeda56215b167893e80b4fe645ba6d5bab767de\"}",
+			"chain": "testnet",
+			"digest": "0xa34580b31c236d45bc84b418e1e87f617ff8ef9d31c916e8b1ee502115bb7fc9",
+			"expiresAfter": null,
+			"key": "0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+			"name": "noop nonce only (testnet, vault)",
+			"nonce": 1765000000366,
+			"params": {},
+			"signature": {
+				"r": "0x963ce22161bbeb2a4708d223865d8dd0ec526fd2cd588599235cd13238058b12",
+				"s": "0x1411796a7a67a81fae4d39b8db54a246d4a52a0b80da5f0f0ebe87e12dcf6faa",
+				"v": 27
+			},
+			"type": "noop",
+			"vaultAddress": "0x5AeDA56215b167893e80B4fE645BA6d5Bab767DE"
+		},
+		{
+			"actionHash": "0xb99701f2e43a143f3939d77c6af0fa9f5379a2c3b880f77ce29ad132b0608874",
+			"address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+			"body": "{\"action\":{\"type\":\"noop\"},\"signature\":{\"r\":\"0x2e355f0a29f6735c73ccd5110f8bc34dcbed5b38076463a57dcc560dc62c5001\",\"s\":\"0x1beeef41f14c07810d4e0bf6285196fd526bc002d9bde4f57173620f04ae0c1e\",\"v\":28},\"nonce\":1765000000367,\"vaultAddress\":\"0x5aeda56215b167893e80b4fe645ba6d5bab767de\",\"expiresAfter\":1765000030367}",
+			"chain": "testnet",
+			"digest": "0x76085be6ff6f31049cdcd39d0a7565e9d2aa02301e245c250a9ad57be9befb13",
+			"expiresAfter": 1765000030367,
+			"key": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+			"name": "noop nonce only (testnet, vault, expiresAfter)",
+			"nonce": 1765000000367,
+			"params": {},
+			"signature": {
+				"r": "0x2e355f0a29f6735c73ccd5110f8bc34dcbed5b38076463a57dcc560dc62c5001",
+				"s": "0x1beeef41f14c07810d4e0bf6285196fd526bc002d9bde4f57173620f04ae0c1e",
+				"v": 28
+			},
+			"type": "noop",
+			"vaultAddress": "0x5AeDA56215b167893e80B4fE645BA6d5Bab767DE"
 		}
 	],
 	"source": "@nktkas/hyperliquid api/exchange methods and createL1ActionHash, signed by viem with public test keys",

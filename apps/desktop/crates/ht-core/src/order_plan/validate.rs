@@ -181,6 +181,7 @@ pub fn validate_l1_action(
             safe(action.asset, || "a".into())?;
             safe(action.twap_id, || "t".into())?;
         }
+        L1Action::Noop => {}
     }
     if let Some(expires_after) = expires_after {
         safe(expires_after, || "expiresAfter".into())?;

@@ -7,6 +7,7 @@ publish.workspace = true
 [dependencies]
 fastrand = "2"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+ht-core.workspace = true
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-native-roots"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
@@ -15,6 +16,7 @@ tokio = { version = "1", features = ["rt", "sync", "time", "macros", "net"] }
 tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
 
 [dev-dependencies]
+hex = "0.4.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
 
 [lints]

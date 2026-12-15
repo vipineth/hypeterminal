@@ -21,6 +21,8 @@ pub enum L1Action {
     UpdateIsolatedMargin(UpdateIsolatedMarginAction),
     TwapOrder(TwapOrderAction),
     TwapCancel(TwapCancelAction),
+    /// Does nothing but use up its nonce: `{"type":"noop"}`.
+    Noop,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

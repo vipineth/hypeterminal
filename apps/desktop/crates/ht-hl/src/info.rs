@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use ht_core::signing::Address;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -29,6 +30,14 @@ pub enum InfoRequest {
     /// Answers with `Vec<Candle>`, oldest first, at most 5000 per request.
     CandleSnapshot {
         req: CandleRange,
+    },
+    /// The account's named agents (API wallets), with their expiry.
+    ExtraAgents {
+        user: Address,
+    },
+    /// What an address is: a plain user, a vault, a sub-account, or some account's agent.
+    UserRole {
+        user: Address,
     },
 }
 
