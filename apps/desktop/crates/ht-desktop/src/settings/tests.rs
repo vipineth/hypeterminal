@@ -21,6 +21,7 @@ use super::session::{Backend, Parts};
 use super::{OpenSettings, Preferences, Workspace};
 use crate::account::keystore::{MemoryStore, SecretStore};
 use crate::account::{AgentCheck, CheckResult, short_address};
+use crate::chart::{CandleSource, CandleStream, CandleUpdate};
 use crate::markets::MarketsUpdate;
 use crate::markets::tests::{ctx, fake_model};
 use crate::store::{SavedAccount, Settings, Store, Theme};
@@ -148,7 +149,11 @@ struct Started {
 #[derive(Default)]
 struct FakeBackend {
     started: RefCell<Vec<Started>>,
+    /// Every candle stream the chart opened: on which network, for which coin, and its feed.
+    candles: Rc<RefCell<Vec<OpenedCandles>>>,
 }
+
+type OpenedCandles = (Network, String, UnboundedSender<CandleUpdate>);
 
 impl FakeBackend {
     fn networks(&self) -> Vec<Network> {
@@ -181,7 +186,14 @@ fn btc_mark(network: Network) -> &'static str {
 }
 
 impl Backend for FakeBackend {
-    fn start(&self, network: Network, _: &mut App) -> Parts {
+    fn start(&self, network: Network, cx: &mut App) -> Parts {
+        let candles = self.candles.clone();
+        cx.set_global(CandleSource::new(move |coin, _| {
+            let (tx, updates) = mpsc::unbounded_channel();
+            let (older, _) = mpsc::unbounded_channel();
+            candles.borrow_mut().push((network, coin.to_owned(), tx));
+            CandleStream { updates, older }
+        }));
         let (markets, rx) = mpsc::unbounded_channel();
         markets.send(MarketsUpdate::Model(fake_model())).unwrap();
         markets
@@ -512,6 +524,22 @@ async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) 
         assert!(mainnet.checks.lock().unwrap().is_empty());
     }
     assert_eq!(h.store.load().network(), Network::Testnet);
+    {
+        let candles = h.backend.candles.borrow();
+        let (network, coin, _) = candles.last().unwrap();
+        assert_eq!(
+            (*network, coin.as_str()),
+            (Network::Testnet, "BTC"),
+            "the chart reopens on testnet"
+        );
+        assert!(
+            candles
+                .iter()
+                .filter(|(network, ..)| *network == Network::Mainnet)
+                .all(|(.., feed)| feed.is_closed()),
+            "mainnet's candle streams are dropped"
+        );
+    }
     let (testnet_trading, trading_network) = trading(cx);
     assert_eq!(
         trading_network,

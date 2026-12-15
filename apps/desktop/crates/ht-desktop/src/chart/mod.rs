@@ -24,7 +24,12 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use axis::{legend_price, legend_time, legend_volume};
 pub use feed::CandleSource;
-use feed::{CandleUpdate, INTERVALS, Interval, default_interval};
+#[cfg(not(test))]
+use feed::CandleUpdate;
+/// For tests elsewhere that hand the chart fake candles.
+#[cfg(test)]
+pub use feed::{CandleStream, CandleUpdate};
+use feed::{INTERVALS, Interval, default_interval};
 use overlay::{LINE_TAG_HEIGHT, PriceLine, place, price_lines};
 use plot::{ChartType, Colors, Layout, Scene};
 use series::{Bar, Merge, Series};
