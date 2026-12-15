@@ -18,8 +18,10 @@ pub struct PerpDex {
     pub fee_recipient: Option<String>,
     #[serde(default)]
     pub asset_to_streaming_oi_cap: Vec<(String, String)>,
+    /// Each permission and who holds it. A permission is a name (`"setOracle"`), or a map on
+    /// testnet (`{"hip3Star": "setOracle"}`); nothing reads them, so both stay raw.
     #[serde(default)]
-    pub sub_deployers: Vec<(String, Vec<String>)>,
+    pub sub_deployers: Vec<(serde_json::Value, Vec<String>)>,
     #[serde(default)]
     pub asset_to_funding_multiplier: Vec<(String, String)>,
     #[serde(default)]
@@ -155,6 +157,34 @@ pub struct OutcomeQuestion {
 pub struct OutcomeDeployer {
     pub deployer: String,
     pub venue: Option<String>,
+    /// Each permission and who holds it. A permission is a name (`"setOracle"`), or a map on
+    /// testnet (`{"hip3Star": "setOracle"}`); nothing reads them, so both stay raw.
     #[serde(default)]
-    pub sub_deployers: Vec<(String, Vec<String>)>,
+    pub sub_deployers: Vec<(serde_json::Value, Vec<String>)>,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// Testnet's `perpDexs` names one sub-deployer permission as a map. Every shape round-trips.
+    #[test]
+    fn sub_deployer_permissions_keep_either_shape() {
+        let raw = json!({
+            "name": "ignp", "fullName": null, "deployer": null, "oracleUpdater": null,
+            "feeRecipient": null,
+            "subDeployers": [
+                [{"hip3Star": "setOracle"}, ["0x62045ccfe92610016c22f09da0fb21d10af6c2b3"]],
+                ["setOracle", ["0x84a5e4e576ffb8b6a5accee6e5185f72d064c71e"]],
+            ],
+            "deployerFeeScale": null, "lastDeployerFeeScaleChangeTime": null,
+        });
+        let dex: PerpDex = serde_json::from_value(raw.clone()).unwrap();
+        assert_eq!(dex.sub_deployers.len(), 2);
+        assert_eq!(dex.sub_deployers[1].0, json!("setOracle"));
+        let back = serde_json::to_value(&dex).unwrap();
+        assert_eq!(back["subDeployers"], raw["subDeployers"]);
+    }
 }
