@@ -1110,3 +1110,29 @@ async fn mid_inserts_the_book_mid(cx: &mut TestAppContext) {
     h.settle(cx);
     assert!(!h.exists(cx, "order-limit-price-mid"));
 }
+
+/// The web's TWAP fields show the duration that will be signed: 90 typed in Minutes reads 59, and
+/// 24 hours leaves no minutes.
+#[gpui_kit::test]
+async fn twap_fields_show_the_duration_that_is_signed(cx: &mut TestAppContext) {
+    let h = open(cx, "twap-minutes", Network::Testnet);
+    h.connect(cx);
+    h.click(cx, "order-type-twap");
+    h.fill(cx, "order-twap-hours", "");
+    h.fill(cx, "order-twap-minutes", "90");
+    assert_eq!(h.input_text(cx, "order-twap-minutes"), "59");
+    assert_eq!(h.input_text(cx, "order-twap-hours"), "");
+    h.fill(cx, "order-twap-hours", "30");
+    assert_eq!(h.input_text(cx, "order-twap-hours"), "24");
+    assert_eq!(h.input_text(cx, "order-twap-minutes"), "");
+
+    h.fill(cx, "order-twap-hours", "");
+    h.fill(cx, "order-twap-minutes", "90");
+    h.fill(cx, "order-size", "0.5");
+    h.exchange.reply(Ok(ExchangeResponse::Default));
+    h.click(cx, "order-submit");
+    let Some(L1Action::TwapOrder(twap)) = h.sent_actions().pop() else {
+        panic!("a TWAP was sent")
+    };
+    assert_eq!(twap.twap.minutes, 59, "signed as shown");
+}
