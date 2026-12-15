@@ -26,10 +26,11 @@ use ht_core::order_plan::{
 };
 use ht_core::signing::{CancelAction, CancelWire, L1Action};
 
-use super::ticket::{DEFAULT_SLIPPAGE_BPS, accept_number, is_number_text};
+use super::ticket::{accept_number, is_number_text};
 use super::{Reading, Submission, Trading};
 use crate::markets::Markets;
 use crate::positions::RowAction;
+use crate::settings::Preferences;
 use crate::user::AccountData;
 
 const LOCALE: Locale = Locale::EnUs;
@@ -239,10 +240,16 @@ fn row_submission(
     })
 }
 
+/// The slippage setting, for market closes.
+fn slippage_bps(cx: &mut App) -> f64 {
+    Preferences::for_app(cx).read(cx).settings().slippage_bps()
+}
+
 /// `submitCloseOrReverse`: a market close, or a reverse when the market is listed.
 pub fn close_submission(
     position: &OpenPosition,
     reverse: bool,
+    slippage_bps: f64,
     plan_id: &PlanId,
 ) -> Option<Submission> {
     if reverse && position.market.is_delisted() {
@@ -252,7 +259,7 @@ pub fn close_submission(
         size: position.size.clone(),
         is_long: position.is_long,
         mark_px: position.mid_px.clone(),
-        slippage_bps: DEFAULT_SLIPPAGE_BPS,
+        slippage_bps,
     };
     let (intent, title, failure) = if reverse {
         (
@@ -472,7 +479,9 @@ impl Render for CloseDialog {
                             .disabled(busy)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 let plan_id = this.trading.read(cx).plan_id();
-                                let submission = close_submission(&this.position, false, &plan_id);
+                                let slippage = slippage_bps(cx);
+                                let submission =
+                                    close_submission(&this.position, false, slippage, &plan_id);
                                 this.send(submission, window, cx);
                             })),
                     )
@@ -485,7 +494,9 @@ impl Render for CloseDialog {
                             .disabled(busy || p.market.is_delisted())
                             .on_click(cx.listener(|this, _, window, cx| {
                                 let plan_id = this.trading.read(cx).plan_id();
-                                let submission = close_submission(&this.position, true, &plan_id);
+                                let slippage = slippage_bps(cx);
+                                let submission =
+                                    close_submission(&this.position, true, slippage, &plan_id);
                                 this.send(submission, window, cx);
                             })),
                     ),

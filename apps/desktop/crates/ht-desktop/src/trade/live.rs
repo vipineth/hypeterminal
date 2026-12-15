@@ -23,12 +23,12 @@ use ht_hl::info::{InfoClient, InfoError, InfoRequest};
 use tokio::runtime::Runtime;
 
 use super::actions::{OpenPosition, cancel, close_submission};
-use super::ticket::{self, Connection, DEFAULT_SLIPPAGE_BPS, Form, Inputs};
+use super::ticket::{self, Connection, Form, Inputs};
 use super::{HlExchange, ToastBody, Trading, random_plan_id};
 use crate::account::keystore::MemoryStore;
 use crate::account::{Account, AccountState as Connected, Credentials, InfoAgentCheck};
 use crate::markets::{Markets, MarketsUpdate};
-use crate::store::Store;
+use crate::store::{Settings, Store};
 
 const COIN: &str = "BTC";
 const WAIT: Duration = Duration::from_secs(10);
@@ -166,7 +166,7 @@ impl Live {
                     size: position.size.clone(),
                     is_long: position.is_long,
                     mark_px: position.mid_px.clone(),
-                    slippage_bps: DEFAULT_SLIPPAGE_BPS,
+                    slippage_bps: Settings::default().slippage_bps(),
                 }),
             )
             .expect("a close plan builds");
@@ -264,8 +264,15 @@ fn ticket_submission(
         },
     );
     let plan_id = trading.read_with(cx, |trading, _| trading.plan_id());
-    ticket::submission(form, &ticket, market, mid, DEFAULT_SLIPPAGE_BPS, &plan_id)
-        .expect("the ticket builds a plan")
+    ticket::submission(
+        form,
+        &ticket,
+        market,
+        mid,
+        Settings::default().slippage_bps(),
+        &plan_id,
+    )
+    .expect("the ticket builds a plan")
 }
 
 /// The smallest size worth $11 at `price` (the exchange's minimum is $10).
@@ -473,7 +480,13 @@ fn lifecycle(
     let side = if position.is_long { "long" } else { "short" };
     println!("position: {side} {} BTC", position.size);
     let plan_id = trading.read_with(cx, |trading, _| trading.plan_id());
-    let submission = close_submission(&position, false, &plan_id).expect("a close builds");
+    let submission = close_submission(
+        &position,
+        false,
+        Settings::default().slippage_bps(),
+        &plan_id,
+    )
+    .expect("a close builds");
     let toasts_before = trading.read_with(cx, |trading, _| trading.toasts().len());
     trading.update(cx, |trading, cx| trading.submit(submission, cx));
     wait_until(cx, "the close's reply", |cx| {
