@@ -158,9 +158,10 @@ async fn open_dialog(cx: &mut TestAppContext, h: &Harness) {
     .await;
 }
 
-/// Pastes into the link field and submits.
-async fn paste_link(cx: &mut TestAppContext, h: &Harness, text: &str) {
-    open_dialog(cx, h).await;
+#[gpui_kit::test]
+async fn connection_instructions_follow_the_selected_method(cx: &mut TestAppContext) {
+    let h = open(cx, "connect-help", approves());
+    open_dialog(cx, &h).await;
     cx.update_window(h.window, |_, window, cx| {
         assert!(
             window
@@ -169,6 +170,30 @@ async fn paste_link(cx: &mut TestAppContext, h: &Harness, text: &str) {
                 .unwrap()
                 .contains("Link desktop app")
         );
+        assert!(
+            window
+                .find("connect-storage")
+                .label()
+                .unwrap()
+                .contains("can’t withdraw funds")
+        );
+        window.click("connect-mode-key", cx);
+        window.render_frame(cx);
+        assert!(
+            window
+                .find("connect-instructions")
+                .label()
+                .unwrap()
+                .contains("Never enter your main wallet")
+        );
+    })
+    .unwrap();
+}
+
+/// Pastes into the link field and submits.
+async fn paste_link(cx: &mut TestAppContext, h: &Harness, text: &str) {
+    open_dialog(cx, h).await;
+    cx.update_window(h.window, |_, window, cx| {
         window.click("connect-link", cx);
         window.input(text, cx);
         let field = window.find("connect-link");
