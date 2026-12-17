@@ -55,7 +55,7 @@ export const LINK_DEVICES: Record<LinkDevice, LinkDeviceVariant> = {
 			title: t`Link desktop app`,
 			description: t`Trade this account from HypeTerminal desktop without connecting your wallet there.`,
 			intro: t`Your wallet signs once to approve a trading key for the desktop app, then you can copy its link.`,
-			instructions: t`Paste the link into HypeTerminal desktop under Connect, Web link.`,
+			instructions: t`In HypeTerminal desktop, choose Connect Wallet, then Web link, and paste the link.`,
 			warning: t`Anyone with this link can trade this account until ${expiryLabel}. It cannot withdraw or send funds. Do not share it. Linking another desktop app replaces this one.`,
 			approveLabel: t`Approve and create link`,
 			errorFallback: t`Could not link the desktop app.`,

@@ -341,7 +341,7 @@ msgstr "Approve and create link"
 msgid "Approve and show QR"
 msgstr "Approve and show QR"
 
-#: src/components/trade/components/phone-link-modal.tsx:162
+#: src/components/trade/components/phone-link-modal.tsx:184
 msgid "Approve in wallet..."
 msgstr "Approve in wallet..."
 
@@ -846,7 +846,7 @@ msgstr "Connection request was rejected in your wallet."
 msgid "Continue"
 msgstr "Continue"
 
-#: src/components/trade/components/phone-link-modal.tsx:120
+#: src/components/trade/components/phone-link-modal.tsx:142
 #: src/components/trade/components/wallet-modal.tsx:484
 msgid "Copied"
 msgstr "Copied"
@@ -871,7 +871,7 @@ msgstr "Copy Address"
 #~ msgid "Copy code"
 #~ msgstr "Copy code"
 
-#: src/components/trade/components/phone-link-modal.tsx:120
+#: src/components/trade/components/phone-link-modal.tsx:142
 #: src/components/trade/components/wallet-modal.tsx:484
 msgid "Copy link"
 msgstr "Copy link"
@@ -1537,6 +1537,10 @@ msgstr "If this address earns builder fees, they stop accruing while it is unifi
 #: src/routes/mobile-agent-sync.tsx:465
 #~ msgid "Importing..."
 #~ msgstr "Importing..."
+
+#: src/config/phone-link.ts:58
+msgid "In HypeTerminal desktop, choose Connect Wallet, then Web link, and paste the link."
+msgstr "In HypeTerminal desktop, choose Connect Wallet, then Web link, and paste the link."
 
 #: src/components/trade/tradebox/account-panel.tsx:
 #~ msgid "In Orders"
@@ -2642,8 +2646,8 @@ msgstr "Partly filled"
 #~ msgstr "Paste the full phone link from desktop."
 
 #: src/config/phone-link.ts:58
-msgid "Paste the link into HypeTerminal desktop under Connect, Web link."
-msgstr "Paste the link into HypeTerminal desktop under Connect, Web link."
+#~ msgid "Paste the link into HypeTerminal desktop under Connect, Web link."
+#~ msgstr "Paste the link into HypeTerminal desktop under Connect, Web link."
 
 #: src/components/trade/components/wallet-modal.tsx:448
 #: src/components/trade/components/wallet-modal.tsx:451
@@ -2722,7 +2726,7 @@ msgstr "Phone link ended. Link again from desktop."
 #~ msgid "Phone link QR"
 #~ msgstr "Phone link QR"
 
-#: src/components/trade/components/phone-link-modal.tsx:108
+#: src/components/trade/components/phone-link-modal.tsx:130
 msgid "Phone link QR code"
 msgstr "Phone link QR code"
 

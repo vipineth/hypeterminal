@@ -319,7 +319,7 @@ msgstr ""
 
 #: src/config/phone-link.ts:59
 msgid "Anyone with this link can trade this account until {expiryLabel}. It cannot withdraw or send funds. Do not share it. Linking another desktop app replaces this one."
-msgstr ""
+msgstr "持有此链接的任何人都可以在 {expiryLabel} 前使用此账户交易，但无法提取或转移资金。请勿分享此链接。关联其他桌面应用后，此链接将失效。"
 
 #: src/components/trade/header/top-nav.tsx:
 #~ msgid "API"
@@ -335,15 +335,15 @@ msgstr ""
 
 #: src/config/phone-link.ts:60
 msgid "Approve and create link"
-msgstr ""
+msgstr "批准并创建链接"
 
 #: src/config/phone-link.ts:45
 msgid "Approve and show QR"
 msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:162
+#: src/components/trade/components/phone-link-modal.tsx:184
 msgid "Approve in wallet..."
-msgstr ""
+msgstr "请在钱包中确认…"
 
 #: src/components/trade/positions/balances-tab.tsx:213
 #: src/components/trade/positions/funding-tab.tsx:78
@@ -846,10 +846,10 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:120
+#: src/components/trade/components/phone-link-modal.tsx:142
 #: src/components/trade/components/wallet-modal.tsx:484
 msgid "Copied"
-msgstr ""
+msgstr "已复制"
 
 #: src/hooks/ui/use-copy-to-clipboard.ts:13
 msgid "Copied to clipboard"
@@ -871,10 +871,10 @@ msgstr "复制地址"
 #~ msgid "Copy code"
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:120
+#: src/components/trade/components/phone-link-modal.tsx:142
 #: src/components/trade/components/wallet-modal.tsx:484
 msgid "Copy link"
-msgstr ""
+msgstr "复制链接"
 
 #: src/components/trade/components/mobile-agent-sync-modal.tsx:452
 #~ msgid "Copy phone link"
@@ -898,7 +898,7 @@ msgstr ""
 
 #: src/config/phone-link.ts:61
 msgid "Could not link the desktop app."
-msgstr ""
+msgstr "无法关联桌面应用。"
 
 #: src/routes/link.tsx:78
 msgid "Could not link this phone. Try scanning the QR again."
@@ -1538,6 +1538,10 @@ msgstr ""
 #~ msgid "Importing..."
 #~ msgstr ""
 
+#: src/config/phone-link.ts:58
+msgid "In HypeTerminal desktop, choose Connect Wallet, then Web link, and paste the link."
+msgstr "在 HypeTerminal 桌面应用中，依次选择“Connect Wallet”和“Web link”，然后粘贴链接。"
+
 #: src/components/trade/tradebox/account-panel.tsx:
 #~ msgid "In Orders"
 #~ msgstr ""
@@ -1723,7 +1727,7 @@ msgstr ""
 #: src/components/trade/header/user-menu.tsx:123
 #: src/config/phone-link.ts:55
 msgid "Link desktop app"
-msgstr ""
+msgstr "关联桌面应用"
 
 #: src/components/trade/components/wallet-modal.tsx:133
 msgid "Link desktop wallet"
@@ -2638,8 +2642,8 @@ msgstr ""
 #~ msgstr ""
 
 #: src/config/phone-link.ts:58
-msgid "Paste the link into HypeTerminal desktop under Connect, Web link."
-msgstr ""
+#~ msgid "Paste the link into HypeTerminal desktop under Connect, Web link."
+#~ msgstr ""
 
 #: src/components/trade/components/wallet-modal.tsx:448
 #: src/components/trade/components/wallet-modal.tsx:451
@@ -2718,7 +2722,7 @@ msgstr ""
 #~ msgid "Phone link QR"
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:108
+#: src/components/trade/components/phone-link-modal.tsx:130
 msgid "Phone link QR code"
 msgstr ""
 
@@ -3961,7 +3965,7 @@ msgstr "交易历史"
 
 #: src/config/phone-link.ts:56
 msgid "Trade this account from HypeTerminal desktop without connecting your wallet there."
-msgstr ""
+msgstr "无需在 HypeTerminal 桌面应用中连接钱包，即可使用此账户交易。"
 
 #: src/config/phone-link.ts:41
 msgid "Trade this account from your phone without connecting your wallet there."
@@ -4415,7 +4419,7 @@ msgstr ""
 
 #: src/config/phone-link.ts:57
 msgid "Your wallet signs once to approve a trading key for the desktop app, then you can copy its link."
-msgstr ""
+msgstr "在钱包中签名一次，授权桌面应用使用交易密钥，然后即可复制链接。"
 
 #: src/config/phone-link.ts:42
 msgid "Your wallet signs once to approve a trading key for your phone, then this window shows a QR."
