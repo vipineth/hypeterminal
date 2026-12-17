@@ -3556,6 +3556,7 @@ dependencies = [
  "ht-core",
  "ht-hl",
  "jiff 1.1.1",
+ "reqwest",
  "rust_decimal",
  "security-framework",
  "serde",

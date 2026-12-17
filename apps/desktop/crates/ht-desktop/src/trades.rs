@@ -6,6 +6,8 @@ use std::rc::Rc;
 use chrono::{Local, TimeZone as _};
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::dock::{BasePanel, Panel, PanelEvent};
+use gpui_kit::component::scroll::ScrollableElement as _;
+use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -17,17 +19,24 @@ use crate::feeds::{Feeds, Live};
 use crate::markets::Markets;
 use crate::settings::Preferences;
 use crate::store::SelectedMarket;
-use crate::theme;
+use crate::{icons, theme};
+use ht_hl::Network;
 
 /// The web keeps the newest 100 trades per coin.
 pub const TAPE_CAPACITY: usize = 100;
 
-/// Minutes east of UTC on this machine at `epoch_ms`, for the tape's local times.
-fn local_offset_minutes(epoch_ms: i64) -> i32 {
-    Local
-        .timestamp_millis_opt(epoch_ms)
-        .single()
-        .map_or(0, |time| time.offset().local_minus_utc() / 60)
+/// Mirror the web tape's Hyperliquid explorer links. Never build a URL from
+/// an unrecognized trade identifier.
+fn transaction_url(hash: &str, network: Network) -> Option<String> {
+    let hex = hash.strip_prefix("0x")?;
+    if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let host = match network {
+        Network::Mainnet => "app.hyperliquid.xyz",
+        Network::Testnet => "testnet.app.hyperliquid.xyz",
+    };
+    Some(format!("https://{host}/explorer/tx/{hash}"))
 }
 
 /// The newest trades first, unique by `hash:tid`, at most [`TAPE_CAPACITY`].
@@ -40,8 +49,13 @@ impl Tape {
     /// `RingBuffer.add`: new keys append, then a stable sort by time, newest first, then the cap.
     pub fn add(&mut self, trades: impl IntoIterator<Item = RawTrade>) {
         for trade in trades {
-            let offset = local_offset_minutes(trade.time);
-            let processed = process_trade(Locale::EnUs, &trade, offset);
+            let local = Local.timestamp_millis_opt(trade.time).single();
+            let offset = local.map_or(0, |time| time.offset().local_minus_utc() / 60);
+            let mut processed = process_trade(Locale::EnUs, &trade, offset);
+            if let Some(time) = local {
+                // A fixed-width local clock leaves room for the explorer icon.
+                processed.time = time.format("%H:%M:%S").to_string();
+            }
             if self.trades.iter().all(|(_, held)| held.id != processed.id) {
                 self.trades.push((trade.time, processed));
             }
@@ -124,12 +138,16 @@ impl Render for TradesPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme().clone();
         let tokens = theme::tokens(cx);
-        let quote = self.preferences.read(cx).settings().orderbook_in_quote();
+        let settings = self.preferences.read(cx).settings();
+        let quote = settings.orderbook_in_quote();
+        let network = settings.network();
         let market = self.markets.read(cx).market(self.selected.read(cx).name());
         let decimals = |value: u32| u8::try_from(value).unwrap_or(u8::MAX);
         let price_decimals = market.map_or(2, |market| decimals(market.price_decimals()));
         let sz_decimals = market.map_or(4, |market| decimals(market.sz_decimals()));
-        let size_label = SharedString::from(format!("SIZE ({})", unit_token(market, quote)));
+        let token = unit_token(market, quote);
+        let size_label = SharedString::from(format!("Size ({token})"));
+        let tip = SharedString::from(format!("Show size in {}", unit_token(market, !quote)));
         let rows: Vec<_> = self
             .tape
             .iter()
@@ -140,6 +158,7 @@ impl Render for TradesPanel {
                     TradeSide::Buy => tokens.market_up.hsla(),
                     TradeSide::Sell => tokens.market_down.hsla(),
                 };
+                let url = transaction_url(&trade.hash, network);
                 let label =
                     SharedString::from(format!("{} {} {}", trade.time, text.price, text.size));
                 h_flex()
@@ -147,11 +166,28 @@ impl Render for TradesPanel {
                     .aria_label(label)
                     .test_support()
                     .flex_none()
-                    .py_0p5()
-                    .gap_2()
-                    .text_xs()
+                    .h(px(21.))
+                    .px_2()
+                    .gap_1()
+                    .whitespace_nowrap()
+                    .text_size(px(11.))
                     .hover(|row| row.bg(theme.accent))
-                    .child(div().flex_1().child(trade.time.clone()))
+                    .child(
+                        h_flex()
+                            .flex_1()
+                            .gap_1()
+                            .child(trade.time.clone())
+                            .when(url.is_some(), |time| {
+                                time.child(icons::arrow_square_out(10., theme.muted_foreground))
+                            }),
+                    )
+                    .when_some(url, |row, url| {
+                        row.cursor_pointer()
+                            .tooltip(|window, cx| {
+                                Tooltip::new("Open in Hyperliquid Explorer").build(window, cx)
+                            })
+                            .on_click(move |_, _, cx| cx.open_url(&url))
+                    })
                     .child(
                         div()
                             .flex_1()
@@ -163,7 +199,7 @@ impl Render for TradesPanel {
                     .child(div().flex_1().text_right().child(text.size))
             })
             .collect();
-        let status = rows.is_empty().then_some("Waiting for trades...");
+        let status = rows.is_empty().then_some("Waiting for trades…");
         v_flex()
             .id("trades")
             .test_support()
@@ -176,19 +212,23 @@ impl Render for TradesPanel {
                     .id("trades-header")
                     .flex_none()
                     .px_2()
-                    .py_1p5()
-                    .gap_2()
-                    .text_xs()
+                    .h(px(36.))
+                    .gap_1()
+                    .text_size(px(11.))
                     .text_color(theme.muted_foreground)
                     .border_b_1()
                     .border_color(theme.border)
                     .child(div().flex_1().child("TIME"))
                     .child(div().flex_1().text_right().child("PRICE"))
                     .child(
-                        div()
+                        h_flex()
                             .id("trades-size-unit")
                             .flex_1()
-                            .text_right()
+                            .min_w_0()
+                            .justify_end()
+                            .gap_0p5()
+                            .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
+                            .when(token.len() > 4, |cell| cell.text_size(px(10.)))
                             .cursor_pointer()
                             .hover(|cell| cell.text_color(theme.foreground))
                             .aria_label(size_label.clone())
@@ -198,7 +238,10 @@ impl Render for TradesPanel {
                                     preferences.toggle_orderbook_in_quote(cx)
                                 });
                             }))
-                            .child(size_label),
+                            .child(div().truncate().child(size_label))
+                            .when(token.len() <= 4, |cell| {
+                                cell.child(icons::arrows_left_right(10., theme.muted_foreground))
+                            }),
                     ),
             )
             .when(self.stale, |panel| {
@@ -231,10 +274,8 @@ impl Render for TradesPanel {
                     .id("trades-list")
                     .flex_1()
                     .min_h_0()
-                    .px_2()
-                    .py_1()
-                    .overflow_y_scroll()
-                    .children(rows),
+                    .children(rows)
+                    .overflow_y_scrollbar(),
             )
     }
 }
@@ -266,10 +307,9 @@ impl Focusable for TradesPanel {
 #[cfg(test)]
 mod tests {
     use chrono::{Local, TimeZone as _};
-    use ht_core::book::{TradeSide, process_trade};
-    use ht_core::display::Locale;
+    use ht_core::book::TradeSide;
 
-    use super::{TAPE_CAPACITY, Tape, local_offset_minutes};
+    use super::{Network, TAPE_CAPACITY, Tape, transaction_url};
     use crate::book::tests::trade;
 
     #[test]
@@ -294,15 +334,32 @@ mod tests {
     }
 
     #[test]
+    fn explorer_uses_the_active_network_and_only_accepts_hashes() {
+        let hash = format!("0x{}", "ad".repeat(32));
+        for (network, host) in [
+            (Network::Mainnet, "app.hyperliquid.xyz"),
+            (Network::Testnet, "testnet.app.hyperliquid.xyz"),
+        ] {
+            assert_eq!(
+                transaction_url(&hash, network),
+                Some(format!("https://{host}/explorer/tx/{hash}"))
+            );
+            assert!(transaction_url("0x12", network).is_none());
+            assert!(transaction_url("https://example.com", network).is_none());
+        }
+    }
+
+    #[test]
     fn times_are_local() {
         let time = 1_700_000_000_000;
-        let offset = local_offset_minutes(time);
-        let shown = process_trade(Locale::EnUs, &trade(1, time, "B"), offset).time;
+        let mut tape = Tape::default();
+        tape.add([trade(1, time, "B")]);
+        let shown = &tape.iter().next().unwrap().time;
         let expected = Local
             .timestamp_millis_opt(time)
             .unwrap()
-            .format("%I:%M:%S %p")
+            .format("%H:%M:%S")
             .to_string();
-        assert_eq!(shown, expected);
+        assert_eq!(shown, &expected);
     }
 }

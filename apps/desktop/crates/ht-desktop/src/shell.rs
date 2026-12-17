@@ -1,33 +1,33 @@
 //! The window: a header with the selected market and connection, over the trading panels.
 
+mod chrome;
+
 use gpui_kit::component::ActiveTheme as _;
-use gpui_kit::component::button::Button;
-use gpui_kit::component::dock::{
-    BasePanel, DockArea, DockLayout, DockSkin, Panel, PanelEvent, panel_handle,
-};
-use gpui_kit::component::{Sizable as _, h_flex, v_flex};
+use gpui_kit::component::dock::{BasePanel, DockArea, DockLayout, Panel, PanelEvent, panel_handle};
+use gpui_kit::component::v_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ht_core::market::Market;
 use ht_hl::Network;
 use ht_hl::ws::ConnectionState;
+use std::cell::Cell;
+use std::rc::Rc;
 
 use crate::account::{AccountButton, AccountGlobal};
 use crate::book;
 use crate::chart::Chart;
 use crate::favorites::{Favorites, FavoritesStrip};
 use crate::feeds::{Feeds, HlFeeds};
-use crate::format;
 use crate::hl::Connection;
-use crate::markets::{Load, Markets, pair_name};
+use crate::markets::{Load, Markets};
 use crate::positions;
-use crate::selector::{self, MarketSelector, SelectorEvent};
+use crate::selector::{self, MarketSelector, Scope, SelectorEvent, SelectorMode};
 use crate::settings::{self, HeaderControls, OpenSettings};
 use crate::store::{DEFAULT_MARKET, SelectedMarket};
 use crate::theme;
 use crate::trade::panel::OrderEntryPanel;
 use crate::trade::{TradeOverlay, Trading};
 use crate::user::AccountData;
+use crate::workspace::TradingSizes;
 
 actions!(shell, [ToggleMarketSelector, Quit]);
 
@@ -72,6 +72,10 @@ pub struct Shell {
     dock: Entity<DockArea>,
     focus: FocusHandle,
     selector: Option<(Entity<MarketSelector>, Subscription)>,
+    selector_buttons: [Rc<Cell<Bounds<Pixels>>>; 2],
+    scope: Scope,
+    last_markets: [Option<SharedString>; 4],
+    clock: Entity<chrome::Clock>,
     favorites: Entity<Favorites>,
     favorites_strip: Entity<FavoritesStrip>,
     account: Option<Entity<AccountButton>>,
@@ -99,15 +103,32 @@ impl Shell {
                 markets.follow(selected.clone(), feeds, cx)
             });
         }
-        let observers = vec![
+        let mut observers = vec![
             cx.observe(&markets, |this, markets, cx| {
                 this.fall_back_from_a_missing_market(&markets, cx);
                 cx.notify();
             }),
-            cx.observe(&selected, |_, _, cx| cx.notify()),
+            cx.observe(&selected, |this, selected, cx| {
+                let markets = this.markets.read(cx);
+                let name = selected.read(cx).name().clone();
+                if let Some(market) = markets.market(&name)
+                    && !this.scope.includes(market.kind())
+                {
+                    this.scope = Scope::All;
+                }
+                this.last_markets[this.scope as usize] = Some(name);
+                cx.notify();
+            }),
             cx.observe(&connection, |_, _, cx| cx.notify()),
         ];
-        let dock = trading_layout(&markets, &selected, window, cx);
+        let testnet = cx
+            .try_global::<AccountGlobal>()
+            .is_some_and(|account| account.0.read(cx).network() == Network::Testnet);
+        let mut sizes = TradingSizes::new(window.viewport_size(), testnet);
+        let dock = trading_layout(&markets, &selected, &sizes, window, cx);
+        observers.push(cx.observe_window_bounds(window, move |this, window, cx| {
+            sizes.resize(&this.dock, window, cx);
+        }));
         let store = selected.read(cx).store().clone();
         let favorites = cx.new(|_| Favorites::new(store));
         let favorites_strip = cx.new(|cx| {
@@ -120,14 +141,16 @@ impl Shell {
             dock,
             focus,
             selector: None,
+            selector_buttons: Default::default(),
+            scope: Scope::All,
+            last_markets: Default::default(),
+            clock: cx.new(chrome::Clock::new),
             favorites,
             favorites_strip,
             account: AccountButton::for_header(cx),
             trade_overlay: Trading::for_app(cx)
                 .map(|trading| cx.new(|cx| TradeOverlay::new(trading, cx))),
-            testnet: cx
-                .try_global::<AccountGlobal>()
-                .is_some_and(|account| account.0.read(cx).network() == Network::Testnet),
+            testnet,
             controls: cx.new(HeaderControls::new),
             _observers: observers,
         };
@@ -145,13 +168,14 @@ impl Shell {
         }
     }
 
-    pub fn open_selector(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_selector(&mut self, mode: SelectorMode, window: &mut Window, cx: &mut Context<Self>) {
         if self.selector.is_some() {
             return;
         }
         let (markets, selected) = (self.markets.clone(), self.selected.clone());
         let favorites = self.favorites.clone();
-        let selector = cx.new(|cx| MarketSelector::new(markets, selected, favorites, window, cx));
+        let selector =
+            cx.new(|cx| MarketSelector::new(markets, selected, favorites, mode, window, cx));
         let dismissed = cx.subscribe_in(
             &selector,
             window,
@@ -170,140 +194,12 @@ impl Shell {
         }
     }
 
-    fn toggle_selector(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn toggle_selector(&mut self, mode: SelectorMode, window: &mut Window, cx: &mut Context<Self>) {
         if self.selector.is_some() {
             self.close_selector(window, cx);
         } else {
-            self.open_selector(window, cx);
+            self.open_selector(mode, window, cx);
         }
-    }
-
-    fn header(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = cx.theme();
-        let tokens = theme::tokens(cx);
-        let markets = self.markets.read(cx);
-        let name = self.selected.read(cx).name().clone();
-        let market = markets.market(&name);
-        let title: SharedString = market
-            .map_or(name.to_string(), |market| pair_name(market).to_owned())
-            .into();
-        let ctx = markets.ctx(&name);
-        let price: SharedString = format::price(
-            ctx.and_then(|ctx| ctx.mark_px.as_deref()),
-            market.map_or(2, Market::price_decimals),
-        )
-        .into();
-        let change = ctx.and_then(|ctx| ctx.change_24h());
-        let change_color = match change {
-            Some(points) if points < 0.0 => tokens.market_down.hsla(),
-            Some(_) => tokens.market_up.hsla(),
-            None => theme.muted_foreground,
-        };
-        let change: SharedString = format::change(change).into();
-        let volume = ctx.and_then(|ctx| ctx.day_ntl_vlm.as_deref()?.parse().ok());
-        let oracle = format::price(
-            ctx.and_then(|ctx| ctx.oracle_px.as_deref()),
-            market.map_or(2, Market::price_decimals),
-        );
-        let stats = [
-            ("market-oracle", "Oracle", oracle),
-            ("market-volume", "24h Volume", format::usd_compact(volume)),
-            (
-                "market-oi",
-                "Open Interest",
-                format::usd_compact(ctx.and_then(|ctx| ctx.oi_usd())),
-            ),
-            (
-                "market-funding",
-                "Funding",
-                format::funding(ctx.and_then(|ctx| ctx.funding.as_deref())),
-            ),
-        ];
-        let status = match markets.load() {
-            Load::Failed(error) => Some(SharedString::from(format!("Markets failed: {error}"))),
-            Load::Loading => Some("Loading markets".into()),
-            Load::Ready => None,
-        };
-        let (connection, connection_color) =
-            connection_status(self.connection.read(cx).state(), cx);
-
-        h_flex()
-            .id("header")
-            .h(px(44.))
-            .px_3()
-            .gap_4()
-            .flex_none()
-            .border_b_1()
-            .border_color(theme.border)
-            .bg(theme.background)
-            .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(ht_core::APP_NAME),
-            )
-            .child(
-                Button::new("market-button")
-                    .outline()
-                    .small()
-                    .dropdown_caret(true)
-                    .label(title.clone())
-                    .accessibility_label(title)
-                    .tooltip("Markets (⌘K)")
-                    .on_click(cx.listener(|this, _, window, cx| this.open_selector(window, cx))),
-            )
-            .child(
-                div()
-                    .id("market-price")
-                    .aria_label(price.clone())
-                    .test_support()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(price),
-            )
-            .child(
-                div()
-                    .id("market-change")
-                    .aria_label(change.clone())
-                    .test_support()
-                    .text_sm()
-                    .text_color(change_color)
-                    .child(change),
-            )
-            .children(stats.map(|(id, label, value)| {
-                v_flex()
-                    .id(id)
-                    .aria_label(value.clone())
-                    .test_support()
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme.muted_foreground)
-                            .child(label),
-                    )
-                    .child(div().text_xs().child(value))
-            }))
-            .child(div().flex_1())
-            .children(status.map(|status| {
-                div()
-                    .id("markets-status")
-                    .aria_label(status.clone())
-                    .test_support()
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
-                    .child(status)
-            }))
-            .child(
-                h_flex()
-                    .id("connection-status")
-                    .aria_label(connection.clone())
-                    .test_support()
-                    .gap_1p5()
-                    .text_sm()
-                    .text_color(theme.muted_foreground)
-                    .child(div().size(px(8.)).rounded_full().bg(connection_color))
-                    .child(connection),
-            )
-            .child(self.controls.clone())
-            .children(self.account.clone())
     }
 }
 
@@ -324,12 +220,15 @@ impl Render for Shell {
             .id("shell")
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &ToggleMarketSelector, window, cx| {
-                this.toggle_selector(window, cx)
+                this.toggle_selector(SelectorMode::Quick, window, cx)
             }))
             .size_full()
             .relative()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
+            .text_xs()
+            .font_weight(FontWeight::NORMAL)
+            .font_features(theme::numbers())
             .when(self.testnet, |shell| {
                 shell.child(
                     div()
@@ -349,18 +248,61 @@ impl Render for Shell {
                 )
             })
             .child(self.header(cx))
-            .child(self.favorites_strip.clone())
-            .child(div().flex_1().min_h_0().child(self.dock.clone()))
+            .child(self.market_strip(cx))
+            .child(self.overview(cx))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .bg(theme::surface(cx))
+                    .child(self.dock.clone()),
+            )
+            .child(self.footer(cx))
             .when_some(selector, |shell, selector| {
+                if selector.read(cx).is_quick() {
+                    return shell.child(deferred(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .occlude()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(
+                                div()
+                                    .absolute()
+                                    .inset_0()
+                                    .bg(cx.theme().overlay)
+                                    .on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(|this, _, window, cx| {
+                                            this.close_selector(window, cx);
+                                            cx.stop_propagation();
+                                        }),
+                                    ),
+                            )
+                            .child(selector),
+                    ));
+                }
                 shell.child(deferred(
                     div()
                         .absolute()
-                        .top(px(40.))
-                        .left(px(120.))
+                        .top(px(if self.testnet { 110. } else { 82. }))
+                        .left(px(8.))
                         .occlude()
-                        .on_mouse_down_out(
-                            cx.listener(|this, _, window, cx| this.close_selector(window, cx)),
-                        )
+                        .on_mouse_down_out(cx.listener(
+                            |this, event: &MouseDownEvent, window, cx| {
+                                // The button's click toggles on mouse-up. Closing it here
+                                // on mouse-down would immediately reopen the picker.
+                                if !this
+                                    .selector_buttons
+                                    .iter()
+                                    .any(|button| button.get().contains(&event.position))
+                                {
+                                    this.close_selector(window, cx);
+                                }
+                            },
+                        ))
                         .child(selector),
                 ))
             })
@@ -373,10 +315,11 @@ impl Render for Shell {
 fn trading_layout(
     markets: &Entity<Markets>,
     selected: &Entity<SelectedMarket>,
+    sizes: &TradingSizes,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<DockArea> {
-    let (area, _) = DockSkin::dock_area("trading", None, window, cx);
+    let area = crate::workspace::dock(window, cx);
     let draft = cx.new(|_| book::OrderEntryDraft::default());
     let (book, trades) = book::panels(markets, selected, &draft, cx);
     let (book, trades) = (panel_handle(book), panel_handle(trades));
@@ -386,7 +329,6 @@ fn trading_layout(
     );
     let trading = Trading::for_app(cx);
     let account_tabs = positions::tabs(&account, markets, selected, trading.as_ref(), window, cx);
-    let summary = panel_handle(positions::summary(&account, markets, selected, cx));
     let order_entry = match trading {
         Some(trading) => panel_handle(cx.new(|cx| {
             OrderEntryPanel::for_app(
@@ -401,29 +343,29 @@ fn trading_layout(
         })),
         None => panel_handle(cx.new(|cx| Placeholder::new("order-entry", "Order entry", cx))),
     };
+    let [
+        [analysis, ticket],
+        [trading_height, tables],
+        [chart_width, depth],
+    ] = sizes.splits();
     let layout = DockLayout::h_split()
         .child(
             DockLayout::v_split()
                 .child(
                     DockLayout::h_split()
-                        .child(DockLayout::tabs().panel_view(chart, cx), None)
+                        .child(DockLayout::tabs().panel_view(chart, cx), Some(chart_width))
                         .child(
                             DockLayout::tabs()
                                 .panel_view(book, cx)
                                 .panel_view(trades, cx),
-                            Some(px(300.)),
+                            Some(depth),
                         ),
-                    None,
+                    Some(trading_height),
                 )
-                .child(account_tabs, Some(px(240.))),
-            None,
+                .child(account_tabs, Some(tables)),
+            Some(analysis),
         )
-        .child(
-            DockLayout::v_split()
-                .child(DockLayout::tabs().panel_view(order_entry, cx), None)
-                .child(DockLayout::tabs().panel_view(summary, cx), Some(px(330.))),
-            Some(px(320.)),
-        );
+        .child(DockLayout::tabs().panel_view(order_entry, cx), Some(ticket));
     area.update(cx, |area, cx| area.set_center(layout, window, cx));
     area
 }
@@ -787,6 +729,74 @@ pub(crate) mod tests {
             .unwrap();
         cx.wait_for(window, WAIT, |window, _| header(window) == "ETH-USDC")
             .await;
+    }
+
+    #[gpui_kit::test]
+    async fn header_navigation_remembers_markets_and_respects_the_scope(cx: &mut TestAppContext) {
+        let shell = open_shell(cx, "nav");
+        cx.update_window(shell, |_, window, cx| {
+            window.render_frame(cx);
+            window.click("nav-scope-perp", cx);
+            window.click(("favorite-chip", 1usize), cx);
+            window.render_frame(cx);
+            assert_eq!(header(window), "ETH-USDC");
+            window.click("nav-scope-spot", cx);
+            window.render_frame(cx);
+            assert!(header(window).ends_with("/USDC"));
+            assert!(window.try_find("market-funding").is_none());
+            window.click("market-button", cx);
+            window.render_frame(cx);
+            assert_eq!(row_labels(window), ["UETH/USDC", "PURR/USDC"]);
+            window.click("market-button", cx);
+            window.render_frame(cx);
+            assert!(
+                window.try_find("market-selector").is_none(),
+                "repeat click closes"
+            );
+            window.click("nav-scope-builders-perp", cx);
+            window.render_frame(cx);
+            assert_eq!(header(window), "ETHX-USDC");
+            window.click("nav-scope-perp", cx);
+            window.render_frame(cx);
+            assert_eq!(header(window), "ETH-USDC", "return to the previous perp");
+            window.click("nav-scope-spot", cx);
+            window.render_frame(cx);
+            window.click(("favorite-chip", 0usize), cx);
+        })
+        .unwrap();
+        cx.wait_for(shell, WAIT, |window, _| {
+            header(window) == "BTC-USDC" && window.find("nav-scope-all").selected() == Some(true)
+        })
+        .await;
+    }
+
+    #[gpui_kit::test]
+    async fn quick_search_reaches_markets_outside_the_current_section(cx: &mut TestAppContext) {
+        let window = open_shell(cx, "quick-global");
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            window.click("nav-scope-spot", cx);
+            window.render_frame(cx);
+            window.press("cmd-k", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            window.try_find("quick-search").is_some()
+        })
+        .await;
+        cx.update_window(window, |_, window, cx| {
+            assert!(window.try_find("scope-perp").is_none());
+            window.input("btc", cx);
+        })
+        .unwrap();
+        cx.wait_for(window, WAIT, |window, _| row_labels(window) == ["BTC-USDC"])
+            .await;
+        cx.update_window(window, |_, window, cx| window.press("enter", cx))
+            .unwrap();
+        cx.wait_for(window, WAIT, |window, _| {
+            header(window) == "BTC-USDC" && window.try_find("market-selector").is_none()
+        })
+        .await;
     }
 
     #[gpui_kit::test]

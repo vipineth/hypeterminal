@@ -1,4 +1,5 @@
 # Cmd-Q runs the app menu's Quit action: nothing after it may answer.
+windows
 wait 1500
 key cmd-q
 expect-exit

@@ -25,7 +25,7 @@ use ht_core::order_result::{
 use ht_core::signing::{Address, BuilderFee, L1Action, PrivateKey};
 use ht_hl::Network;
 use ht_hl::exchange::{
-    CancelStatus, ExchangeClient, ExchangeError, ExchangeResponse, MainnetOptIn,
+    CancelStatus, ExchangeClient, ExchangeError, ExchangeResponse, MainnetOptIn, OrderStatus,
 };
 use serde_json::json;
 use tokio::runtime::Handle;
@@ -711,15 +711,39 @@ fn read_raw_reply(reading: &Reading, reply: Reply) -> OrderResult {
         (
             Reading::Ticket { legs, sizes, .. } | Reading::Row { legs, sizes, .. },
             ExchangeResponse::Order(statuses),
-        ) => interpret_order_reply(
-            &json!({ "type": "order", "data": { "statuses": statuses } }),
-            legs,
-            sizes,
-        ),
-        (Reading::Twap { .. }, ExchangeResponse::Other { kind, data }) => {
+        ) => {
+            // An ambiguous reply must clear the submitted draft. Leaving it ready to
+            // resubmit can duplicate a fill that already reached the exchange.
+            if statuses.is_empty()
+                || statuses.len() > legs.len()
+                || statuses.iter().any(|status| {
+                    matches!(status, OrderStatus::Filled { total_sz, .. }
+                        if ht_core::big::Big::safe(total_sz) <= ht_core::big::Big::zero())
+                })
+            {
+                return OrderResult::Unknown(
+                    "Order not confirmed. Check open orders and fills before sending again.".into(),
+                );
+            }
+            interpret_order_reply(
+                &json!({ "type": "order", "data": { "statuses": statuses } }),
+                legs,
+                sizes,
+            )
+        }
+        (Reading::Twap { .. }, ExchangeResponse::Other { kind, data }) if kind == "twapOrder" => {
+            if !data["status"]["error"].is_string() && !data["status"]["running"]["twapId"].is_u64()
+            {
+                return OrderResult::Unknown("TWAP not confirmed. Check the TWAP tab.".into());
+            }
             interpret_twap_reply(&json!({ "type": kind, "data": data }))
         }
-        (Reading::Cancel { .. }, ExchangeResponse::Cancel(statuses)) => {
+        (Reading::Cancel { oids }, ExchangeResponse::Cancel(statuses)) => {
+            if statuses.len() != oids.len() || statuses.is_empty() {
+                return OrderResult::Unknown(
+                    "Cancellation not confirmed for every order. Check open orders.".into(),
+                );
+            }
             let errors: Vec<String> = statuses
                 .into_iter()
                 .filter_map(|status| match status {
@@ -738,11 +762,15 @@ fn read_raw_reply(reading: &Reading, reply: Reply) -> OrderResult {
             match data["status"]["error"].as_str() {
                 Some(error) => OrderResult::Failed(plain_error(error)),
                 None if data["status"] == "success" => placed(),
-                None => OrderResult::Failed(format!("Unexpected TWAP cancel reply: {data}")),
+                None => {
+                    OrderResult::Unknown("Cancellation not confirmed. Check the TWAP tab.".into())
+                }
             }
         }
         (Reading::Leverage { .. }, ExchangeResponse::Default) => placed(),
-        (_, other) => OrderResult::Failed(format!("Unexpected exchange reply: {other:?}")),
+        _ => OrderResult::Unknown(
+            "Unexpected exchange reply. Check the account before trying again.".into(),
+        ),
     }
 }
 

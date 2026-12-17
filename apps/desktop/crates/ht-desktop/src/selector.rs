@@ -21,12 +21,12 @@ use crate::favorites::Favorites;
 use crate::format;
 use crate::markets::{AssetCtx, Load, Markets, pair_name};
 use crate::store::SelectedMarket;
-use crate::theme;
+use crate::{icons, theme};
 
 actions!(market_selector, [Dismiss]);
 
 pub const CONTEXT: &str = "MarketSelector";
-const ROW_HEIGHT: Pixels = px(32.);
+const ROW_HEIGHT: Pixels = px(48.);
 
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([KeyBinding::new("escape", Dismiss, Some(CONTEXT))]);
@@ -174,12 +174,16 @@ impl Column {
 
     fn id_label_width(self) -> (&'static str, &'static str, Pixels) {
         match self {
-            Column::Price => ("sort-price", "Price", px(104.)),
-            Column::Change => ("sort-24h-change", "24h Change", px(96.)),
-            Column::OpenInterest => ("sort-oi", "Open Interest", px(112.)),
-            Column::Volume => ("sort-volume", "Volume", px(104.)),
+            Column::Price => ("sort-price", "Price", px(84.)),
+            Column::Change => ("sort-24h-change", "24h Change", px(112.)),
+            Column::OpenInterest => ("sort-oi", "Open Interest", px(124.)),
+            Column::Volume => ("sort-volume", "Volume", px(96.)),
             Column::Funding => ("sort-funding", "Funding", px(96.)),
         }
+    }
+
+    fn visible(self, scope: Scope) -> bool {
+        scope != Scope::Spot || !matches!(self, Self::Funding | Self::OpenInterest)
     }
 
     fn key(self, ctx: &AssetCtx) -> Option<f64> {
@@ -254,23 +258,35 @@ fn short_name(market: &Market) -> &str {
     }
 }
 
-/// Whether the web's searcher scores the market above zero. The web re-sorts results by the
-/// table's column, so only membership matters: exact, prefix, suffix, word-prefix and contains
-/// all reduce to "contains"; fuzzy is a Levenshtein distance of 1 on the short name.
-pub fn matches(market: &Market, query: &str) -> bool {
-    let query = query.trim().to_lowercase();
-    if query.is_empty() {
-        return true;
+/// Enter selects the top result. A busy SOXL market must never outrank a search for SOL.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum MatchRank {
+    Exact,
+    Base,
+    Contains,
+    Typo,
+}
+
+fn match_rank(market: &Market, query: &str) -> Option<MatchRank> {
+    if query.is_empty()
+        || market.name().eq_ignore_ascii_case(query)
+        || pair_name(market).eq_ignore_ascii_case(query)
+    {
+        return Some(MatchRank::Exact);
+    }
+    if short_name(market).eq_ignore_ascii_case(query) {
+        return Some(MatchRank::Base);
     }
     if search_fields(market)
         .iter()
-        .any(|field| field.to_lowercase().contains(&query))
+        .any(|field| field.to_lowercase().contains(query))
     {
-        return true;
+        return Some(MatchRank::Contains);
     }
     let short = short_name(market).trim().to_lowercase();
     let length = query.chars().count();
-    length >= 3 && short.chars().count() <= length + 4 && levenshtein(&short, &query) <= 1
+    (length >= 3 && short.chars().count().abs_diff(length) <= 1 && levenshtein(&short, query) <= 1)
+        .then_some(MatchRank::Typo)
 }
 
 fn levenshtein(a: &str, b: &str) -> usize {
@@ -298,8 +314,8 @@ pub struct Filter<'a> {
     pub query: &'a str,
 }
 
-/// Market names in display order: favourites first, each group sorted by the column. Missing
-/// values sort last in both directions, like the web's `sortUndefined: "last"`.
+/// Within each match rank, pin favourites and sort each group by the selected column.
+/// Missing values sort last in both directions.
 pub fn visible_rows<'a>(
     markets: impl Iterator<Item = &'a Market>,
     ctx: impl Fn(&str) -> Option<&'a AssetCtx>,
@@ -312,38 +328,50 @@ pub fn visible_rows<'a>(
         subcategory,
         query,
     } = filter;
-    let mut rows: Vec<(SharedString, Option<f64>)> = markets
+    let query = query.trim().to_lowercase();
+    let mut rows: Vec<_> = markets
         .filter(|market| {
-            scope.includes(market.kind())
-                && in_subcategory(market, scope, subcategory)
-                && matches(market, query)
+            scope.includes(market.kind()) && in_subcategory(market, scope, subcategory)
         })
-        .map(|market| {
+        .filter_map(|market| {
+            let rank = match_rank(market, &query)?;
+            let group = (rank, !is_favorite(market.name()));
             let key = ctx(market.name()).and_then(|ctx| sort.column.key(ctx));
-            (SharedString::from(market.name().to_owned()), key)
+            Some((market.name(), group, key))
         })
         .collect();
-    rows.sort_by(|(_, a), (_, b)| match (a, b) {
+    rows.sort_by(|(_, _, a), (_, _, b)| match (a, b) {
         (Some(a), Some(b)) if sort.desc => b.total_cmp(a),
         (Some(a), Some(b)) => a.total_cmp(b),
         (Some(_), None) => Ordering::Less,
         (None, Some(_)) => Ordering::Greater,
         (None, None) => Ordering::Equal,
     });
-    rows.sort_by_key(|(name, _)| !is_favorite(name));
-    rows.into_iter().map(|(name, _)| name).collect()
+    rows.sort_by_key(|(_, group, _)| *group);
+    rows.into_iter()
+        .map(|(name, _, _)| name.to_owned().into())
+        .collect()
 }
 
 pub enum SelectorEvent {
     Dismissed,
 }
 
+/// The pair button browses its section. The keyboard shortcut searches all markets.
+#[derive(Clone, Copy)]
+pub enum SelectorMode {
+    Table(Scope),
+    Quick,
+}
+
 pub struct MarketSelector {
+    quick: bool,
     markets: Entity<Markets>,
     selected: Entity<SelectedMarket>,
     favorites: Entity<Favorites>,
     search: Entity<InputState>,
     scope: Scope,
+    scoped: bool,
     subcategory: String,
     sort: Sort,
     rows: Vec<SharedString>,
@@ -359,6 +387,7 @@ impl MarketSelector {
         markets: Entity<Markets>,
         selected: Entity<SelectedMarket>,
         favorites: Entity<Favorites>,
+        mode: SelectorMode,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -379,12 +408,18 @@ impl MarketSelector {
             }),
         ];
         search.update(cx, |search, cx| search.focus(window, cx));
+        let scope = match mode {
+            SelectorMode::Table(scope) => scope,
+            SelectorMode::Quick => Scope::All,
+        };
         let mut this = Self {
+            quick: matches!(mode, SelectorMode::Quick),
             markets,
             selected,
             favorites,
             search,
-            scope: Scope::All,
+            scope,
+            scoped: scope != Scope::All,
             subcategory: ALL.into(),
             sort: Sort::default(),
             rows: Vec::new(),
@@ -399,6 +434,10 @@ impl MarketSelector {
             this.scroll.scroll_to_item(index, ScrollStrategy::Center);
         }
         this
+    }
+
+    pub fn is_quick(&self) -> bool {
+        self.quick
     }
 
     /// Recomputes the rows. A new query or scope moves the highlight to the top; a live update
@@ -433,6 +472,9 @@ impl MarketSelector {
 
     fn set_scope(&mut self, scope: Scope, window: &mut Window, cx: &mut Context<Self>) {
         self.scope = scope;
+        if !self.sort.column.visible(scope) {
+            self.sort = Sort::default();
+        }
         self.subcategory = ALL.into();
         self.refresh(true, cx);
         self.search
@@ -446,16 +488,9 @@ impl MarketSelector {
             .update(cx, |search, cx| search.focus(window, cx));
     }
 
-    fn toggle_favorite(&mut self, index: usize, cx: &mut Context<Self>) {
-        if let Some(name) = self.rows.get(index).cloned() {
-            self.favorites
-                .update(cx, |favorites, cx| favorites.toggle(&name, cx));
-        }
-    }
-
     fn set_sort(&mut self, column: Column, cx: &mut Context<Self>) {
         self.sort = self.sort.toggled(column);
-        self.refresh(false, cx);
+        self.refresh(true, cx);
     }
 
     fn move_highlight(&mut self, delta: isize, cx: &mut Context<Self>) {
@@ -473,8 +508,12 @@ impl MarketSelector {
         let Some(name) = self.rows.get(index).cloned() else {
             return;
         };
+        self.pick(&name, cx);
+    }
+
+    fn pick(&mut self, name: &str, cx: &mut Context<Self>) {
         self.selected
-            .update(cx, |selected, cx| selected.select(&name, cx));
+            .update(cx, |selected, cx| selected.select(name, cx));
         cx.emit(SelectorEvent::Dismissed);
     }
 
@@ -490,12 +529,56 @@ impl MarketSelector {
                 let market = markets.market(name)?;
                 let ctx = markets.ctx(name).unwrap_or(&empty);
                 let label: SharedString = pair_name(market).to_owned().into();
+                let row_name = name.clone();
+                let row = h_flex()
+                    .id(("market-row", index))
+                    .w_full()
+                    .px_2()
+                    .cursor_pointer()
+                    .when(index == self.highlighted, |row| row.bg(theme.accent))
+                    .hover(|row| row.bg(theme.accent))
+                    .aria_selected(index == self.highlighted)
+                    .aria_label(label.clone())
+                    .on_click(cx.listener(move |this, _, _, cx| this.pick(&row_name, cx)));
+                if self.quick {
+                    let (kind, color) = match market {
+                        Market::Spot(_) => ("Spot", tokens.scope_spot.hsla()),
+                        Market::BuilderPerp(m) => {
+                            (m.dex.name.as_str(), tokens.scope_builders.hsla())
+                        }
+                        _ => ("Perp", theme.primary),
+                    };
+                    let symbol = match market {
+                        Market::Spot(_) => label.clone(),
+                        _ => short_name(market).to_owned().into(),
+                    };
+                    return Some(
+                        row.h(px(44.))
+                            .gap_1()
+                            .text_sm()
+                            .child(icons::coin(Some(market), 20.))
+                            .child(div().flex_1().truncate().child(symbol))
+                            .child(div().text_xs().text_color(theme.muted_foreground).child(
+                                format::price(ctx.mark_px.as_deref(), market.price_decimals()),
+                            ))
+                            .child(
+                                div()
+                                    .ml_1()
+                                    .px_1p5()
+                                    .py_0p5()
+                                    .rounded(px(4.))
+                                    .bg(color.opacity(0.1))
+                                    .text_xs()
+                                    .text_color(color)
+                                    .child(kind.to_owned()),
+                            )
+                            .test_support()
+                            .into_any_element(),
+                    );
+                }
                 let change = ctx.change_24h();
-                let change_color = match change {
-                    Some(points) if points < 0.0 => tokens.market_down.hsla(),
-                    Some(_) => tokens.market_up.hsla(),
-                    None => theme.muted_foreground,
-                };
+                let change_color = theme::direction(change, cx);
+                let star_name = name.clone();
                 let favorite = favorites.contains(name);
                 let star_label = if favorite {
                     format!("Remove {label} from favorites")
@@ -505,6 +588,10 @@ impl MarketSelector {
                 let star = div()
                     .id(("favorite-toggle", index))
                     .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .size(px(18.))
                     .cursor_pointer()
                     .child(
                         Icon::new(if favorite {
@@ -521,7 +608,11 @@ impl MarketSelector {
                     )
                     // Keeps the row from arming its own click, which would pick the market.
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_favorite(index, cx)))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.favorites
+                            .update(cx, |favorites, cx| favorites.toggle(&star_name, cx))
+                    }))
                     .aria_label(star_label)
                     .aria_selected(favorite)
                     .test_support();
@@ -536,62 +627,92 @@ impl MarketSelector {
                     Market::BuilderPerp(m) => Some(m.dex.name.clone().into()),
                     _ => None,
                 };
-                let cell = |text: String, width: Pixels| {
-                    div().w(width).flex_none().text_right().child(text)
-                };
-                let (_, _, price_w) = Column::Price.id_label_width();
-                let (_, _, change_w) = Column::Change.id_label_width();
-                let (_, _, oi_w) = Column::OpenInterest.id_label_width();
-                let (_, _, volume_w) = Column::Volume.id_label_width();
-                let (_, _, funding_w) = Column::Funding.id_label_width();
-                let volume = ctx.day_ntl_vlm.as_deref().and_then(|v| v.parse().ok());
+                let leverage = market.perp().map(|m| format!("{}x", m.max_leverage));
+                let cells = Column::ALL
+                    .into_iter()
+                    .filter(|c| c.visible(self.scope))
+                    .map(|column| {
+                        let (_, _, width) = column.id_label_width();
+                        let value = match column {
+                            Column::Price => {
+                                format::price(ctx.mark_px.as_deref(), market.price_decimals())
+                            }
+                            Column::Change => format::change(change),
+                            Column::OpenInterest => format::usd_compact(ctx.oi_usd()),
+                            Column::Volume => format::usd_compact(column.key(ctx)),
+                            Column::Funding => format::funding(ctx.funding.as_deref()),
+                        };
+                        let color = match column {
+                            Column::Change => change_color,
+                            Column::Funding => theme::direction(column.key(ctx), cx),
+                            _ => theme.foreground,
+                        };
+                        h_flex()
+                            .w(width)
+                            .flex_none()
+                            .gap_1()
+                            .justify_end()
+                            .text_color(color)
+                            .when(column == Column::Funding && ctx.funding.is_some(), |cell| {
+                                cell.child(icons::fire(11., color))
+                            })
+                            .child(div().truncate().child(value))
+                    });
                 Some(
-                    h_flex()
-                        .id(("market-row", index))
-                        .w_full()
-                        .h(ROW_HEIGHT)
-                        .px_3()
-                        .gap_2()
-                        .text_sm()
-                        .cursor_pointer()
-                        .when(index == self.highlighted, |row| row.bg(theme.accent))
-                        .hover(|row| row.bg(theme.accent))
-                        .on_click(
-                            cx.listener(move |this, _, window, cx| this.confirm(index, window, cx)),
-                        )
+                    row.h(ROW_HEIGHT)
+                        .text_xs()
+                        .border_b_1()
+                        .border_color(theme.border)
                         .child(
                             h_flex()
                                 .flex_1()
                                 .min_w_0()
-                                .gap_1p5()
-                                .child(label.clone())
-                                .when(new, |name| {
-                                    name.child(
-                                        div()
-                                            .px_1()
-                                            .rounded(theme.radius)
-                                            .bg(theme.muted)
-                                            .text_xs()
-                                            .child("NEW"),
-                                    )
-                                })
-                                .child(star)
-                                .children(kind.map(|kind| {
-                                    div()
-                                        .text_xs()
-                                        .text_color(theme.muted_foreground)
-                                        .child(kind)
-                                })),
+                                .gap_2()
+                                .child(icons::coin(Some(market), 20.))
+                                .child(
+                                    v_flex()
+                                        .flex_1()
+                                        .min_w_0()
+                                        .gap_0p5()
+                                        .text_size(px(11.))
+                                        .child(
+                                            h_flex()
+                                                .min_w_0()
+                                                .font_weight(FontWeight::MEDIUM)
+                                                .child(div().truncate().child(label.clone()))
+                                                .child(star),
+                                        )
+                                        .child(
+                                            h_flex()
+                                                .gap_1p5()
+                                                .text_color(theme.muted_foreground)
+                                                .children(leverage)
+                                                .children(kind.map(|label| {
+                                                    div()
+                                                        .text_color(
+                                                            if market.kind() == MarketKind::Spot {
+                                                                tokens.scope_spot.hsla()
+                                                            } else {
+                                                                theme.warning
+                                                            },
+                                                        )
+                                                        .child(label)
+                                                }))
+                                                .when(new, |name| {
+                                                    name.child(
+                                                        div()
+                                                            .text_size(px(10.))
+                                                            .px_1()
+                                                            .rounded(theme.radius)
+                                                            .text_color(theme.success)
+                                                            .bg(tokens.fill_success_weak.hsla())
+                                                            .child("NEW"),
+                                                    )
+                                                }),
+                                        ),
+                                ),
                         )
-                        .child(cell(
-                            format::price(ctx.mark_px.as_deref(), market.price_decimals()),
-                            price_w,
-                        ))
-                        .child(cell(format::change(change), change_w).text_color(change_color))
-                        .child(cell(format::usd_compact(ctx.oi_usd()), oi_w))
-                        .child(cell(format::usd_compact(volume), volume_w))
-                        .child(cell(format::funding(ctx.funding.as_deref()), funding_w))
-                        .aria_label(label)
+                        .children(cells)
                         .test_support()
                         .into_any_element(),
                 )
@@ -599,47 +720,61 @@ impl MarketSelector {
             .collect()
     }
 
-    fn header_row(&self, cx: &mut Context<Self>) -> Div {
+    fn header_row(&self, cx: &Context<Self>) -> Div {
         let theme = cx.theme();
         h_flex()
-            .h(px(28.))
-            .px_3()
-            .gap_2()
-            .text_xs()
+            .h(px(37.))
+            .flex_none()
+            .px_2()
+            .text_size(px(10.))
+            .font_weight(FontWeight::MEDIUM)
+            .bg(theme.background)
             .text_color(theme.muted_foreground)
-            .border_b_1()
+            .border_y_1()
             .border_color(theme.border)
-            .child(div().flex_1().child("Market"))
-            .children(Column::ALL.map(|column| {
-                let (id, label, width) = column.id_label_width();
-                let arrow = match self.sort {
-                    Sort { column: c, desc } if c == column => {
-                        if desc {
-                            " ↓"
-                        } else {
-                            " ↑"
-                        }
-                    }
-                    _ => "",
-                };
-                div()
-                    .id(id)
-                    .w(width)
-                    .flex_none()
-                    .text_right()
-                    .cursor_pointer()
-                    .hover(|cell| cell.text_color(theme.foreground))
-                    .on_click(cx.listener(move |this, _, _, cx| this.set_sort(column, cx)))
-                    .child(format!("{label}{arrow}"))
-                    .aria_label(format!("Sort by {label}"))
-                    .test_support()
-            }))
+            .child(div().flex_1().child("MARKET"))
+            .children(
+                Column::ALL
+                    .into_iter()
+                    .filter(|c| c.visible(self.scope))
+                    .map(|column| {
+                        let (id, label, width) = column.id_label_width();
+                        let active = self.sort.column == column;
+                        h_flex()
+                            .id(id)
+                            .w(width)
+                            .flex_none()
+                            .h_full()
+                            .justify_end()
+                            .gap_1()
+                            .cursor_pointer()
+                            .hover(|cell| cell.text_color(theme.foreground))
+                            .on_click(cx.listener(move |this, _, _, cx| this.set_sort(column, cx)))
+                            .child(label)
+                            .map(|cell| {
+                                if active {
+                                    cell.child(div().text_xs().child(if self.sort.desc {
+                                        "↓"
+                                    } else {
+                                        "↑"
+                                    }))
+                                } else {
+                                    cell.child(icons::arrows_down_up(
+                                        11.,
+                                        theme.muted_foreground.opacity(0.6),
+                                    ))
+                                }
+                            })
+                            .aria_label(format!("Sort by {label}"))
+                            .aria_selected(active)
+                            .test_support()
+                    }),
+            )
     }
 }
 
 impl Render for MarketSelector {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let header = self.header_row(cx);
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let loading = *self.markets.read(cx).load() == Load::Loading;
         let status: Option<SharedString> = match self.markets.read(cx).load() {
@@ -648,17 +783,19 @@ impl Render for MarketSelector {
             Load::Ready if self.rows.is_empty() => Some("No markets found.".into()),
             Load::Ready => None,
         };
-        let (_, sort_label, _) = self.sort.column.id_label_width();
-        let footer = format!("{} markets · Sorted by {sort_label}", self.rows.len());
+        let height = if self.quick {
+            px(408.)
+        } else {
+            (window.viewport_size().height - px(124.)).clamp(px(280.), px(578.))
+        };
         let count = self.rows.len();
-        let chips = subcategories(self.scope, self.markets.read(cx).tradable());
-
-        v_flex()
+        let panel = v_flex()
             .id("market-selector")
             .key_context(CONTEXT)
-            .w(px(760.))
-            .h(px(520.))
-            .bg(theme.popover)
+            .w(px(if self.quick { 480. } else { 704. }))
+            .h(height)
+            .occlude()
+            .bg(theme::surface(cx))
             .text_color(theme.popover_foreground)
             .border_1()
             .border_color(theme.border)
@@ -673,87 +810,162 @@ impl Render for MarketSelector {
                 this.move_highlight(1, cx);
                 cx.stop_propagation();
             }))
-            .on_action(cx.listener(|_, _: &Dismiss, _, cx| cx.emit(SelectorEvent::Dismissed)))
+            .on_action(cx.listener(|_, _: &Dismiss, _, cx| cx.emit(SelectorEvent::Dismissed)));
+        let list = div()
+            .flex_1()
+            .min_h_0()
+            .when_some(status, |list, status| {
+                list.child(
+                    div()
+                        .id("market-list-status")
+                        .py_8()
+                        .text_center()
+                        .text_sm()
+                        .text_color(theme.muted_foreground)
+                        .child(status.clone())
+                        .aria_label(status)
+                        .test_support(),
+                )
+            })
+            .when(!loading && count > 0, |list| {
+                list.child(
+                    uniform_list(
+                        "market-rows",
+                        count,
+                        cx.processor(|this, range, _, cx| this.render_rows(range, cx)),
+                    )
+                    .size_full()
+                    .track_scroll(&self.scroll),
+                )
+            });
+        let input = Input::new(&self.search)
+            .id("market-search")
+            .aria_label("Search markets")
+            .prefix(icons::magnifying_glass(15., theme.muted_foreground))
+            .cleanable(true)
+            .focus_bordered(false);
+        if self.quick {
+            return panel
+                .child(
+                    h_flex()
+                        .id("quick-search")
+                        .test_support()
+                        .flex_none()
+                        .h(px(47.))
+                        .border_b_1()
+                        .border_color(theme.border)
+                        .child(input.appearance(false).text_sm()),
+                )
+                .child(list);
+        }
+        let header = self.header_row(cx);
+        let (_, sort_label, _) = self.sort.column.id_label_width();
+        let chips = subcategories(self.scope, self.markets.read(cx).tradable());
+        panel
             .child(
-                div()
+                v_flex()
                     .p_2()
-                    .child(Input::new(&self.search).id("market-search").small()),
+                    .pt_3()
+                    .gap_2()
+                    .flex_none()
+                    .border_b_1()
+                    .border_color(theme.border)
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("Select market"),
+                    )
+                    .child(
+                        input
+                            .small()
+                            .text_xs()
+                            .min_h(px(30.))
+                            .bg(theme.background)
+                            .border_color(theme.primary),
+                    ),
             )
-            .child(
-                h_flex()
-                    .px_2()
-                    .pb_2()
-                    .gap_1()
-                    .children(Scope::ALL.map(|scope| {
-                        let (id, label) = scope.id_and_label();
-                        Button::new(id)
-                            .ghost()
-                            .xsmall()
-                            .label(label)
-                            .selected(self.scope == scope)
-                            .aria_selected(self.scope == scope)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.set_scope(scope, window, cx)
-                            }))
-                    })),
-            )
+            .when(!self.scoped, |this| {
+                this.child(
+                    h_flex()
+                        .flex_none()
+                        .p_2()
+                        .gap_0p5()
+                        .bg(theme.background)
+                        .children(Scope::ALL.map(|scope| {
+                            let (id, label) = scope.id_and_label();
+                            Button::new(id)
+                                .ghost()
+                                .xsmall()
+                                .h(px(24.))
+                                .px_2()
+                                .accessibility_label(label)
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(if self.scope == scope {
+                                            theme.primary
+                                        } else {
+                                            theme.foreground
+                                        })
+                                        .child(label.to_uppercase()),
+                                )
+                                .selected(self.scope == scope)
+                                .aria_selected(self.scope == scope)
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.set_scope(scope, window, cx)
+                                }))
+                        })),
+                )
+            })
             .when(!chips.is_empty(), |selector| {
-                selector.child(h_flex().px_2().pb_2().gap_1().flex_wrap().children(
-                    chips.into_iter().map(|chip| {
-                        let chosen = self.subcategory == chip.value;
-                        let Chip { value, label } = chip;
-                        Button::new(SharedString::from(format!("subcategory-{value}")))
-                            .ghost()
-                            .xsmall()
-                            .label(label.clone())
-                            .selected(chosen)
-                            .aria_selected(chosen)
-                            .accessibility_label(format!("Filter by {label}"))
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.set_subcategory(value.clone(), window, cx)
-                            }))
-                    }),
-                ))
+                selector.child(
+                    h_flex()
+                        .bg(theme.background)
+                        .flex_none()
+                        .px_2()
+                        .pb_2()
+                        .when(self.scoped, |row| row.pt_2())
+                        .gap_1()
+                        .flex_wrap()
+                        .children(chips.into_iter().map(|chip| {
+                            let chosen = self.subcategory == chip.value;
+                            let Chip { value, label } = chip;
+                            Button::new(SharedString::from(format!("subcategory-{value}")))
+                                .ghost()
+                                .xsmall()
+                                .h(px(23.))
+                                .px_2()
+                                .label(label.clone())
+                                .selected(chosen)
+                                .aria_selected(chosen)
+                                .accessibility_label(format!("Filter by {label}"))
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.set_subcategory(value.clone(), window, cx)
+                                }))
+                        })),
+                )
             })
             .child(header)
+            .child(list)
             .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .when_some(status, |list, status| {
-                        list.child(
-                            div()
-                                .id("market-list-status")
-                                .py_8()
-                                .text_center()
-                                .text_sm()
-                                .text_color(theme.muted_foreground)
-                                .child(status.clone())
-                                .aria_label(status)
-                                .test_support(),
-                        )
-                    })
-                    .when(!loading && count > 0, |list| {
-                        list.child(
-                            uniform_list(
-                                "market-rows",
-                                count,
-                                cx.processor(|this, range, _, cx| this.render_rows(range, cx)),
-                            )
-                            .size_full()
-                            .track_scroll(&self.scroll),
-                        )
-                    }),
-            )
-            .child(
-                div()
-                    .px_3()
-                    .py_1p5()
+                h_flex()
+                    .flex_none()
+                    .h(px(28.))
+                    .px_2()
+                    .justify_between()
                     .border_t_1()
                     .border_color(theme.border)
+                    .bg(theme.popover)
                     .text_xs()
                     .text_color(theme.muted_foreground)
-                    .child(footer),
+                    .child(if count == 1 {
+                        "1 market".to_owned()
+                    } else {
+                        format!("{count} markets")
+                    })
+                    .child(format!("Sorted by {sort_label}")),
             )
     }
 }
@@ -846,6 +1058,15 @@ mod tests {
         assert_eq!(rows(Scope::All, "xyz", Sort::default()), ["xyz:ETHX"]);
         assert_eq!(rows(Scope::Spot, "eth", Sort::default()), ["@1"]);
         assert!(rows(Scope::All, "doge", Sort::default()).is_empty());
+    }
+
+    #[test]
+    fn exact_symbol_beats_a_favourite_or_a_higher_ranked_partial_match() {
+        let by_lowest_volume = Sort::default().toggled(Column::Volume);
+        for favorites in [&[][..], &["xyz:ETHX", "@1"][..]] {
+            let results = filtered(Scope::All, "all", " eTh ", by_lowest_volume, favorites);
+            assert_eq!(results[0], "ETH");
+        }
     }
 
     #[test]

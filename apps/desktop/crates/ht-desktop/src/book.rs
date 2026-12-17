@@ -4,29 +4,54 @@
 use std::rc::Rc;
 
 use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dock::{BasePanel, Panel, PanelEvent};
-use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::tooltip::Tooltip;
+use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use ht_core::book::{
     BookLevel, MAX_ROWS_PER_SIDE, MIN_ROWS_PER_SIDE, PriceGrouping, ROW_HEIGHT_PX, RawBook,
     book_row_text, max_total, price_grouping_options, process_levels, spread_text,
 };
-use ht_core::display::Locale;
+use ht_core::display::{self, Locale, NumberOpts};
 use ht_core::market::{Market, MarketKind};
 
 use crate::feeds::{BookParams, Feeds, HlFeeds, Live};
 use crate::markets::{Markets, pair_name};
 use crate::settings::Preferences;
 use crate::store::SelectedMarket;
-use crate::theme;
 use crate::trades::TradesPanel;
+use crate::{icons, theme};
 
 const LOCALE: Locale = Locale::EnUs;
 const ROW_HEIGHT: Pixels = px(ROW_HEIGHT_PX);
-const SPREAD_HEIGHT: Pixels = px(26.);
+const SPREAD_HEIGHT: Pixels = px(29.);
 /// `nSigFigs` the web subscribes with before price groupings exist.
 const DEFAULT_SIG_FIGS: u8 = 5;
+
+/// The usual two-place spread hides entire ticks in small spot markets.
+/// Keep the percentage convention and show the server's sub-cent precision.
+fn spread_label(spread: Option<&str>, mark: Option<&str>) -> String {
+    let Some(amount) = spread.and_then(|s| s.parse::<f64>().ok()) else {
+        return spread_text(LOCALE, spread, mark);
+    };
+    if amount == 0. || amount.abs() >= 0.01 {
+        return spread_text(LOCALE, spread, mark);
+    }
+    let precise = NumberOpts {
+        min_fraction_digits: Some(2),
+        max_fraction_digits: Some(12),
+        ..Default::default()
+    };
+    let percent = display::get_percent(spread.into(), mark.into());
+    format!(
+        "{} ({}%)",
+        display::format_number(LOCALE, spread.into(), precise),
+        display::format_number(LOCALE, percent.into(), NumberOpts::decimals(3)),
+    )
+}
 
 /// `getBaseQuoteFromPairName`: `BTC` or `USDC` from `BTC-USDC`, `PURR` or `USDC` from `PURR/USDC`.
 pub fn unit_token(market: Option<&Market>, quote: bool) -> SharedString {
@@ -52,22 +77,23 @@ pub fn unit_token(market: Option<&Market>, quote: bool) -> SharedString {
 /// `useOrderbookActions().setSelectedPrice`; the order entry module reads it.
 #[derive(Debug, Default)]
 pub struct OrderEntryDraft {
-    price: Option<f64>,
+    price: Option<(SharedString, f64)>,
 }
 
 impl OrderEntryDraft {
     #[cfg(test)]
     pub fn price(&self) -> Option<f64> {
-        self.price
+        self.price.as_ref().map(|(_, price)| *price)
     }
 
     /// The order ticket takes the clicked price once, like `clearSelectedPrice`.
-    pub fn take(&mut self) -> Option<f64> {
-        self.price.take()
+    pub fn take(&mut self, market: &str) -> Option<f64> {
+        let (source, price) = self.price.take()?;
+        (market == source.as_str()).then_some(price)
     }
 
-    pub fn set_price(&mut self, price: f64, cx: &mut Context<Self>) {
-        self.price = Some(price);
+    pub fn set_price(&mut self, market: SharedString, price: f64, cx: &mut Context<Self>) {
+        self.price = Some((market, price));
         cx.notify();
     }
 }
@@ -115,7 +141,6 @@ pub struct OrderBookPanel {
     feeds: Option<Rc<dyn Feeds>>,
     /// `getPriceGroupingKey` of the user's pick; it carries across markets, like the web's.
     grouping_key: Option<String>,
-    grouping_open: bool,
     params: Option<BookParams>,
     live: Option<Live>,
     book: Option<RawBook>,
@@ -146,7 +171,6 @@ impl OrderBookPanel {
             draft,
             feeds,
             grouping_key: None,
-            grouping_open: false,
             params: None,
             live: None,
             book: None,
@@ -211,7 +235,6 @@ impl OrderBookPanel {
 
     fn pick_grouping(&mut self, key: String, cx: &mut Context<Self>) {
         self.grouping_key = Some(key);
-        self.grouping_open = false;
         self.resubscribe(cx);
         cx.notify();
     }
@@ -230,7 +253,7 @@ impl OrderBookPanel {
 
     fn header(
         &self,
-        options: &[PriceGrouping],
+        options: Vec<PriceGrouping>,
         current: Option<&PriceGrouping>,
         cx: &Context<Self>,
     ) -> AnyElement {
@@ -242,10 +265,65 @@ impl OrderBookPanel {
         );
         let grouping: SharedString =
             current.map_or("-".into(), |grouping| grouping.label.clone().into());
-        let toggle = |id: &'static str, label: &'static str| {
-            let label = SharedString::from(format!("{label} ({token})"));
+        let compact = token.chars().count() > 4 || grouping.len() > 5;
+        let stacked = token.chars().count() > 6 || grouping.len() > 6;
+        let size = px(if compact { 10. } else { 11. });
+        let panel = cx.weak_entity();
+        let tick = Button::new("book-grouping")
+            .ghost()
+            .xsmall()
+            .when(stacked, |button| button.h(px(15.)))
+            .px_0p5()
+            .flex_none()
+            .accessibility_label(grouping.clone())
+            .tooltip("Price grouping")
+            .disabled(options.is_empty())
+            .child(
+                h_flex()
+                    .gap_0p5()
+                    .text_color(theme.foreground)
+                    .text_size(size)
+                    .child(grouping.clone())
+                    .child(icons::caret_down(11., theme.muted_foreground)),
+            )
+            .dropdown_menu(move |menu, _, _| {
+                options.iter().enumerate().fold(
+                    menu.min_w(px(108.)).accessibility_label("Price grouping"),
+                    |menu, (index, option)| {
+                        let active = grouping.as_str() == option.label;
+                        let key = option.key.clone();
+                        let label = SharedString::from(option.label.clone());
+                        let text = label.clone();
+                        let weak = panel.clone();
+                        menu.item(
+                            PopupMenuItem::element(move |_, _| {
+                                div()
+                                    .id(("book-grouping-option", index))
+                                    .aria_label(text.clone())
+                                    .test_support()
+                                    .text_xs()
+                                    .child(text.clone())
+                            })
+                            .accessibility_label(label)
+                            .checked(active)
+                            .on_click(move |_, _, cx| {
+                                weak.update(cx, |this, cx| this.pick_grouping(key.clone(), cx))
+                                    .ok();
+                            }),
+                        )
+                    },
+                )
+            });
+        let other = unit_token(
+            market,
+            !self.preferences.read(cx).settings().orderbook_in_quote(),
+        );
+        let toggle = |id: &'static str, heading: &'static str| {
+            let label = SharedString::from(format!("{heading} ({token})"));
+            let tip: SharedString = format!("{label} · Show size and total in {other}").into();
             div()
                 .id(id)
+                .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
                 .flex_1()
                 .min_w_0()
                 .text_right()
@@ -259,99 +337,38 @@ impl OrderBookPanel {
                         preferences.toggle_orderbook_in_quote(cx)
                     });
                 }))
-                .child(label)
+                .when(!stacked, |cell| cell.child(label))
+                .when(stacked, |cell| {
+                    cell.flex()
+                        .flex_col()
+                        .line_height(px(13.))
+                        .child(heading)
+                        .child(div().truncate().child(token.clone()))
+                })
         };
         h_flex()
             .id("book-header")
             .flex_none()
             .px_2()
-            .py_1p5()
+            .h(px(33.))
             .gap_1()
-            .text_xs()
+            .text_size(size)
             .text_color(theme.muted_foreground)
             .border_b_1()
             .border_color(theme.border)
             .child(
                 h_flex()
-                    .relative()
+                    .gap_0p5()
                     .flex_1()
-                    .min_w_0()
-                    .gap_1()
+                    .when(stacked, |cell| {
+                        cell.flex_col().items_start().gap_0().line_height(px(13.))
+                    })
                     .child("PRICE")
-                    .child(
-                        div()
-                            .id("book-grouping")
-                            .px_1()
-                            .rounded_sm()
-                            .cursor_pointer()
-                            .text_color(theme.foreground)
-                            .hover(|button| button.bg(theme.accent))
-                            .aria_label(grouping.clone())
-                            .test_support()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.grouping_open = !this.grouping_open;
-                                cx.notify();
-                            }))
-                            .child(grouping),
-                    )
-                    .when(self.grouping_open, |cell| {
-                        cell.child(self.grouping_menu(options, current, cx))
-                    }),
+                    .child(tick),
             )
-            .child(toggle("book-size-unit", "SIZE"))
-            .child(toggle("book-total-unit", "TOTAL"))
+            .child(toggle("book-size-unit", "Size"))
+            .child(toggle("book-total-unit", "Total"))
             .into_any_element()
-    }
-
-    fn grouping_menu(
-        &self,
-        options: &[PriceGrouping],
-        current: Option<&PriceGrouping>,
-        cx: &Context<Self>,
-    ) -> AnyElement {
-        let theme = cx.theme();
-        let items = options.iter().enumerate().map(|(index, option)| {
-            let key = option.key.clone();
-            let label = SharedString::from(option.label.clone());
-            let active = current.is_some_and(|current| current.key == option.key);
-            div()
-                .id(("book-grouping-option", index))
-                .px_2()
-                .py_0p5()
-                .rounded_sm()
-                .cursor_pointer()
-                .when(active, |item| {
-                    item.text_color(theme.foreground).bg(theme.accent)
-                })
-                .hover(|item| item.bg(theme.accent))
-                .aria_label(label.clone())
-                .test_support()
-                .on_click(cx.listener(move |this, _, _, cx| this.pick_grouping(key.clone(), cx)))
-                .child(label)
-        });
-        deferred(
-            v_flex()
-                .id("book-grouping-menu")
-                .test_support()
-                .absolute()
-                .top(px(20.))
-                .left_0()
-                .p_1()
-                .min_w(px(64.))
-                .bg(theme.popover)
-                .text_color(theme.popover_foreground)
-                .border_1()
-                .border_color(theme.border)
-                .rounded_md()
-                .shadow_md()
-                .occlude()
-                .on_mouse_down_out(cx.listener(|this, _, _, cx| {
-                    this.grouping_open = false;
-                    cx.notify();
-                }))
-                .children(items),
-        )
-        .into_any_element()
     }
 
     fn row(
@@ -370,7 +387,6 @@ impl OrderBookPanel {
             text.max_total,
             text.price_decimals,
             text.sz_decimals,
-            text.quote,
         );
         let alpha = if theme.mode.is_dark() { 0.25 } else { 0.18 };
         let (price_color, bar) = if ask {
@@ -396,18 +412,23 @@ impl OrderBookPanel {
         };
         let label = SharedString::from(format!("{} {} {}", row.price, row.size, row.total));
         let price = level.price;
+        let source = self.selected.read(cx).name().clone();
         div()
             .id(id)
             .relative()
             .flex_none()
-            .h(ROW_HEIGHT)
-            .cursor_pointer()
-            .hover(|row| row.bg(theme.accent))
+            .h(relative(1. / self.rows_per_side as f32))
+            .max_h(px(22.))
+            .when(!self.stale, |row| {
+                row.cursor_pointer().hover(|row| row.bg(theme.accent))
+            })
             .aria_label(label)
             .test_support()
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.draft
-                    .update(cx, |draft, cx| draft.set_price(price, cx));
+                if !this.stale && this.selected.read(cx).name() == &source {
+                    this.draft
+                        .update(cx, |draft, cx| draft.set_price(source.clone(), price, cx));
+                }
             }))
             .child(
                 div()
@@ -425,7 +446,8 @@ impl OrderBookPanel {
                     .size_full()
                     .px_2()
                     .gap_1()
-                    .text_xs()
+                    .text_size(px(11.))
+                    .whitespace_nowrap()
                     .child(
                         div()
                             .flex_1()
@@ -446,7 +468,6 @@ struct RowStyle {
     max_total: f64,
     price_decimals: u8,
     sz_decimals: u8,
-    quote: bool,
 }
 
 impl Render for OrderBookPanel {
@@ -464,6 +485,7 @@ impl Render for OrderBookPanel {
             .ctx(self.selected.read(cx).name())
             .and_then(|ctx| ctx.mark_px.clone());
         let decimals = |value: u32| u8::try_from(value).unwrap_or(u8::MAX);
+        let quote = self.preferences.read(cx).settings().orderbook_in_quote();
         let style = RowStyle {
             max_total: 0.,
             price_decimals: current.as_ref().map_or_else(
@@ -474,30 +496,32 @@ impl Render for OrderBookPanel {
                 },
                 |grouping| decimals(grouping.decimals),
             ),
-            sz_decimals: market
-                .as_ref()
-                .map_or(4, |market| decimals(market.sz_decimals())),
-            quote: self.preferences.read(cx).settings().orderbook_in_quote(),
+            sz_decimals: if quote {
+                2
+            } else {
+                market
+                    .as_ref()
+                    .map_or(4, |market| decimals(market.sz_decimals()))
+            },
         };
         let limit = Some(self.rows_per_side);
         let (bids, asks) = self.book.as_ref().map_or_else(Default::default, |book| {
             (
-                process_levels(&book.levels[0], limit),
-                process_levels(&book.levels[1], limit),
+                process_levels(&book.levels[0], limit, quote),
+                process_levels(&book.levels[1], limit, quote),
             )
         });
         let style = RowStyle {
             max_total: max_total(&bids, &asks),
             ..style
         };
-        let spread: SharedString = spread_text(
-            LOCALE,
+        let spread: SharedString = spread_label(
             self.book.as_ref().and_then(|book| book.spread.as_deref()),
             mark.as_deref(),
         )
         .into();
         let status = if asks.is_empty() {
-            Some("Waiting for order book...")
+            Some("Waiting for order book…")
         } else {
             None
         };
@@ -520,7 +544,7 @@ impl Render for OrderBookPanel {
             .size_full()
             .overflow_hidden()
             .text_color(theme.foreground)
-            .child(self.header(&options, current.as_ref(), cx))
+            .child(self.header(options, current.as_ref(), cx))
             .child(
                 v_flex()
                     .id("book-body")
@@ -569,7 +593,7 @@ impl Render for OrderBookPanel {
                             .text_xs()
                             .border_y_1()
                             .border_color(theme.border)
-                            .child("Spread")
+                            .when(!self.stale, |row| row.child("Spread"))
                             .when(self.stale, |row| {
                                 row.child(
                                     div()
@@ -607,7 +631,7 @@ impl Panel for OrderBookPanel {
         div()
             .id("tab-order-book")
             .test_support()
-            .child("Order book")
+            .child("Order Book")
     }
 }
 
@@ -645,6 +669,24 @@ pub mod tests {
     use crate::store::Store;
 
     const WAIT: Duration = Duration::from_secs(2);
+
+    #[test]
+    fn sub_cent_spreads_keep_their_significant_digits() {
+        assert_eq!(
+            super::spread_label(Some("0.00000001"), Some("0.0000018")),
+            "0.00000001 (0.556%)"
+        );
+        assert_eq!(
+            super::spread_label(Some("0.00250"), Some("0.5")),
+            "0.0025 (0.500%)"
+        );
+        for value in [None, Some("0"), Some("1.00")] {
+            assert_eq!(
+                super::spread_label(value, Some("50000")),
+                super::spread_text(LOCALE, value, Some("50000"))
+            );
+        }
+    }
 
     /// Both panels side by side, as one window root.
     struct Panels {
@@ -764,11 +806,11 @@ pub mod tests {
 
     /// What `ht_core::book` says the rows read.
     fn expected(levels: &[RawLevel], other: &[RawLevel], rows: usize, quote: bool) -> Vec<String> {
-        let side = process_levels(levels, Some(rows));
-        let max = max_total(&side, &process_levels(other, Some(rows)));
+        let side = process_levels(levels, Some(rows), quote);
+        let max = max_total(&side, &process_levels(other, Some(rows), quote));
         side.iter()
             .map(|level| {
-                let text = book_row_text(LOCALE, level, max, 0, 3, quote);
+                let text = book_row_text(LOCALE, level, max, 0, if quote { 2 } else { 3 });
                 format!("{} {} {}", text.price, text.size, text.total)
             })
             .collect()
@@ -807,7 +849,7 @@ pub mod tests {
             window.render_frame(cx);
             assert_eq!(
                 window.find("book-status").label(),
-                Some("Waiting for order book...")
+                Some("Waiting for order book…")
             );
         })
         .unwrap();
@@ -903,7 +945,7 @@ pub mod tests {
                     window.find("book-grouping").label(),
                     Some(options[index].label.as_str())
                 );
-                assert!(window.try_find("book-grouping-menu").is_none());
+                assert!(window.try_find(option).is_none());
             })
             .unwrap();
         }
@@ -911,6 +953,21 @@ pub mod tests {
         assert_eq!(books.len(), 4);
         assert!(books[..3].iter().all(|(_, sub)| sub.is_closed()));
         assert!(!books[3].1.is_closed());
+    }
+
+    #[gpui_kit::test]
+    async fn quote_total_values_each_level_at_its_own_price(cx: &mut TestAppContext) {
+        let h = open(cx, "quote-total");
+        let mut book = fake_book(2);
+        book.levels[0] = vec![level(100, "1"), level(90, "2")];
+        send_book(&h, cx, book);
+        cx.update_window(h.window, |_, window, cx| {
+            window.render_frame(cx);
+            window.click("book-total-unit", cx);
+            window.render_frame(cx);
+            assert_eq!(rows(window, "book-bid-")[1], "90 180.00 280.00");
+        })
+        .unwrap();
     }
 
     #[gpui_kit::test]
@@ -926,17 +983,17 @@ pub mod tests {
         cx.run_until_parked();
         cx.update_window(h.window, |_, window, cx| {
             window.render_frame(cx);
-            assert_eq!(window.find("book-size-unit").label(), Some("SIZE (BTC)"));
-            assert_eq!(window.find("trades-size-unit").label(), Some("SIZE (BTC)"));
+            assert_eq!(window.find("book-size-unit").label(), Some("Size (BTC)"));
+            assert_eq!(window.find("trades-size-unit").label(), Some("Size (BTC)"));
             assert!(rows(window, "trade-row-")[0].ends_with(" 100,005.500 0.250"));
             window.click("book-size-unit", cx);
         })
         .unwrap();
         cx.update_window(h.window, |_, window, cx| {
             window.render_frame(cx);
-            assert_eq!(window.find("book-size-unit").label(), Some("SIZE (USDC)"));
-            assert_eq!(window.find("book-total-unit").label(), Some("TOTAL (USDC)"));
-            assert_eq!(window.find("trades-size-unit").label(), Some("SIZE (USDC)"));
+            assert_eq!(window.find("book-size-unit").label(), Some("Size (USDC)"));
+            assert_eq!(window.find("book-total-unit").label(), Some("Total (USDC)"));
+            assert_eq!(window.find("trades-size-unit").label(), Some("Size (USDC)"));
             let [bids, asks] = &book.levels;
             assert_eq!(rows(window, "book-bid-"), expected(bids, asks, 20, true));
             assert_eq!(rows(window, "book-bid-")[0], "99,990 50.00K 50.00K");
@@ -978,7 +1035,7 @@ pub mod tests {
         cx.update_window(h.window, |_, window, cx| {
             window.render_frame(cx);
             assert!(window.try_find("book-status").is_some(), "old book cleared");
-            assert_eq!(window.find("book-size-unit").label(), Some("SIZE (ETH)"));
+            assert_eq!(window.find("book-size-unit").label(), Some("Size (ETH)"));
         })
         .unwrap();
     }
@@ -1036,8 +1093,10 @@ pub mod tests {
             window.render_frame(cx);
             assert_eq!(window.find("book-stale").label(), Some("Reconnecting"));
             assert_eq!(window.find("trades-stale").label(), Some("Reconnecting"));
+            window.click(("book-ask", 0usize), cx);
         })
         .unwrap();
+        assert_eq!(h.draft.read_with(cx, |draft, _| draft.price()), None);
         h.feeds.books.borrow()[0].1.stale.send_replace(false);
         cx.run_until_parked();
         cx.update_window(h.window, |_, window, cx| {

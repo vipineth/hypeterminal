@@ -20,6 +20,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::dock::{BasePanel, DockLayout, Panel, PanelEvent, panel_handle};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use ht_core::signing::Address;
@@ -113,8 +114,9 @@ impl AccountPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let watch =
-            cx.new(|cx| InputState::new(window, cx).placeholder("0x… any address, read-only"));
+        let watch = cx.new(|cx| {
+            InputState::new(window, cx).placeholder("Watch a wallet address (read-only)")
+        });
         let mut observers = vec![
             cx.observe(&data, |_, _, cx| cx.notify()),
             cx.observe(&markets, |_, _, cx| cx.notify()),
@@ -336,7 +338,11 @@ impl AccountPanel {
             .aria_label(label)
             .test_support()
             .flex_none()
-            .h(px(28.))
+            .h(px(if viewing.is_none() && view.caption.is_empty() {
+                20.
+            } else {
+                28.
+            }))
             .px_2p5()
             .gap_3()
             .border_b_1()
@@ -433,18 +439,27 @@ impl AccountPanel {
             )
             .child(
                 h_flex()
-                    .gap_1()
-                    .w(px(360.))
+                    .gap_1p5()
+                    .max_w(px(344.))
+                    .w_full()
+                    .px_2()
                     .child(
-                        div()
-                            .flex_1()
-                            .child(Input::new(&self.watch).id(self.id("watch-address")).small()),
+                        div().flex_1().child(
+                            Input::new(&self.watch)
+                                .id(self.id("watch-address"))
+                                .small()
+                                .text_xs()
+                                .h(px(28.))
+                                .prefix(crate::icons::eye(14., theme.muted_foreground)),
+                        ),
                     )
                     .child(
                         Button::new(self.id("watch-submit"))
                             .outline()
                             .small()
-                            .label("View")
+                            .h(px(28.))
+                            .accessibility_label("View")
+                            .child(div().text_xs().child("View"))
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.submit_watch(window, cx)),
                             ),
@@ -491,22 +506,32 @@ impl Render for AccountPanel {
             Body::Rows(rows) => {
                 let count = rows.len();
                 self.rows = Rc::new(rows);
-                v_flex()
-                    .flex_1()
-                    .min_h_0()
+                // Scroll the header and the virtual list together. Giving the
+                // list a horizontal scrollbar of its own misaligns prices.
+                let mut list = uniform_list(
+                    self.id("rows"),
+                    count,
+                    cx.processor(|this, range, _, cx| this.render_rows(range, cx)),
+                )
+                .flex_1();
+                // A sideways swipe belongs to the surrounding table, even
+                // when it starts on a virtualized row.
+                list.style().restrict_scroll_to_axis = Some(true);
+                let table = v_flex()
+                    .h_full()
+                    .min_w(px(self.tab.table_width()))
                     .child(table::header(
                         self.tab.columns(),
                         view.select_all.map(|all| self.select_all(all, cx)),
                         cx,
                     ))
-                    .child(
-                        uniform_list(
-                            self.id("rows"),
-                            count,
-                            cx.processor(|this, range, _, cx| this.render_rows(range, cx)),
-                        )
-                        .flex_1(),
-                    )
+                    .child(list);
+                v_flex()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .child(table)
+                    .overflow_x_scrollbar()
                     .into_any_element()
             }
         };
@@ -515,7 +540,7 @@ impl Render for AccountPanel {
             .test_support()
             .track_focus(&self.focus)
             .size_full()
-            .bg(theme.background)
+            .bg(crate::theme::surface(cx))
             .child(self.caption(&view, cx))
             .child(body)
     }

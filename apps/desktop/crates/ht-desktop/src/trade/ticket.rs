@@ -127,6 +127,19 @@ impl Form {
         };
     }
 
+    /// Values expressed in the previous market's units must not enter a new
+    /// order. Keep the user's side, order type, size mode and order options.
+    pub fn clear_market_values(&mut self) {
+        self.size.clear();
+        self.size_unit = None;
+        self.limit_price.clear();
+        self.trigger_price.clear();
+        self.scale_start.clear();
+        self.scale_end.clear();
+        self.tp_price.clear();
+        self.sl_price.clear();
+    }
+
     /// The web's book click: a limit order at the clicked price.
     pub fn take_book_price(&mut self, price: f64) {
         self.set_order_type(OrderType::Limit);

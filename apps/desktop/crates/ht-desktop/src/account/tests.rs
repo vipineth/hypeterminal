@@ -162,6 +162,13 @@ async fn open_dialog(cx: &mut TestAppContext, h: &Harness) {
 async fn paste_link(cx: &mut TestAppContext, h: &Harness, text: &str) {
     open_dialog(cx, h).await;
     cx.update_window(h.window, |_, window, cx| {
+        assert!(
+            window
+                .find("connect-instructions")
+                .label()
+                .unwrap()
+                .contains("Link desktop app")
+        );
         window.click("connect-link", cx);
         window.input(text, cx);
         let field = window.find("connect-link");
@@ -182,7 +189,7 @@ async fn a_valid_link_connects_and_the_header_shows_the_account(cx: &mut TestApp
     let h = open(cx, "link-ok", approves());
     cx.update_window(h.window, |_, window, cx| {
         window.render_frame(cx);
-        assert_eq!(button(window), "Connect");
+        assert_eq!(button(window), "Connect Wallet");
     })
     .unwrap();
 
@@ -232,7 +239,7 @@ async fn an_expired_link_says_so(cx: &mut TestAppContext) {
     })
     .await;
     cx.update_window(h.window, |_, window, _| {
-        assert_eq!(button(window), "Connect")
+        assert_eq!(button(window), "Connect Wallet")
     })
     .unwrap();
     assert_eq!(h.keys.load(&agent_entry()).unwrap(), None);
@@ -293,7 +300,7 @@ async fn disconnect_clears_the_account_and_the_key(cx: &mut TestAppContext) {
     })
     .unwrap();
     cx.wait_for(h.window, WAIT, |window, _| {
-        button(window) == "Connect" && window.try_find("connect-link").is_some()
+        button(window) == "Connect Wallet" && window.try_find("connect-link").is_some()
     })
     .await;
     assert_eq!(h.keys.load(&agent_entry()).unwrap(), None);

@@ -16,7 +16,6 @@ use serde::de::IgnoredAny;
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::sync::watch;
-use tokio::task::JoinSet;
 
 use crate::markets::{AssetCtx, MarketsUpdate};
 
@@ -103,21 +102,36 @@ async fn stream_markets(info: InfoClient, ws: Arc<WsClient>, tx: UnboundedSender
     if tx.send(MarketsUpdate::Model(Arc::new(model))).is_err() {
         return;
     }
-    // Snapshots paint first; the feeds take over from there, as `useMarketsInfo` does.
-    let dexes: Vec<Option<String>> = universes
-        .iter()
-        .map(|(dex, _)| (!dex.is_empty()).then(|| dex.clone()))
-        .collect();
-    load_ctxs(&info, &dexes, &tx).await;
+    // Like the web's useMarketsInfo, seed only main perps and spot. The combined feed
+    // carries all builder markets, even on testnet with hundreds of dexes.
     let mut perps = ws.all_dexs_asset_ctxs();
     let mut spots = ws.spot_asset_ctxs();
+    let perp_snapshot =
+        info.request::<(Universe, Vec<AssetCtx>)>(&InfoRequest::MetaAndAssetCtxs { dex: None });
+    let spot_snapshot =
+        info.request::<(IgnoredAny, Vec<SpotCtx>)>(&InfoRequest::SpotMetaAndAssetCtxs);
+    tokio::pin!(perp_snapshot, spot_snapshot);
+    let (mut need_perps, mut need_spots) = (true, true);
     loop {
         let ctxs = tokio::select! {
-            Some(frame) = perps.recv() => named_perp_ctxs(&universes, frame),
-            Some(frame) = spots.recv() => frame
-                .into_iter()
-                .map(|ctx| (ctx.coin.clone(), ctx.into()))
-                .collect(),
+            Some(frame) = perps.recv() => {
+                need_perps = false;
+                named_perp_ctxs(&universes, frame)
+            }
+            Some(frame) = spots.recv() => {
+                need_spots = false;
+                frame.into_iter().map(|ctx| (ctx.coin.clone(), ctx.into())).collect()
+            }
+            result = &mut perp_snapshot, if need_perps => {
+                need_perps = false;
+                let Ok((meta, ctxs)) = result.inspect_err(|e| eprintln!("perp snapshot: {e}")) else { continue };
+                perp_ctxs(meta, ctxs)
+            }
+            result = &mut spot_snapshot, if need_spots => {
+                need_spots = false;
+                let Ok((_, ctxs)) = result.inspect_err(|e| eprintln!("spot snapshot: {e}")) else { continue };
+                ctxs.into_iter().map(|spot| (spot.coin, spot.ctx)).collect()
+            }
             () = tx.closed() => return,
             else => return,
         };
@@ -185,36 +199,6 @@ struct SpotCtx {
     coin: String,
     #[serde(flatten)]
     ctx: AssetCtx,
-}
-
-async fn load_ctxs(
-    info: &InfoClient,
-    dexes: &[Option<String>],
-    tx: &UnboundedSender<MarketsUpdate>,
-) {
-    let mut requests = JoinSet::new();
-    for dex in dexes {
-        let (info, dex) = (info.clone(), dex.clone());
-        requests.spawn(async move {
-            let request = InfoRequest::MetaAndAssetCtxs { dex };
-            let (meta, ctxs): (Universe, Vec<AssetCtx>) = info.request(&request).await?;
-            Ok::<_, InfoError>(perp_ctxs(meta, ctxs))
-        });
-    }
-    let info = info.clone();
-    requests.spawn(async move {
-        let (_, ctxs): (IgnoredAny, Vec<SpotCtx>) =
-            info.request(&InfoRequest::SpotMetaAndAssetCtxs).await?;
-        Ok(ctxs.into_iter().map(|spot| (spot.coin, spot.ctx)).collect())
-    });
-    while let Some(result) = requests.join_next().await {
-        match result.expect("context request task") {
-            Ok(ctxs) => {
-                tx.send(MarketsUpdate::Ctxs(ctxs)).ok();
-            }
-            Err(error) => eprintln!("asset contexts: {error}"),
-        }
-    }
 }
 
 /// Contexts are positional; pair them with the universe from the same response, not the model's.

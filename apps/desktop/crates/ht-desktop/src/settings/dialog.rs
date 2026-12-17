@@ -1,15 +1,15 @@
 //! The settings dialog: the web's Trading, Display and Network groups, with a theme row added.
 
-use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::switch::Switch;
-use gpui_kit::component::{ActiveTheme as _, Selectable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use ht_hl::Network;
 
 use super::{Preferences, slippage_from_input};
 use crate::store::{MAX_SLIPPAGE_PERCENT, MIN_SLIPPAGE_PERCENT, Theme};
+use crate::theme;
 
 pub struct SettingsDialog {
     preferences: Entity<Preferences>,
@@ -53,15 +53,27 @@ impl SettingsDialog {
                 cx.notify();
             }),
             // Typing writes every parsable value, as the web's input does; an empty field waits.
-            cx.subscribe(&slippage, |this, input, event: &InputEvent, cx| {
-                if let InputEvent::Change = event
-                    && let Some(percent) = typed(&input.read(cx).value())
-                {
-                    this.preferences.update(cx, |preferences, cx| {
-                        preferences.set_slippage_percent(percent, cx)
-                    });
-                }
-            }),
+            cx.subscribe_in(
+                &slippage,
+                window,
+                |this, input, event: &InputEvent, window, cx| match event {
+                    InputEvent::Change => {
+                        if let Some(percent) = typed(&input.read(cx).value()) {
+                            this.preferences.update(cx, |preferences, cx| {
+                                preferences.set_slippage_percent(percent, cx)
+                            });
+                        }
+                        cx.notify();
+                    }
+                    InputEvent::Blur | InputEvent::PressEnter { .. } => {
+                        let saved = percent_text(this.percent(cx));
+                        if input.read(cx).value().as_str() != saved {
+                            input.update(cx, |input, cx| input.set_value(saved, window, cx));
+                        }
+                    }
+                    InputEvent::Focus => {}
+                },
+            ),
             cx.subscribe(&slider, |this, _, event: &SliderEvent, cx| {
                 let (SliderEvent::Change(value) | SliderEvent::Release(value)) = event;
                 let percent = f64::from(value.start());
@@ -107,36 +119,35 @@ impl Render for SettingsDialog {
         let quote = settings.orderbook_in_quote();
         let muted = cx.theme().muted_foreground;
 
-        let choice = |id: &'static str, label: &'static str, selected: bool| {
-            Button::new(id)
-                .ghost()
-                .xsmall()
-                .label(label)
-                .selected(selected)
-                .aria_selected(selected)
-        };
+        let saved = self.percent(cx);
+        let adjusted = typed(&self.slippage.read(cx).value()) != Some(saved);
         let theme_choice = |id, label, value: Theme| {
-            choice(id, label, theme == value).on_click(cx.listener(move |this, _, _, cx| {
-                this.preferences
-                    .update(cx, |preferences, cx| preferences.set_theme(value, cx))
-            }))
+            theme::segment(id, label, theme == value, cx).on_click(cx.listener(
+                move |this, _, _, cx| {
+                    this.preferences
+                        .update(cx, |preferences, cx| preferences.set_theme(value, cx))
+                },
+            ))
         };
         let network_choice = |id, label, value: Network| {
-            choice(id, label, network == value).on_click(cx.listener(move |this, _, _, cx| {
-                this.preferences
-                    .update(cx, |preferences, cx| preferences.set_network(value, cx))
-            }))
+            theme::segment(id, label, network == value, cx).on_click(cx.listener(
+                move |this, _, _, cx| {
+                    this.preferences
+                        .update(cx, |preferences, cx| preferences.set_network(value, cx))
+                },
+            ))
         };
 
         v_flex()
             .id("settings-dialog")
             .test_support()
-            .gap_6()
+            .pt_2()
+            .gap_5()
             .child(group(
                 "Trading",
                 muted,
                 v_flex()
-                    .gap_2p5()
+                    .gap_1()
                     .child(row(
                         "Slippage tolerance",
                         None,
@@ -145,7 +156,12 @@ impl Render for SettingsDialog {
                             .gap_1()
                             .child(
                                 div().w(px(64.)).child(
-                                    Input::new(&self.slippage).id("settings-slippage").xsmall(),
+                                    Input::new(&self.slippage)
+                                        .id("settings-slippage")
+                                        .xsmall()
+                                        .text_xs()
+                                        .text_right()
+                                        .min_h(px(25.)),
                                 ),
                             )
                             .child(div().text_xs().text_color(muted).child("%")),
@@ -158,9 +174,16 @@ impl Render for SettingsDialog {
                     .child(
                         h_flex()
                             .justify_between()
-                            .text_xs()
+                            .text_size(px(11.))
                             .text_color(muted)
                             .child(format!("{MIN_SLIPPAGE_PERCENT}%"))
+                            .children(adjusted.then(|| {
+                                div()
+                                    .id("settings-effective-slippage")
+                                    .test_support()
+                                    .text_color(cx.theme().warning)
+                                    .child(format!("Using {saved}%"))
+                            }))
                             .child(format!("{MAX_SLIPPAGE_PERCENT}%")),
                     ),
             ))
@@ -188,20 +211,19 @@ impl Render for SettingsDialog {
                         "Theme",
                         None,
                         muted,
-                        h_flex()
-                            .gap_1()
+                        theme::segments(cx)
                             .child(theme_choice("settings-theme-dark", "Dark", Theme::Dark))
                             .child(theme_choice("settings-theme-light", "Light", Theme::Light)),
                     ))
                     .child(row(
                         "Display language",
-                        Some("Only English for now."),
+                        None,
                         muted,
                         fixed("settings-language", "English"),
                     ))
                     .child(row(
                         "Number format",
-                        Some("Only English (US) for now."),
+                        None,
                         muted,
                         fixed("settings-number-format", "English (US)"),
                     )),
@@ -211,10 +233,9 @@ impl Render for SettingsDialog {
                 muted,
                 row(
                     "Environment",
-                    Some("The app reconnects when changed."),
+                    Some("Changing networks reconnects the app."),
                     muted,
-                    h_flex()
-                        .gap_1()
+                    theme::segments(cx)
                         .child(network_choice(
                             "settings-network-mainnet",
                             "Mainnet",
@@ -233,11 +254,11 @@ impl Render for SettingsDialog {
 /// The web's `SettingsGroup`: an uppercase caption over its rows.
 fn group(label: &'static str, muted: Hsla, body: impl IntoElement) -> Div {
     v_flex()
-        .gap_3()
+        .gap_2()
         .child(
             div()
-                .text_xs()
-                .font_weight(FontWeight::SEMIBOLD)
+                .text_size(px(11.))
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(muted)
                 .child(label.to_uppercase()),
         )
@@ -261,7 +282,7 @@ fn row(
                 .child(div().text_xs().child(label))
                 .child(div().flex_none().child(control)),
         )
-        .children(hint.map(|hint| div().text_xs().text_color(muted).child(hint)))
+        .children(hint.map(|hint| div().text_size(px(11.)).text_color(muted).child(hint)))
 }
 
 /// A setting with one choice today, shown as text.

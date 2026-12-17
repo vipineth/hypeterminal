@@ -81,8 +81,8 @@ fn books_match_web() {
         for view in case["views"].as_array().unwrap() {
             let limit = view["limit"].as_u64().map(|n| n as usize);
             let context = format!("{name} limit {limit:?}");
-            let bids = process_levels(raw_bids, limit);
-            let asks = process_levels(raw_asks, limit);
+            let bids = process_levels(raw_bids, limit, false);
+            let asks = process_levels(raw_asks, limit, false);
             assert_levels(&bids, &view["bids"], &format!("{context} bids"));
             assert_levels(&asks, &view["asks"], &format!("{context} asks"));
             assert_same(
@@ -104,19 +104,19 @@ fn books_match_web() {
             );
         }
 
-        let bids = process_levels(raw_bids, None);
-        let asks = process_levels(raw_asks, None);
-        let max = max_total(&bids, &asks);
         for group in case["rows"].as_array().unwrap() {
             let price_decimals = u8_of(&group["priceDecimals"]);
             let sz_decimals = u8_of(&group["szDecimals"]);
             let quote = group["showInQuote"].as_bool().unwrap();
+            let bids = process_levels(raw_bids, None, quote);
+            let asks = process_levels(raw_asks, None, quote);
+            let max = max_total(&bids, &asks);
+            let decimals = if quote { 2 } else { sz_decimals };
             for (levels, side) in [(&bids, "bids"), (&asks, "asks")] {
                 let expected = group[side].as_array().unwrap();
                 assert_eq!(levels.len(), expected.len());
                 for (level, web) in levels.iter().zip(expected) {
-                    let row =
-                        book_row_text(Locale::EnUs, level, max, price_decimals, sz_decimals, quote);
+                    let row = book_row_text(Locale::EnUs, level, max, price_decimals, decimals);
                     let context = format!(
                         "{name} {side} {group:?}",
                         group = (price_decimals, sz_decimals, quote)
@@ -130,6 +130,8 @@ fn books_match_web() {
             }
         }
 
+        let bids = process_levels(raw_bids, None, false);
+        let asks = process_levels(raw_asks, None, false);
         for group in case["aggregated"].as_array().unwrap() {
             let tick = js_num(&group["tick"]).unwrap();
             let context = format!("{name} tick {tick}");

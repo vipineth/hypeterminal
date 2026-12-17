@@ -57,18 +57,15 @@ pub struct BookLevel {
     pub total: f64,
 }
 
-/// `processLevels`: the first `limit` levels (`None` or 0 is all) as numbers with running totals.
-pub fn process_levels(raw: &[RawLevel], limit: Option<usize>) -> Vec<BookLevel> {
-    let take = match limit {
-        Some(limit) if limit > 0 => limit.min(raw.len()),
-        _ => raw.len(),
-    };
+/// Convert each level at its own price before adding it to the running quote total.
+pub fn process_levels(raw: &[RawLevel], limit: Option<usize>, in_quote: bool) -> Vec<BookLevel> {
     let mut total = 0.0;
-    raw[..take]
-        .iter()
+    raw.iter()
+        .take(limit.filter(|n| *n > 0).unwrap_or(raw.len()))
         .map(|level| {
             let price = crate::js::number(&level.px);
             let size = crate::js::number(&level.sz);
+            let size = if in_quote { size * price } else { size };
             total += size;
             BookLevel { price, size, total }
         })
@@ -276,22 +273,16 @@ pub struct BookRowText {
     pub total: String,
 }
 
-/// `orderbook-row.tsx`. `show_in_quote` shows size and total as `× price` with 2 decimals.
+/// Format the running totals in the same units as the depth bar.
 pub fn book_row_text(
     locale: Locale,
     level: &BookLevel,
     max_total: f64,
     price_decimals: u8,
     sz_decimals: u8,
-    show_in_quote: bool,
 ) -> BookRowText {
-    let (size, total, decimals) = if show_in_quote {
-        (level.size * level.price, level.total * level.price, 2)
-    } else {
-        (level.size, level.total, sz_decimals)
-    };
     let compact = NumberOpts {
-        decimals: Some(decimals),
+        decimals: Some(sz_decimals),
         compact: Some(true),
         ..NumberOpts::default()
     };
@@ -302,8 +293,8 @@ pub fn book_row_text(
             level.price.into(),
             NumberOpts::decimals(price_decimals),
         ),
-        size: display::format_number(locale, size.into(), compact),
-        total: display::format_number(locale, total.into(), compact),
+        size: display::format_number(locale, level.size.into(), compact),
+        total: display::format_number(locale, level.total.into(), compact),
     }
 }
 

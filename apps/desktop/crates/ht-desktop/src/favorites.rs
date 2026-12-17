@@ -3,7 +3,8 @@
 //! `apps/terminal/src/components/trade/header/favorites-strip.tsx`.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::ActiveTheme as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _};
 use gpui_kit::component::{Icon, Sizable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -51,7 +52,8 @@ impl Favorites {
     }
 }
 
-/// One chip per favourite with its mark price and 24h change; a click selects the market.
+/// Compact chips show the live mark on hover. Large windows have space to
+/// display it beside each market, as well as the 24h change.
 pub struct FavoritesStrip {
     favorites: Entity<Favorites>,
     markets: Entity<Markets>,
@@ -81,7 +83,8 @@ impl FavoritesStrip {
 }
 
 impl Render for FavoritesStrip {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let show_prices = window.viewport_size().width >= px(1600.);
         let theme = cx.theme();
         let tokens = theme::tokens(cx);
         let markets = self.markets.read(cx);
@@ -90,19 +93,16 @@ impl Render for FavoritesStrip {
         let strip = h_flex()
             .id("favorites-strip")
             .h(px(32.))
-            .px_3()
+            .min_w_0()
             .gap_1p5()
-            .flex_none()
+            .flex_1()
             .overflow_x_scroll()
-            .border_b_1()
-            .border_color(theme.border)
-            .bg(theme.background)
             .text_xs();
         if names.is_empty() {
             return strip
                 .text_color(theme.muted_foreground)
                 .child(Icon::new(IconName::Star).xsmall())
-                .child("Select favorite markets");
+                .child("Star a market in the picker to add it here");
         }
         let chips = names.iter().enumerate().map(|(index, name)| {
             let market = markets.market(name);
@@ -112,37 +112,22 @@ impl Render for FavoritesStrip {
                 .and_then(|ctx| ctx.mark_px.as_deref())
                 .map(|mark| format::price(Some(mark), market.map_or(2, |m| m.price_decimals())));
             let change = ctx.and_then(|ctx| ctx.change_24h());
-            let change_color = if change.is_some_and(|points| points < 0.0) {
-                tokens.market_down.hsla()
-            } else {
-                tokens.market_up.hsla()
-            };
+            let change_color = theme::direction(change, cx);
             let is_active = *name == active;
+            let available = market.is_some_and(|market| !market.is_delisted());
             let name = name.clone();
-            h_flex()
-                .id(("favorite-chip", index))
-                .flex_none()
+            let tip = match &price {
+                Some(price) => format!("{label}  {price}"),
+                None if !available => format!("{label} is unavailable"),
+                None => label.to_string(),
+            };
+            let content = h_flex()
                 .gap_1p5()
-                .px_2()
-                .py_0p5()
-                .rounded(theme.radius)
-                .border_1()
-                .cursor_pointer()
-                .map(|chip| {
-                    if is_active {
-                        chip.border_color(theme.border).bg(theme.accent)
-                    } else {
-                        chip.border_color(theme.border.opacity(0.4))
-                            .hover(|chip| chip.bg(theme.accent))
-                    }
-                })
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.selected
-                        .update(cx, |selected, cx| selected.select(&name, cx));
-                }))
+                .text_xs()
+                .font_weight(FontWeight::NORMAL)
                 .child(
                     div()
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(if is_active {
                             theme.foreground
                         } else {
@@ -150,7 +135,7 @@ impl Render for FavoritesStrip {
                         })
                         .child(label.clone()),
                 )
-                .children(price.map(|price| {
+                .children(price.filter(|_| show_prices).map(|price| {
                     let price: SharedString = price.into();
                     div()
                         .id(("favorite-price", index))
@@ -168,10 +153,60 @@ impl Render for FavoritesStrip {
                             .text_color(change_color)
                             .child(change),
                     )
-                })
-                .aria_label(label)
-                .aria_selected(is_active)
-                .test_support()
+                });
+            h_flex()
+                .id(("favorite-wrap", index))
+                .group("favorite")
+                .relative()
+                .flex_none()
+                .child(
+                    Button::new(("favorite-chip", index))
+                        .ghost()
+                        .small()
+                        .h(px(26.))
+                        .px_2()
+                        .border_1()
+                        .border_color(theme.border.opacity(if is_active { 1. } else { 0.4 }))
+                        .when(is_active, |chip| chip.bg(theme.accent))
+                        .accessibility_label(label.clone())
+                        .aria_selected(is_active)
+                        .tooltip(tip)
+                        .disabled(!available)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.selected
+                                .update(cx, |selected, cx| selected.select(&name, cx));
+                        }))
+                        .child(content),
+                )
+                .child(
+                    div()
+                        .id(("remove-favorite", index))
+                        .aria_label(format!("Remove {label} from favorites"))
+                        .test_support()
+                        .absolute()
+                        .top(-px(3.))
+                        .right(-px(4.))
+                        .size(px(14.))
+                        .flex()
+                        .justify_center()
+                        .items_center()
+                        .rounded_full()
+                        .bg(theme.popover)
+                        .text_color(theme.muted_foreground)
+                        .invisible()
+                        .group_hover("favorite", |style| style.visible())
+                        .hover(|style| style.text_color(theme.foreground))
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .on_click(cx.listener({
+                            let name = names[index].clone();
+                            move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                this.favorites
+                                    .update(cx, |favorites, cx| favorites.toggle(&name, cx))
+                            }
+                        }))
+                        .child(Icon::new(IconName::Close).xsmall()),
+                )
         });
         strip
             .child(
@@ -204,7 +239,7 @@ mod tests {
     }
 
     async fn open_selector(cx: &mut TestAppContext, window: AnyWindowHandle) {
-        cx.update_window(window, |_, window, cx| window.press("cmd-k", cx))
+        cx.update_window(window, |_, window, cx| window.click("market-button", cx))
             .unwrap();
         cx.wait_for(window, WAIT, |window, _| {
             window.try_find("market-search").is_some()
@@ -316,6 +351,19 @@ mod tests {
     #[gpui_kit::test]
     async fn the_strip_shows_live_prices_and_selects_on_click(cx: &mut TestAppContext) {
         let Opened { window, feed, .. } = open_shell_with(cx, "strip", None);
+        cx.update_window(window, |_, window, cx| {
+            window.render_frame(cx);
+            assert!(
+                window.try_find(("favorite-price", 0usize)).is_none(),
+                "compact strip"
+            );
+            assert!(window.try_find(("favorite-change", 0usize)).is_some());
+        })
+        .unwrap();
+        cx.simulate_window_resize(
+            window,
+            gpui_kit::size(gpui_kit::px(1680.), gpui_kit::px(900.)),
+        );
         cx.update_window(window, |_, window, cx| {
             window.render_frame(cx);
             assert_eq!(

@@ -257,6 +257,11 @@ impl Harness {
         self.settle(cx);
     }
 
+    fn choose_order_type(&self, cx: &mut TestAppContext, id: &str) {
+        self.click(cx, "order-type");
+        self.click(cx, id);
+    }
+
     fn click(&self, cx: &mut TestAppContext, id: &str) {
         let id = SharedString::from(id.to_owned());
         cx.update_window(self.window, |_, window, cx| {
@@ -375,7 +380,7 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "market buy in base",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-market");
+                h.choose_order_type(cx, "order-type-market");
                 h.fill(cx, "order-size", "0.02");
             }),
             OrderIntent::Market(MarketEntry {
@@ -390,7 +395,7 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "market sell, reduce only, sized in USD",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-market");
+                h.choose_order_type(cx, "order-type-market");
                 h.click(cx, "side-sell");
                 h.click(cx, "order-size-unit");
                 h.fill(cx, "order-size", "2500");
@@ -408,12 +413,13 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "limit buy ALO",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-limit");
+                h.choose_order_type(cx, "order-type-limit");
                 h.fill(cx, "order-limit-price", "50000");
                 // Side and size unit stay from the last order, as on the web.
                 h.click(cx, "side-buy");
                 h.click(cx, "order-size-unit");
                 h.fill(cx, "order-size", "0.001");
+                h.click(cx, "order-tif");
                 h.click(cx, "order-tif-alo");
             }),
             OrderIntent::Limit(LimitEntry {
@@ -428,7 +434,7 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "limit buy with TP and SL",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-limit");
+                h.choose_order_type(cx, "order-type-limit");
                 h.fill(cx, "order-limit-price", "99000");
                 h.fill(cx, "order-size", "0.01");
                 h.click(cx, "order-tpsl");
@@ -450,7 +456,7 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "market buy with half the max size",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-market");
+                h.choose_order_type(cx, "order-type-market");
                 h.click(cx, "order-size-pct-50");
             }),
             OrderIntent::Market(MarketEntry {
@@ -465,7 +471,7 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "stop market sell",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-stop-market");
+                h.choose_order_type(cx, "order-type-stop-market");
                 h.click(cx, "side-sell");
                 h.fill(cx, "order-trigger-price", "95000");
                 h.fill(cx, "order-size", "0.01");
@@ -481,7 +487,7 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "take profit limit sell",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-tp-limit");
+                h.choose_order_type(cx, "order-type-tp-limit");
                 h.click(cx, "side-sell");
                 h.fill(cx, "order-trigger-price", "105000");
                 h.fill(cx, "order-limit-price", "104900");
@@ -498,7 +504,7 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "scale buy over 5 orders",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-scale");
+                h.choose_order_type(cx, "order-type-scale");
                 h.click(cx, "side-buy");
                 h.fill(cx, "order-size", "0.1");
                 h.fill(cx, "order-scale-start", "90000");
@@ -518,7 +524,7 @@ async fn the_ticket_sends_exactly_the_plan_the_web_would(cx: &mut TestAppContext
         (
             "TWAP sell over 1h 30m without randomizing",
             Box::new(|h, cx| {
-                h.click(cx, "order-type-twap");
+                h.choose_order_type(cx, "order-type-twap");
                 h.click(cx, "side-sell");
                 h.fill(cx, "order-size", "0.1");
                 h.fill(cx, "order-twap-hours", "1");
@@ -607,7 +613,7 @@ async fn the_button_follows_the_web_until_the_order_is_valid(cx: &mut TestAppCon
     let errors = h.label(cx, "order-errors").unwrap();
     assert_eq!(errors, "Exceeds max size");
 
-    h.click(cx, "order-type-limit");
+    h.choose_order_type(cx, "order-type-limit");
     h.fill(cx, "order-size", "0.001");
     let errors = h.label(cx, "order-errors").unwrap();
     assert!(errors.contains("price"), "{errors}");
@@ -637,7 +643,7 @@ async fn the_button_follows_the_web_until_the_order_is_valid(cx: &mut TestAppCon
 async fn numbers_take_only_digits_and_one_point(cx: &mut TestAppContext) {
     let h = open(cx, "numbers", Network::Testnet);
     h.connect(cx);
-    h.click(cx, "order-type-limit");
+    h.choose_order_type(cx, "order-type-limit");
     // Each refused keystroke is dropped, as in the web's `NumberInput`; BTC sizes take 3 decimals.
     for (typed, shown) in [
         ("1e5", "15"),
@@ -662,7 +668,15 @@ async fn a_book_click_fills_the_limit_price(cx: &mut TestAppContext) {
         !h.exists(cx, "order-limit-price"),
         "market orders have no price"
     );
-    h.draft.update(cx, |draft, cx| draft.set_price(99123.5, cx));
+    h.draft
+        .update(cx, |draft, cx| draft.set_price("ETH".into(), 1500., cx));
+    h.settle(cx);
+    assert!(
+        !h.exists(cx, "order-limit-price"),
+        "ignore prices from another market"
+    );
+    h.draft
+        .update(cx, |draft, cx| draft.set_price("BTC".into(), 99123.5, cx));
     h.settle(cx);
     assert_eq!(h.input_text(cx, "order-limit-price"), "99123.5");
     assert!(
@@ -672,11 +686,80 @@ async fn a_book_click_fills_the_limit_price(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+async fn empty_order_reply_does_not_invite_a_resubmit(cx: &mut TestAppContext) {
+    let h = open(cx, "missing-reply", Network::Testnet);
+    h.connect(cx);
+    h.choose_order_type(cx, "order-type-market");
+    h.fill(cx, "order-size", "0.02");
+    h.exchange.reply(Ok(ExchangeResponse::Order(Vec::new())));
+    h.click(cx, "order-submit");
+    let toasts = h.toasts(cx);
+    assert_eq!(toasts.len(), 1);
+    assert!(toasts[0].contains("Unknown"), "{toasts:?}");
+    assert!(h.input_text(cx, "order-size").is_empty());
+    assert_eq!(h.sent_actions().len(), 1);
+}
+
+#[gpui_kit::test]
+async fn invalid_fill_size_is_never_reported_as_a_fill(cx: &mut TestAppContext) {
+    let h = open(cx, "bad-fill", Network::Testnet);
+    h.connect(cx);
+    h.choose_order_type(cx, "order-type-market");
+    for (i, size) in ["0", "-1", "bad"].iter().enumerate() {
+        h.fill(cx, "order-size", "0.02");
+        h.exchange
+            .reply(Ok(ExchangeResponse::Order(vec![OrderStatus::Filled {
+                total_sz: (*size).into(),
+                avg_px: "100150".into(),
+                oid: 11,
+                cloid: None,
+            }])));
+        h.click(cx, "order-submit");
+        assert!(h.toasts(cx)[0].contains("Unknown"));
+        h.click(cx, &format!("order-toast-{}-dismiss", i + 1));
+    }
+}
+
+#[gpui_kit::test]
+async fn a_twap_needs_a_running_id(cx: &mut TestAppContext) {
+    let h = open(cx, "bad-twap", Network::Testnet);
+    h.connect(cx);
+    h.choose_order_type(cx, "order-type-twap");
+    h.fill(cx, "order-size", "0.1");
+    h.fill(cx, "order-twap-hours", "1");
+    h.exchange.reply(Ok(ExchangeResponse::Other {
+        kind: "twapOrder".into(),
+        data: serde_json::json!({ "status": { "running": null } }),
+    }));
+    h.click(cx, "order-submit");
+    let toasts = h.toasts(cx);
+    assert!(toasts[0].contains("Unknown"), "{toasts:?}");
+    assert!(toasts[0].contains("Check the TWAP tab"), "{toasts:?}");
+}
+
+#[test]
+fn a_cancel_needs_confirmation_for_every_order() {
+    use super::{OrderResult, Reading, read_reply};
+    use ht_hl::exchange::CancelStatus;
+
+    let reading = Reading::Cancel { oids: vec![11, 12] };
+    for count in [0, 1, 2, 3] {
+        let reply = ExchangeResponse::Cancel(vec![CancelStatus::Success; count]);
+        let result = read_reply(&reading, Ok(reply));
+        if count == 2 {
+            assert!(matches!(result, OrderResult::Placed { .. }));
+        } else {
+            assert!(matches!(result, OrderResult::Unknown(_)), "{result:?}");
+        }
+    }
+}
+
+#[gpui_kit::test]
 async fn replies_become_the_web_toasts(cx: &mut TestAppContext) {
     let h = open(cx, "toasts", Network::Testnet);
     h.connect(cx);
     let send_market = |h: &Harness, cx: &mut TestAppContext| {
-        h.click(cx, "order-type-market");
+        h.choose_order_type(cx, "order-type-market");
         h.fill(cx, "order-size", "0.02");
         h.click(cx, "order-submit");
     };
@@ -747,7 +830,7 @@ async fn replies_become_the_web_toasts(cx: &mut TestAppContext) {
     );
     h.click(cx, "order-toast-4-dismiss");
 
-    h.click(cx, "order-type-limit");
+    h.choose_order_type(cx, "order-type-limit");
     h.fill(cx, "order-limit-price", "50000");
     h.fill(cx, "order-size", "0.001");
     h.exchange.reply(Ok(resting(12)));
@@ -763,7 +846,7 @@ async fn mainnet_waits_for_the_users_yes(cx: &mut TestAppContext) {
     let h = open(cx, "mainnet", Network::Mainnet);
     h.connect(cx);
     let place = |h: &Harness, cx: &mut TestAppContext| {
-        h.click(cx, "order-type-limit");
+        h.choose_order_type(cx, "order-type-limit");
         h.fill(cx, "order-limit-price", "50000");
         h.fill(cx, "order-size", "0.001");
         h.click(cx, "order-submit");
@@ -863,7 +946,7 @@ async fn a_market_order_uses_the_slippage_setting(cx: &mut TestAppContext) {
             tp_sl: None,
         })
     };
-    h.click(cx, "order-type-market");
+    h.choose_order_type(cx, "order-type-market");
     h.fill(cx, "order-size", "0.02");
     h.exchange.reply(Ok(resting(1)));
     h.click(cx, "order-submit");
@@ -887,20 +970,20 @@ async fn market_triggers_show_the_exchange_slippage(cx: &mut TestAppContext) {
     });
     let h = open(cx, "trigger-slippage", Network::Testnet);
     h.connect(cx);
-    h.click(cx, "order-type-market");
+    h.choose_order_type(cx, "order-type-market");
     assert_eq!(
         h.label(cx, "order-summary-slippage").as_deref(),
         Some("0.1%")
     );
     for order_type in ["order-type-stop-market", "order-type-tp-market"] {
-        h.click(cx, order_type);
+        h.choose_order_type(cx, order_type);
         assert_eq!(
             h.label(cx, "order-summary-slippage").as_deref(),
             Some("10% (set by Hyperliquid)"),
             "{order_type}"
         );
     }
-    h.click(cx, "order-type-stop-limit");
+    h.choose_order_type(cx, "order-type-stop-limit");
     assert_eq!(h.label(cx, "order-summary-slippage"), None);
 }
 
@@ -916,7 +999,7 @@ async fn the_builder_fee_rides_only_on_an_approved_account(cx: &mut TestAppConte
     ] {
         let h = open_with_builder(cx, name, Network::Testnet, max_builder_fee);
         h.connect(cx);
-        h.click(cx, "order-type-market");
+        h.choose_order_type(cx, "order-type-market");
         h.fill(cx, "order-size", "0.02");
         assert_eq!(
             h.label(cx, "order-summary-builder-fee").as_deref(),
@@ -983,7 +1066,7 @@ async fn the_leverage_editor_applies_only_to_the_asset_it_opened_for(cx: &mut Te
 async fn an_old_reply_leaves_a_newer_ticket_alone(cx: &mut TestAppContext) {
     let h = open(cx, "settle-bound", Network::Testnet);
     h.connect(cx);
-    h.click(cx, "order-type-market");
+    h.choose_order_type(cx, "order-type-market");
     h.fill(cx, "order-size", "0.02");
     h.click(cx, "order-submit");
     // While BTC is in flight the user moves on and types the next order.
@@ -1003,23 +1086,57 @@ async fn an_old_reply_leaves_a_newer_ticket_alone(cx: &mut TestAppContext) {
     h.settle(cx);
     assert_eq!(h.input_text(cx, "order-size"), "");
 
-    // Untouched, but on another market by the time the reply lands: the ticket on screen is
-    // not the one sent, so it stays.
-    h.click(cx, "order-type-limit");
+    // The ETH draft belongs to another market even with identical inputs.
+    h.choose_order_type(cx, "order-type-limit");
     h.fill(cx, "order-limit-price", "50000");
     h.fill(cx, "order-size", "0.001");
     h.click(cx, "order-submit");
     h.select(cx, "ETH");
+    assert_eq!(h.input_text(cx, "order-limit-price"), "");
+    h.fill(cx, "order-limit-price", "50000");
+    h.fill(cx, "order-size", "0.001");
     h.exchange.answer(Ok(resting(3)));
     h.settle(cx);
     assert_eq!(h.input_text(cx, "order-limit-price"), "50000");
 }
 
 #[gpui_kit::test]
+async fn switching_markets_clears_size_and_all_prices_including_hidden_fields(
+    cx: &mut TestAppContext,
+) {
+    let h = open(cx, "switch-prices", Network::Testnet);
+    h.connect(cx);
+    h.choose_order_type(cx, "order-type-limit");
+    h.fill(cx, "order-limit-price", "95000");
+    h.fill(cx, "order-size", "0.002");
+    h.click(cx, "order-tpsl");
+    h.fill(cx, "order-tp-price", "110000");
+    h.fill(cx, "order-sl-price", "90000");
+    h.choose_order_type(cx, "order-type-scale");
+    h.fill(cx, "order-scale-start", "90000");
+    h.fill(cx, "order-scale-end", "95000");
+    h.choose_order_type(cx, "order-type-stop-market");
+    h.fill(cx, "order-trigger-price", "95000");
+    h.select(cx, "ETH");
+    for id in [
+        "order-size",
+        "order-limit-price",
+        "order-tp-price",
+        "order-sl-price",
+        "order-scale-start",
+        "order-scale-end",
+        "order-trigger-price",
+    ] {
+        assert_eq!(h.input_text(cx, id), "", "{id}");
+    }
+    assert!(h.sent_actions().is_empty());
+}
+
+#[gpui_kit::test]
 async fn toasts_belong_to_the_account_that_sent_them(cx: &mut TestAppContext) {
     let h = open(cx, "settle-account", Network::Testnet);
     h.connect(cx);
-    h.click(cx, "order-type-market");
+    h.choose_order_type(cx, "order-type-market");
     h.fill(cx, "order-size", "0.02");
     h.click(cx, "order-submit");
     assert_eq!(h.toasts(cx).len(), 1);
@@ -1052,7 +1169,7 @@ async fn a_mainnet_write_waiting_for_its_yes_is_dropped_on_an_account_change(
 ) {
     let h = open(cx, "mainnet-account", Network::Mainnet);
     h.connect(cx);
-    h.click(cx, "order-type-limit");
+    h.choose_order_type(cx, "order-type-limit");
     h.fill(cx, "order-limit-price", "50000");
     h.fill(cx, "order-size", "0.001");
     h.click(cx, "order-submit");
@@ -1094,7 +1211,7 @@ async fn mid_inserts_the_book_mid(cx: &mut TestAppContext) {
     };
     send_btc(&h, Some("100000.5"));
     h.settle(cx);
-    h.click(cx, "order-type-limit");
+    h.choose_order_type(cx, "order-type-limit");
     let label = h.label(cx, "order-limit-price-mid").expect("a Mid button");
     assert!(label.starts_with("Mid 100000.5"), "{label}");
     h.click(cx, "order-limit-price-mid");
@@ -1117,7 +1234,7 @@ async fn mid_inserts_the_book_mid(cx: &mut TestAppContext) {
 async fn twap_fields_show_the_duration_that_is_signed(cx: &mut TestAppContext) {
     let h = open(cx, "twap-minutes", Network::Testnet);
     h.connect(cx);
-    h.click(cx, "order-type-twap");
+    h.choose_order_type(cx, "order-type-twap");
     h.fill(cx, "order-twap-hours", "");
     h.fill(cx, "order-twap-minutes", "90");
     assert_eq!(h.input_text(cx, "order-twap-minutes"), "59");
