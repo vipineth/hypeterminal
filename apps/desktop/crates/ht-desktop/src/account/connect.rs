@@ -276,9 +276,9 @@ impl AccountDialog {
                 .disabled(checking)
                 .on_click(cx.listener(move |this, _, window, cx| this.set_mode(mode, window, cx)))
         };
-        let hint = |text: String| {
+        let hint = |id: &'static str, text: String| {
             div()
-                .id("connect-instructions")
+                .id(id)
                 .aria_label(text.clone())
                 .test_support()
                 .text_xs()
@@ -289,14 +289,14 @@ impl AccountDialog {
         let fields = match self.mode {
             Mode::Link => v_flex()
                 .gap_2()
-                .child(hint(format!(
+                .child(hint("connect-instructions", format!(
                     "On the HypeTerminal website, switch to {network} and choose Link desktop app from the account menu. Copy the link and paste it here."
                 )))
                 .child(Input::new(&self.link).id("connect-link").small()
                     .text_xs().min_h(px(32.)).disabled(checking)),
             Mode::ApiWallet => v_flex()
                 .gap_2()
-                .child(hint(format!(
+                .child(hint("connect-instructions", format!(
                     "Use an API wallet approved for {network}. Never enter your main wallet’s private key."
                 )))
                 .child(div().text_xs().pt_1().child("Account address"))
@@ -328,10 +328,13 @@ impl AccountDialog {
                     .text_color(theme.danger)
                     .child(error)
             }))
-            .child(hint(format!(
-                "{} It can place trades but can’t withdraw funds.",
-                self.storage_label(cx)
-            )))
+            .child(hint(
+                "connect-storage",
+                format!(
+                    "{} It can place trades but can’t withdraw funds.",
+                    self.storage_label(cx)
+                ),
+            ))
             .child(
                 Button::new("connect-submit")
                     .primary()
