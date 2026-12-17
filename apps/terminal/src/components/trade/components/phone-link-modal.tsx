@@ -1,3 +1,4 @@
+import type { HyperliquidEnv } from "@hypeterminal/hl-react";
 import {
 	AdaptiveModal,
 	Button,
@@ -8,9 +9,11 @@ import {
 	ModalTitle,
 } from "@hypeterminal/ui";
 import { t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { CheckIcon, CopyIcon, ShieldWarningIcon, SpinnerGapIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
+import type { Address } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { useConnection } from "wagmi";
 import {
@@ -36,18 +39,45 @@ type LinkState =
 	| { status: "ready"; url: string; qrDataUrl: string | null; validUntil: number }
 	| { status: "error"; message: string };
 
-function formatExpiry(validUntil: number): string {
-	return new Date(validUntil).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+function formatExpiry(validUntil: number, locale: string): string {
+	return new Date(validUntil).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
 }
 
 export function PhoneLinkModal({ device, open, onOpenChange }: Props) {
 	const { address } = useConnection();
 	const { env } = useHyperliquid();
+	return (
+		<AdaptiveModal open={open && !!address} onOpenChange={onOpenChange} size="sm">
+			{open && address && (
+				<LinkSession
+					key={`${device}:${env}:${address}`}
+					device={device}
+					address={address}
+					env={env}
+					onOpenChange={onOpenChange}
+				/>
+			)}
+		</AdaptiveModal>
+	);
+}
+
+// A wallet approval can finish after closing the dialog or changing accounts.
+// Keep its trading link inside the session that requested it.
+function LinkSession({
+	device,
+	address,
+	env,
+	onOpenChange,
+}: Omit<Props, "open"> & { address: Address; env: HyperliquidEnv }) {
+	const { i18n } = useLingui();
 	const approveAgent = useExchange("approveAgent");
 	const [state, setState] = useState<LinkState>({ status: "idle" });
 	const { copied, copy } = useCopyToClipboard();
 	const variant = LINK_DEVICES[device];
-	const expiryLabel = formatExpiry(state.status === "ready" ? state.validUntil : Date.now() + PHONE_LINK_VALIDITY_MS);
+	const expiryLabel = formatExpiry(
+		state.status === "ready" ? state.validUntil : Date.now() + PHONE_LINK_VALIDITY_MS,
+		i18n.locale,
+	);
 	const text = variant.copy(expiryLabel);
 	const DeviceIcon = variant.icon;
 
@@ -55,24 +85,16 @@ export function PhoneLinkModal({ device, open, onOpenChange }: Props) {
 
 	useEffect(() => {
 		if (shownQrUntil === null) return;
-		const timer = window.setTimeout(() => {
-			setState({ status: "idle" });
-			onOpenChange(false);
-		}, PHONE_LINK_QR_VISIBLE_MS);
+		const timer = window.setTimeout(() => onOpenChange(false), PHONE_LINK_QR_VISIBLE_MS);
 		return () => window.clearTimeout(timer);
 	}, [shownQrUntil, onOpenChange]);
 
-	function handleOpenChange(nextOpen: boolean) {
-		if (!nextOpen) setState({ status: "idle" });
-		onOpenChange(nextOpen);
-	}
-
 	async function handleCreate() {
-		if (!address) return;
+		if (state.status === "approving") return;
 		setState({ status: "approving" });
-		const agentKey = generatePrivateKey();
-		const validUntil = Date.now() + PHONE_LINK_VALIDITY_MS;
 		try {
+			const agentKey = generatePrivateKey();
+			const validUntil = Date.now() + PHONE_LINK_VALIDITY_MS;
 			await approveAgent.mutateAsync({
 				agentAddress: privateKeyToAccount(agentKey).address,
 				agentName: linkAgentName(device, validUntil),
@@ -91,7 +113,7 @@ export function PhoneLinkModal({ device, open, onOpenChange }: Props) {
 	}
 
 	return (
-		<AdaptiveModal open={open} onOpenChange={handleOpenChange} size="sm">
+		<>
 			<ModalHeader>
 				<div className="flex items-center gap-2">
 					<DeviceIcon className="size-4 text-brand" weight="duotone" aria-hidden />
@@ -150,7 +172,7 @@ export function PhoneLinkModal({ device, open, onOpenChange }: Props) {
 						intent="brand"
 						size="sm"
 						onClick={handleCreate}
-						disabled={state.status === "approving" || !address}
+						disabled={state.status === "approving"}
 						iconLeft={
 							state.status === "approving" ? (
 								<SpinnerGapIcon className="size-3.5 animate-spin" />
@@ -163,6 +185,6 @@ export function PhoneLinkModal({ device, open, onOpenChange }: Props) {
 					</Button>
 				</ModalFooter>
 			)}
-		</AdaptiveModal>
+		</>
 	);
 }

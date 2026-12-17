@@ -319,7 +319,7 @@ msgstr ""
 
 #: src/config/phone-link.ts:59
 msgid "Anyone with this link can trade this account until {expiryLabel}. It cannot withdraw or send funds. Do not share it. Linking another desktop app replaces this one."
-msgstr ""
+msgstr "Toute personne disposant de ce lien peut passer des ordres sur ce compte jusqu’au {expiryLabel}. Le lien ne permet ni retrait ni transfert de fonds. Ne le partagez pas. Associer une autre application de bureau remplacera ce lien."
 
 #: src/components/trade/header/top-nav.tsx:
 #~ msgid "API"
@@ -335,15 +335,15 @@ msgstr ""
 
 #: src/config/phone-link.ts:60
 msgid "Approve and create link"
-msgstr ""
+msgstr "Approuver et créer le lien"
 
 #: src/config/phone-link.ts:45
 msgid "Approve and show QR"
 msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:162
+#: src/components/trade/components/phone-link-modal.tsx:184
 msgid "Approve in wallet..."
-msgstr ""
+msgstr "Confirmez dans votre portefeuille…"
 
 #: src/components/trade/positions/balances-tab.tsx:213
 #: src/components/trade/positions/funding-tab.tsx:78
@@ -846,10 +846,10 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:120
+#: src/components/trade/components/phone-link-modal.tsx:142
 #: src/components/trade/components/wallet-modal.tsx:484
 msgid "Copied"
-msgstr ""
+msgstr "Copié"
 
 #: src/hooks/ui/use-copy-to-clipboard.ts:13
 msgid "Copied to clipboard"
@@ -871,10 +871,10 @@ msgstr "Copier l'adresse"
 #~ msgid "Copy code"
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:120
+#: src/components/trade/components/phone-link-modal.tsx:142
 #: src/components/trade/components/wallet-modal.tsx:484
 msgid "Copy link"
-msgstr ""
+msgstr "Copier le lien"
 
 #: src/components/trade/components/mobile-agent-sync-modal.tsx:452
 #~ msgid "Copy phone link"
@@ -898,7 +898,7 @@ msgstr ""
 
 #: src/config/phone-link.ts:61
 msgid "Could not link the desktop app."
-msgstr ""
+msgstr "Impossible d’associer l’application de bureau."
 
 #: src/routes/link.tsx:78
 msgid "Could not link this phone. Try scanning the QR again."
@@ -1538,6 +1538,10 @@ msgstr ""
 #~ msgid "Importing..."
 #~ msgstr ""
 
+#: src/config/phone-link.ts:58
+msgid "In HypeTerminal desktop, choose Connect Wallet, then Web link, and paste the link."
+msgstr "Dans HypeTerminal pour ordinateur, sélectionnez « Connect Wallet », puis « Web link », et collez le lien."
+
 #: src/components/trade/tradebox/account-panel.tsx:
 #~ msgid "In Orders"
 #~ msgstr ""
@@ -1723,7 +1727,7 @@ msgstr ""
 #: src/components/trade/header/user-menu.tsx:123
 #: src/config/phone-link.ts:55
 msgid "Link desktop app"
-msgstr ""
+msgstr "Associer l’application de bureau"
 
 #: src/components/trade/components/wallet-modal.tsx:133
 msgid "Link desktop wallet"
@@ -2638,8 +2642,8 @@ msgstr ""
 #~ msgstr ""
 
 #: src/config/phone-link.ts:58
-msgid "Paste the link into HypeTerminal desktop under Connect, Web link."
-msgstr ""
+#~ msgid "Paste the link into HypeTerminal desktop under Connect, Web link."
+#~ msgstr ""
 
 #: src/components/trade/components/wallet-modal.tsx:448
 #: src/components/trade/components/wallet-modal.tsx:451
@@ -2718,7 +2722,7 @@ msgstr ""
 #~ msgid "Phone link QR"
 #~ msgstr ""
 
-#: src/components/trade/components/phone-link-modal.tsx:108
+#: src/components/trade/components/phone-link-modal.tsx:130
 msgid "Phone link QR code"
 msgstr ""
 
@@ -3961,7 +3965,7 @@ msgstr "Historique des transactions"
 
 #: src/config/phone-link.ts:56
 msgid "Trade this account from HypeTerminal desktop without connecting your wallet there."
-msgstr ""
+msgstr "Passez des ordres sur ce compte depuis HypeTerminal pour ordinateur sans y connecter votre portefeuille."
 
 #: src/config/phone-link.ts:41
 msgid "Trade this account from your phone without connecting your wallet there."
@@ -4415,7 +4419,7 @@ msgstr ""
 
 #: src/config/phone-link.ts:57
 msgid "Your wallet signs once to approve a trading key for the desktop app, then you can copy its link."
-msgstr ""
+msgstr "Signez une fois avec votre portefeuille pour autoriser une clé de trading pour l’application de bureau. Vous pourrez ensuite copier le lien."
 
 #: src/config/phone-link.ts:42
 msgid "Your wallet signs once to approve a trading key for your phone, then this window shows a QR."

@@ -31,7 +31,7 @@ describe("link devices", () => {
 	it("tells the desktop user where to paste the link and when it stops working", () => {
 		const text = LINK_DEVICES.desktop.copy("Jan 1, 2027");
 		expect(text.title).toBe("Link desktop app");
-		expect(text.instructions).toContain("Connect, Web link");
+		expect(text.instructions).toContain("Connect Wallet, then Web link");
 		expect(text.warning).toContain("Jan 1, 2027");
 		expect(text.warning).toContain("cannot withdraw");
 	});
