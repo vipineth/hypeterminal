@@ -61,17 +61,20 @@ function inputOf(value: unknown): Input {
 
 // ----- order book -----
 
-// Mirrors orderbook-row.tsx: depth bar width and the three cell strings.
+// Feed quote amounts to the web accumulator so each level contributes at its own price.
+function quoteLevel(level: RawBookLevel): RawBookLevel {
+	return { ...level, sz: String(Number(level.px) * Number(level.sz)) };
+}
+
+// Depth bar width and the three cell strings.
 function rowView(level: BookLevel, maxTotal: number, priceDecimals: number, showInQuote: boolean, szDecimals: number) {
 	const depthPct = maxTotal > 0 ? (level.total / maxTotal) * 100 : 0;
-	const sizeValue = showInQuote ? level.size * level.price : level.size;
-	const totalValue = showInQuote ? level.total * level.price : level.total;
 	const displayDecimals = showInQuote ? 2 : szDecimals;
 	return {
 		depthPct: num(depthPct),
 		price: formatNumber(level.price, priceDecimals),
-		size: formatNumber(sizeValue, { decimals: displayDecimals, compact: true }),
-		total: formatNumber(totalValue, { decimals: displayDecimals, compact: true }),
+		size: formatNumber(level.size, { decimals: displayDecimals, compact: true }),
+		total: formatNumber(level.total, { decimals: displayDecimals, compact: true }),
 	};
 }
 
@@ -123,18 +126,22 @@ function bookCase(name: string, book: Book, markPx: string | undefined) {
 	});
 	const bids = processLevels(rawBids);
 	const asks = processLevels(rawAsks);
-	const maxTotal = getMaxTotal(bids, asks);
+	const quoteBids = processLevels(rawBids.map(quoteLevel));
+	const quoteAsks = processLevels(rawAsks.map(quoteLevel));
 	const rows = [];
 	for (const priceDecimals of priceDecimalsList) {
 		for (const szDecimals of SZ_DECIMALS) {
 			for (const showInQuote of [false, true]) {
 				if (showInQuote && szDecimals !== 0) continue;
+				const bidRows = showInQuote ? quoteBids : bids;
+				const askRows = showInQuote ? quoteAsks : asks;
+				const maxTotal = getMaxTotal(bidRows, askRows);
 				rows.push({
 					priceDecimals,
 					szDecimals,
 					showInQuote,
-					bids: bids.map((level) => rowView(level, maxTotal, priceDecimals, showInQuote, szDecimals)),
-					asks: asks.map((level) => rowView(level, maxTotal, priceDecimals, showInQuote, szDecimals)),
+					bids: bidRows.map((level) => rowView(level, maxTotal, priceDecimals, showInQuote, szDecimals)),
+					asks: askRows.map((level) => rowView(level, maxTotal, priceDecimals, showInQuote, szDecimals)),
 				});
 			}
 		}

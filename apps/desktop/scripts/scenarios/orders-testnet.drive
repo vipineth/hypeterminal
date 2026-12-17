@@ -23,6 +23,8 @@ key escape
 wait 500
 # An ALO limit buy at half the mid: it rests and cannot fill.
 click id:tab-open-orders
+click id:order-type
+wait 300
 click id:order-type-limit
 wait 300
 click id:order-limit-price
@@ -31,6 +33,8 @@ click id:order-size
 type $HT_DRIVE_MIN_SIZE
 # A screen shorter than the 900 pt window leaves TIF and the button below the fold.
 scroll id:order-entry 0 -600
+wait 300
+click id:order-tif
 wait 300
 click id:order-tif-alo
 wait 3000

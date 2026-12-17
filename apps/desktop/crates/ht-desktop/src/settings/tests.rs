@@ -364,7 +364,7 @@ async fn the_menu_item_and_the_gear_open_settings(cx: &mut TestAppContext) {
 async fn the_quote_switch_and_the_book_share_one_setting(cx: &mut TestAppContext) {
     let h = open(cx, "quote");
     h.on(cx, |window, _| {
-        assert_eq!(label(window, "book-size-unit"), "SIZE (BTC)")
+        assert_eq!(label(window, "book-size-unit"), "Size (BTC)")
     });
     h.open_settings(cx).await;
     h.on(cx, |window, cx| {
@@ -375,7 +375,7 @@ async fn the_quote_switch_and_the_book_share_one_setting(cx: &mut TestAppContext
     assert_eq!(h.store.load().show_orderbook_in_quote, Some(true));
     h.on(cx, |window, cx| {
         assert_eq!(window.find("settings-book-quote").checked(), Some(true));
-        assert_eq!(label(window, "book-size-unit"), "SIZE (USDC)");
+        assert_eq!(label(window, "book-size-unit"), "Size (USDC)");
         window.press("escape", cx);
     });
     cx.wait_for(h.window, WAIT, |window, _| dialogs(window) == 0)
@@ -385,7 +385,7 @@ async fn the_quote_switch_and_the_book_share_one_setting(cx: &mut TestAppContext
     cx.run_until_parked();
     assert_eq!(h.store.load().show_orderbook_in_quote, Some(false));
     h.on(cx, |window, _| {
-        assert_eq!(label(window, "book-size-unit"), "SIZE (BTC)")
+        assert_eq!(label(window, "book-size-unit"), "Size (BTC)")
     });
 }
 
@@ -455,6 +455,19 @@ async fn typing_a_slippage_saves_it_within_the_web_range(cx: &mut TestAppContext
         "9",
         "what is typed stays while it means the saved value"
     );
+    h.on(cx, |window, cx| {
+        assert!(window.try_find("settings-effective-slippage").is_some());
+        window.press("enter", cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        field(&h, cx),
+        "5",
+        "committing displays the effective value"
+    );
+    h.on(cx, |window, _| {
+        assert!(window.try_find("settings-effective-slippage").is_none())
+    });
 
     // A click a quarter of the way along the slider writes the same setting, and the field
     // follows it.
@@ -483,12 +496,13 @@ async fn typing_a_slippage_saves_it_within_the_web_range(cx: &mut TestAppContext
 #[gpui_kit::test]
 async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) {
     let h = open(cx, "network");
+    cx.simulate_window_resize(h.window, size(px(1680.), px(900.)));
     let account = short_address(&Address::parse(ACCOUNT).unwrap());
     h.on(cx, |window, _| {
         assert_eq!(label(window, "market-price"), "$100,000");
         assert_eq!(
             label(window, "account-button"),
-            "Connect",
+            "Connect Wallet",
             "the saved agent is testnet's"
         );
         assert!(window.try_find("testnet-banner").is_none());
@@ -595,7 +609,7 @@ async fn switching_network_rebuilds_on_the_new_network(cx: &mut TestAppContext) 
     assert!(h.backend.started.borrow()[1].markets.is_closed());
     h.on(cx, |window, _| {
         assert_eq!(label(window, "market-price"), "$100,000");
-        assert_eq!(label(window, "account-button"), "Connect");
+        assert_eq!(label(window, "account-button"), "Connect Wallet");
         assert!(window.try_find("testnet-banner").is_none());
     });
     assert_eq!(h.store.load().account.unwrap().network, "testnet");

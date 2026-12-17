@@ -163,6 +163,16 @@ impl Tab {
         }
     }
 
+    /// Keep the column proportions usable at the smallest window size.
+    pub fn table_width(self) -> f32 {
+        match self {
+            Tab::Positions => 960.,
+            Tab::OpenOrders | Tab::Twap | Tab::OrderHistory => 940.,
+            Tab::TradeHistory => 860.,
+            Tab::Balances | Tab::FundingHistory => 740.,
+        }
+    }
+
     /// Two-line cells need the taller row.
     pub fn row_height(self) -> f32 {
         match self {
@@ -661,7 +671,7 @@ fn position_row(
             ),
             pnl_tone,
         ),
-        tpsl_cell(tpsl, price_decimals).on_click(tpsl_action),
+        tpsl_cell(tpsl, price_decimals, can_write).on_click(tpsl_action),
         Cell::buttons(
             vec![(if busy { "Closing..." } else { "Close" }, close_action)],
             writes.off_reason(),
@@ -670,7 +680,7 @@ fn position_row(
 }
 
 /// `renderTpSlContent`: both prices, one of them, or `Add`.
-fn tpsl_cell(info: Option<TpSlOrderInfo>, price_decimals: Option<u32>) -> Cell {
+fn tpsl_cell(info: Option<TpSlOrderInfo>, price_decimals: Option<u32>, can_write: bool) -> Cell {
     let tp = info.and_then(|info| info.tp_price).filter(|px| *px != 0.0);
     let sl = info.and_then(|info| info.sl_price).filter(|px| *px != 0.0);
     let part = |value: f64, tone| Part::new(price(NumInput::Num(value), price_decimals), tone);
@@ -682,6 +692,7 @@ fn tpsl_cell(info: Option<TpSlOrderInfo>, price_decimals: Option<u32>) -> Cell {
         ],
         (Some(tp), None) => vec![part(tp, Tone::Success)],
         (None, Some(sl)) => vec![part(sl, Tone::Error)],
+        (None, None) if !can_write => return Cell::text("—", Tone::Muted),
         (None, None) => vec![Part::new("Add", Tone::Muted)],
     };
     // The web marks both prices with a pencil, one with a plus, and `Add` with a plus before it.
@@ -692,7 +703,7 @@ fn tpsl_cell(info: Option<TpSlOrderInfo>, price_decimals: Option<u32>) -> Cell {
     };
     let cell = Cell {
         parts,
-        icon,
+        icon: icon.filter(|_| can_write),
         ..Cell::text("", Tone::Default)
     };
     if tp.is_some() && sl.is_some() {

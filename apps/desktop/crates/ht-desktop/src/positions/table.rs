@@ -300,7 +300,8 @@ pub fn header(columns: &[Column], mut first: Option<AnyElement>, cx: &App) -> Di
         .bg(theme::tokens(cx).fill_weaker.hsla())
         .border_b_1()
         .border_color(theme.border)
-        .text_xs()
+        .text_size(px(10.))
+        .font_weight(FontWeight::MEDIUM)
         .text_color(theme.muted_foreground)
         .children(columns.iter().enumerate().map(|(i, column)| {
             let cell = div()
@@ -350,7 +351,7 @@ pub fn row(
             .items_center()
             .when(index % 2 == 1, |row| row.bg(tokens.bg_alternate.hsla()))
             .hover(|row| row.bg(tokens.fill_hover.hsla()))
-            .text_xs()
+            .text_size(px(11.))
             .children(
                 cells
                     .iter()
@@ -443,7 +444,7 @@ fn render_cell(index: usize, cell: &Cell, column: &Column, on_action: &OnAction,
                 .map(|part| {
                     div()
                         .truncate()
-                        .when(cell.strong, |text| text.font_weight(FontWeight::SEMIBOLD))
+                        .when(cell.strong, |text| text.font_weight(FontWeight::MEDIUM))
                         .text_color(part.tone.color(cx))
                         .child(part.text.clone())
                 }),

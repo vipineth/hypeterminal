@@ -5,6 +5,7 @@ wait 8000
 move id:market-button label:BTC-USDC
 key cmd-k
 wait 300
+move id:quick-search
 type eth
 wait 300
 screenshot $OUT/market-select-search.png
@@ -21,7 +22,7 @@ wait 300
 move id:market-button label:SOL-USDC
 screenshot $OUT/market-select.png
 # Builder-dex (HIP-3) markets load too.
-key cmd-k
+click id:market-button
 wait 300
 click id:scope-builders-perp
 wait 300

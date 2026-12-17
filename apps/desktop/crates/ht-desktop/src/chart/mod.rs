@@ -7,6 +7,7 @@ mod plot;
 mod series;
 mod stats;
 mod viewport;
+mod volume;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -14,7 +15,7 @@ use std::rc::Rc;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dock::{BasePanel, Panel, PanelEvent};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
-use gpui_kit::component::{ActiveTheme as _, Selectable as _, Sizable as _, h_flex};
+use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use ht_core::market::Market;
@@ -30,16 +31,16 @@ use feed::CandleUpdate;
 #[cfg(test)]
 pub use feed::{CandleStream, CandleUpdate};
 use feed::{INTERVALS, Interval, default_interval};
-use overlay::{LINE_TAG_HEIGHT, PriceLine, place, price_lines};
+use overlay::{LINE_TAG_HEIGHT, PriceLine, price_lines};
 use plot::{ChartType, Colors, Layout, Scene};
-use series::{Bar, Merge, Series};
+use series::{Merge, Series};
 use stats::FrameStats;
 use viewport::Viewport;
 
 use crate::markets::{FRAME, Markets};
 use crate::store::SelectedMarket;
-use crate::theme;
 use crate::user::AccountData;
+use crate::{icons, theme};
 
 actions!(chart, [ZoomIn, ZoomOut, BackToLatest]);
 
@@ -252,7 +253,7 @@ impl Chart {
     }
 
     fn width(&self) -> f32 {
-        (self.canvas.get().size.width.as_f32() - plot::PRICE_AXIS_WIDTH).max(1.)
+        (self.canvas.get().size.width.as_f32() - plot::price_axis_width(self.series.bars())).max(1.)
     }
 
     fn load_older_if_near_the_edge(&mut self) {
@@ -326,9 +327,10 @@ impl Chart {
         let theme = cx.theme();
         let tokens = theme::tokens(cx);
         Colors {
+            averages: volume::colors(theme.mode.is_dark()),
             up: tokens.market_up.hsla(),
             down: tokens.market_down.hsla(),
-            grid: theme.border.opacity(0.5),
+            grid: theme.border.opacity(0.72),
             axis_line: theme.border,
             axis_text: theme.muted_foreground,
             crosshair: theme.muted_foreground.opacity(0.6),
@@ -360,6 +362,7 @@ impl Chart {
         } else {
             "More"
         };
+        let theme = cx.theme();
         let current = self.interval;
         let chart_type = self.chart_type;
         let this = cx.entity().downgrade();
@@ -367,9 +370,11 @@ impl Chart {
         h_flex()
             .id("chart-toolbar")
             .flex_none()
-            .h(px(32.))
-            .px_2()
-            .gap_0p5()
+            .h(px(33.))
+            .pl_2()
+            .pr(px(34.))
+            .overflow_x_scroll()
+            .gap_1()
             .border_b_1()
             .border_color(cx.theme().border)
             .children(starred.map(|interval| {
@@ -379,8 +384,24 @@ impl Chart {
                 )))
                 .ghost()
                 .xsmall()
-                .label(interval.label)
-                .selected(self.interval == interval)
+                .px_1p5()
+                .h(px(24.))
+                .accessibility_label(interval.label)
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(if current == interval {
+                            theme.foreground
+                        } else {
+                            theme.muted_foreground
+                        })
+                        .font_weight(if current == interval {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::NORMAL
+                        })
+                        .child(interval.label),
+                )
                 .aria_selected(self.interval == interval)
                 .on_click(cx.listener(move |this, _, _, cx| this.set_interval(interval, cx)))
             }))
@@ -388,9 +409,18 @@ impl Chart {
                 Button::new("chart-interval-more")
                     .ghost()
                     .xsmall()
-                    .label(more_label)
-                    .dropdown_caret(true)
-                    .selected(more_active)
+                    .px_1()
+                    .h(px(24.))
+                    .accessibility_label(more_label)
+                    .tooltip("More intervals")
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .text_xs()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .when(more_active, |label| label.child(more_label))
+                            .child(icons::caret_down(12., theme.muted_foreground)),
+                    )
                     .aria_selected(more_active)
                     .dropdown_menu(move |menu, _, _| {
                         INTERVALS.iter().filter(|interval| !interval.starred).fold(
@@ -416,8 +446,17 @@ impl Chart {
                 Button::new("chart-type")
                     .ghost()
                     .xsmall()
-                    .label(chart_type.label())
-                    .dropdown_caret(true)
+                    .px_1()
+                    .h(px(24.))
+                    .accessibility_label(chart_type.label())
+                    .child(
+                        h_flex()
+                            .gap_0p5()
+                            .text_xs()
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(chart_type.label())
+                            .child(icons::caret_down(11., theme.muted_foreground)),
+                    )
                     .tooltip("Chart type")
                     .dropdown_menu(move |menu, _, _| {
                         ChartType::ALL.iter().fold(menu, |menu, kind| {
@@ -437,24 +476,18 @@ impl Chart {
     }
 
     /// The candle the legend reads: the one under the pointer, else the latest.
-    fn legend_bar(&self, layout: Option<&Layout>) -> Option<(Bar, bool)> {
-        let bars = self.series.bars();
-        let hovered = layout
-            .zip(self.pointer)
-            .and_then(|(layout, pointer)| layout.candle_at(&self.viewport, pointer, bars.len()));
-        match hovered {
-            Some(index) => Some((bars[index], true)),
-            None => bars.last().map(|bar| (*bar, false)),
-        }
+    fn legend_index(&self, layout: Option<&Layout>) -> Option<usize> {
+        let n = self.series.bars().len();
+        layout
+            .zip(self.pointer.filter(|_| self.drag_x.is_none()))
+            .and_then(|(layout, pointer)| layout.candle_at(&self.viewport, pointer, n))
+            .or_else(|| n.checked_sub(1))
     }
 
-    fn legend(
-        &self,
-        label: String,
-        layout: Option<&Layout>,
-        cx: &App,
-    ) -> Option<impl IntoElement + use<>> {
-        let (bar, _) = self.legend_bar(layout)?;
+    fn legend(&self, layout: Option<&Layout>, cx: &App) -> Option<impl IntoElement + use<>> {
+        let index = self.legend_index(layout)?;
+        let bar = self.series.bars()[index];
+        let width = layout.map_or(0., Layout::width);
         let decimals = self.price_decimals(cx);
         let theme = cx.theme();
         let tokens = theme::tokens(cx);
@@ -487,27 +520,85 @@ impl Chart {
                 .aria_label(readout)
                 .test_support()
                 .absolute()
-                .top_1()
-                .left_2()
-                .gap_2()
-                .text_xs()
-                .child(
-                    div()
-                        .text_color(theme.foreground)
-                        .child(format!("{label} · {}", self.interval.label)),
+                .top(px(7.))
+                .left_3()
+                .right(px(plot::price_axis_width(self.series.bars()) + 4.))
+                .gap(px(if width > 440. { 15. } else { 9. }))
+                .text_size(px(10.))
+                .line_height(px(14.))
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .when(width >= 410., |row| {
+                    row.child(div().text_color(muted).child(time))
+                })
+                .children(
+                    values
+                        .into_iter()
+                        .filter(|(name, _)| width >= 288. || *name == "C")
+                        .map(|(name, value)| {
+                            h_flex()
+                                .gap_0p5()
+                                .child(div().text_color(muted).child(name))
+                                .child(div().text_color(color).child(value))
+                        }),
                 )
-                .child(div().text_color(muted).child(time))
-                .children(values.into_iter().map(|(name, value)| {
-                    h_flex()
-                        .gap_1()
-                        .child(div().text_color(muted).child(name))
-                        .child(div().text_color(color).child(value))
-                }))
-                .child(
-                    h_flex()
-                        .gap_1()
-                        .child(div().text_color(muted).child("Vol"))
-                        .child(div().text_color(muted).child(volume)),
+                .when(width >= 350. || width < 288., |row| {
+                    row.child(
+                        h_flex()
+                            .gap_1()
+                            .text_color(muted)
+                            .child("Vol")
+                            .child(volume),
+                    )
+                }),
+        )
+    }
+
+    fn volume_legend(&self, layout: &Layout, cx: &App) -> Option<impl IntoElement + use<>> {
+        if layout.volume.size.height < px(42.) || layout.width() < 260. {
+            return None;
+        }
+        let index = self.legend_index(Some(layout))?;
+        let values = volume::at(self.series.bars(), index);
+        let colors = volume::colors(cx.theme().mode.is_dark());
+        let candle = self.series.bars()[index];
+        let ink = self.colors(cx);
+        let color = if candle.is_up() { ink.up } else { ink.down };
+        let text = values
+            .into_iter()
+            .enumerate()
+            .map(|(i, value)| {
+                let value = value.map_or_else(|| "–".to_owned(), volume::amount);
+                (format!("MA{} {value}", volume::PERIODS[i]), colors[i])
+            })
+            .chain([(format!("VOLUME {}", volume::amount(candle.volume)), color)])
+            .collect::<Vec<_>>();
+        let readout = text
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>()
+            .join(" · ");
+        let wide = layout.width() >= 430.;
+        Some(
+            h_flex()
+                .id("chart-volume-legend")
+                .aria_label(readout)
+                .test_support()
+                .absolute()
+                .left_3()
+                .right(layout.price_axis.size.width + px(4.))
+                .top(layout.volume.top() - self.canvas.get().top() + px(7.))
+                .gap(px(if wide { 15. } else { 9. }))
+                .text_size(px(10.))
+                .line_height(px(14.))
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .when(wide, |row| row.child("VOL(5,10,20)"))
+                .children(
+                    text.into_iter()
+                        .enumerate()
+                        .filter(|(i, _)| *i < volume::PERIODS.len() || layout.width() >= 340.)
+                        .map(|(_, (label, color))| div().text_color(color).child(label)),
                 ),
         )
     }
@@ -536,7 +627,8 @@ impl Chart {
                 .items_center()
                 .px_1()
                 .rounded(px(2.))
-                .text_xs()
+                .text_size(px(10.))
+                .whitespace_nowrap()
                 .bg(theme.foreground)
                 .text_color(theme.background)
                 .child(text)
@@ -547,7 +639,14 @@ impl Chart {
             tags.push(
                 tag("chart-crosshair-price", price)
                     .left(layout.price_axis.origin.x - origin.x + px(1.))
-                    .top(pointer.y - origin.y - px(plot::PRICE_TAG_HEIGHT / 2.))
+                    .top(
+                        (pointer.y - origin.y - px(plot::PRICE_TAG_HEIGHT / 2.))
+                            .max(px(0.))
+                            .min(
+                                (layout.candles.size.height - px(plot::PRICE_TAG_HEIGHT))
+                                    .max(px(0.)),
+                            ),
+                    )
                     .into_any_element(),
             );
         }
@@ -555,7 +654,11 @@ impl Chart {
         let time = legend_time(self.local_ms(self.series.bars()[index].time));
         tags.push(
             tag("chart-crosshair-time", time)
-                .left(x - px(44.))
+                .left(
+                    (x - px(44.))
+                        .min(layout.candles.size.width - px(90.))
+                        .max(px(0.)),
+                )
                 .top(layout.time_axis.origin.y - origin.y + px(3.))
                 .into_any_element(),
         );
@@ -580,40 +683,47 @@ impl Chart {
 
     /// Each line's tag at the right of the candle pane, as on the web: `chart-line-position`,
     /// `chart-line-liquidation` and `chart-line-order-<n>` in the open orders' order.
-    fn line_tags(&self, layout: &Layout, cx: &App) -> Vec<AnyElement> {
-        let lines = self.price_lines(cx);
-        let prices: Vec<f64> = lines.iter().map(|line| line.price).collect();
-        let theme = cx.theme();
+    fn line_tags(
+        &self,
+        layout: &Layout,
+        lines: &[PriceLine],
+        visible: &[(usize, overlay::Placed)],
+        cx: &App,
+    ) -> Vec<AnyElement> {
+        if lines.is_empty() || layout.candles.size.height < px(LINE_TAG_HEIGHT) {
+            return Vec::new();
+        }
         let tokens = theme::tokens(cx);
         let origin = self.canvas.get().origin;
-        let right = self.canvas.get().right() - layout.candles.right() + px(4.);
-        let mut orders = 0;
-        let mut tags = lines
-            .iter()
-            .zip(place(layout, &prices))
-            .map(|(line, placed)| {
-                let stacked = placed.y != layout.y_of(line.price);
-                let id = match line.kind {
-                    overlay::LineKind::Position => SharedString::from("chart-line-position"),
-                    overlay::LineKind::Liquidation => "chart-line-liquidation".into(),
-                    overlay::LineKind::Order => {
-                        orders += 1;
-                        format!("chart-line-order-{}", orders - 1).into()
-                    }
-                };
-                let color = if line.buy {
-                    tokens.market_up.hsla()
-                } else {
-                    tokens.market_down.hsla()
-                };
-                let arrow = placed.edge.map(|edge| edge.arrow());
-                let text: SharedString = arrow
-                    .into_iter()
-                    .chain([line.label.as_str(), line.price_text.as_str()])
-                    .collect::<Vec<_>>()
-                    .join(" ")
-                    .into();
-                let tag = h_flex()
+        let right = self.canvas.get().right() - layout.candles.right() + px(plot::LEVEL_GUTTER);
+        let overflow = lines.len() - visible.len();
+        let mut order_index = 0;
+        let mut tags = Vec::with_capacity(visible.len() + 1);
+        for &(index, placed) in visible {
+            let line = &lines[index];
+            let id = match line.kind {
+                overlay::LineKind::Position => SharedString::from("chart-line-position"),
+                overlay::LineKind::Liquidation => "chart-line-liquidation".into(),
+                overlay::LineKind::Order => {
+                    let id = format!("chart-line-order-{order_index}");
+                    order_index += 1;
+                    id.into()
+                }
+            };
+            let color = if line.buy {
+                tokens.market_up.hsla()
+            } else {
+                tokens.market_down.hsla()
+            };
+            let arrow = placed.edge.map(|edge| edge.arrow());
+            let text: SharedString = arrow
+                .into_iter()
+                .chain([line.label.as_str(), line.price_text.as_str()])
+                .collect::<Vec<_>>()
+                .join(" ")
+                .into();
+            tags.push(
+                h_flex()
                     .id(id)
                     .aria_label(text)
                     .test_support()
@@ -621,33 +731,80 @@ impl Chart {
                     .right(right)
                     .top(placed.y - origin.y - px(LINE_TAG_HEIGHT / 2.))
                     .h(px(LINE_TAG_HEIGHT))
+                    .max_w(layout.candles.size.width * 0.6)
                     .px_1()
-                    .gap_2()
-                    .text_xs()
-                    .bg(theme.background)
+                    .gap_1()
+                    .text_size(px(10.))
+                    .line_height(px(14.))
+                    .whitespace_nowrap()
+                    .bg(theme::surface(cx))
                     .text_color(color)
+                    .when(line.kind == overlay::LineKind::Position, |tag| {
+                        tag.font_weight(FontWeight::SEMIBOLD)
+                            .border_1()
+                            .border_color(color.opacity(0.55))
+                            .rounded(px(3.))
+                    })
                     .children(arrow)
-                    .child(line.label.clone())
-                    .child(line.price_text.clone())
-                    .into_any_element();
-                (stacked, line.kind == overlay::LineKind::Position, tag)
-            })
-            .collect::<Vec<_>>();
-        // Painted last: tags stacked at an edge, which can reach over tags still on their lines,
-        // and above all the position's.
-        tags.sort_by_key(|(stacked, position, _)| (*stacked, *position));
-        tags.into_iter().map(|(_, _, tag)| tag).collect()
+                    .child(div().min_w_0().truncate().child(line.label.clone()))
+                    .child(
+                        div()
+                            .flex_none()
+                            .min_w(px(48.))
+                            .text_right()
+                            .child(line.price_text.clone()),
+                    )
+                    .into_any_element(),
+            );
+        }
+        if overflow > 0 {
+            let message = SharedString::from(format!("+{overflow} more levels"));
+            tags.push(
+                div()
+                    .id("chart-line-overflow")
+                    .aria_label(message.clone())
+                    .test_support()
+                    .absolute()
+                    .right(right)
+                    .top(layout.candles.bottom() - origin.y - px(LINE_TAG_HEIGHT))
+                    .h(px(LINE_TAG_HEIGHT))
+                    .px_1()
+                    .bg(theme::surface(cx))
+                    .text_size(px(10.))
+                    .text_color(cx.theme().muted_foreground)
+                    .child(message)
+                    .into_any_element(),
+            );
+        }
+        tags
     }
 
-    fn scene(&self, layout: Layout, cx: &App) -> Scene {
-        let lines = self.price_lines(cx);
-        let prices: Vec<f64> = lines.iter().map(|line| line.price).collect();
+    fn scene(
+        &self,
+        layout: Layout,
+        lines: &[PriceLine],
+        visible: &[(usize, overlay::Placed)],
+        cx: &App,
+    ) -> Scene {
         let tokens = theme::tokens(cx);
+        let leaders = visible
+            .iter()
+            .filter_map(|&(index, tag)| {
+                let line = &lines[index];
+                let level = layout.y_of(line.price);
+                let color = if line.buy {
+                    tokens.market_up.hsla()
+                } else {
+                    tokens.market_down.hsla()
+                };
+                (tag.edge.is_none() && (level - tag.y).abs() > px(1.))
+                    .then_some((tag.y, level, color))
+            })
+            .collect();
         let price_lines = lines
             .iter()
-            .zip(place(&layout, &prices))
-            .filter(|(_, placed)| placed.edge.is_none())
-            .map(|(line, _)| {
+            .filter(|line| (layout.low..=layout.high).contains(&line.price))
+            .map(|line| {
                 let color = if line.buy {
                     tokens.market_up.hsla()
                 } else {
@@ -664,6 +821,7 @@ impl Chart {
             .map(|bar| self.local_ms(bar.time))
             .collect();
         Scene {
+            volume: volume::Volume::new(bars, layout.visible.clone()),
             n: bars.len(),
             bars: on_screen,
             local_times,
@@ -674,6 +832,7 @@ impl Chart {
             last: bars.last().copied(),
             crosshair: self.pointer.filter(|_| self.drag_x.is_none()),
             price_lines,
+            leaders,
             colors: self.colors(cx),
             layout,
         }
@@ -723,6 +882,8 @@ impl Render for Chart {
             .market(&name)
             .map_or(name.to_string(), chart_label);
         let title: SharedString = format!("{label} {}", self.interval.label).into();
+        let lines = self.price_lines(cx);
+        self.viewport.has_labels = !lines.is_empty();
         let canvas_bounds = self.canvas.get();
         let has_bars = !self.series.bars().is_empty();
         let layout = (has_bars && canvas_bounds.size.width > px(0.))
@@ -734,10 +895,20 @@ impl Render for Chart {
                 self.drag_x.is_some(),
             )
         });
-        let legend = self.legend(label, layout.as_ref(), cx);
+        let legend = self.legend(layout.as_ref(), cx);
+        let volume_legend = layout
+            .as_ref()
+            .and_then(|layout| self.volume_legend(layout, cx));
+        let visible = layout
+            .as_ref()
+            .map(|layout| {
+                let last = self.series.bars().last().map_or(0., |bar| bar.close);
+                overlay::labels(layout, &lines, last)
+            })
+            .unwrap_or_default();
         let line_tags = layout
             .as_ref()
-            .map(|layout| self.line_tags(layout, cx))
+            .map(|layout| self.line_tags(layout, &lines, &visible, cx))
             .unwrap_or_default();
         let tags = layout
             .as_ref()
@@ -757,7 +928,7 @@ impl Render for Chart {
                     let bars = chart.series.bars();
                     (!bars.is_empty()).then(|| {
                         let layout = Layout::new(bounds, bars, &chart.viewport);
-                        chart.scene(layout, cx)
+                        chart.scene(layout, &lines, &visible, cx)
                     })
                 }
             },
@@ -802,7 +973,7 @@ impl Render for Chart {
             .size_full()
             .flex()
             .flex_col()
-            .bg(cx.theme().background)
+            .bg(theme::surface(cx))
             .child(self.toolbar(cx))
             .child(
                 div()
@@ -839,13 +1010,14 @@ impl Render for Chart {
                     .on_pinch(cx.listener(|this, event, _, cx| this.on_pinch(event, cx)))
                     .child(plot)
                     .children(legend)
+                    .children(volume_legend)
                     .children(line_tags)
                     .children(tags)
                     .when(behind, |plot| {
                         plot.child(
                             div()
                                 .absolute()
-                                .right(px(plot::PRICE_AXIS_WIDTH + 8.))
+                                .right(px(plot::price_axis_width(self.series.bars()) + 8.))
                                 .bottom(px(plot::TIME_AXIS_HEIGHT + 8.))
                                 .child(
                                     Button::new("chart-latest")

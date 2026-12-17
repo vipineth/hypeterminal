@@ -1,15 +1,31 @@
 # HypeTerminal desktop
 
-Native Hyperliquid trading terminal in Rust and GPUI Kit. Plan: `docs/plans/desktop-gpui.md`.
+Native Hyperliquid trading terminal in Rust and GPUI Kit. See the [desktop plan](../../docs/plans/desktop-gpui.md).
+
+Press ⌘K on Mac or Ctrl K on other platforms to search across markets. Use the arrow keys and Enter to select a result, or Escape to close. Click the current pair to see the full table, favorites and filters for the active section. The corner arrows expand and restore panels.
+
+## Link the desktop app
+
+1. Select the same network in the browser and desktop app.
+2. On the website, open the account menu and choose **Link desktop app**. Approve the trading key in your wallet and choose **Copy link**.
+3. In the desktop app, choose **Connect Wallet**, then **Web link**. Paste the link and connect.
+
+Anyone with the link can trade on your account until the key expires. Keep it private. To view an account without trading, use the read-only address field under **Positions**.
 
 ## Develop
 
 ```sh
 cargo run -p ht-desktop          # debug build of the app
 scripts/verify.sh                # the gate: fmt, clippy, tests, build
+scripts/drive.sh shell layout    # disconnected smoke check, including native window resizing
 scripts/verify.sh --ui           # also drive the real app through every scenario
 scripts/verify.sh --bundle       # also build, check and launch the macOS bundle
+scripts/verify.sh --all          # includes live testnet orders, the UI suite and the macOS bundle
 ```
+
+The full UI suite includes order placement on testnet. To review the interface without sending orders, name individual scenarios as above. `layout` checks the picker, Spot navigation, chart zoom, compact limit ticket and panel dimensions at 960 and 1440 pixels. It saves screenshots in `target/verify`.
+
+Use a dedicated testnet account for `--live`, `--ui` and `--all`. The suite reads `HL_TESTNET_PRINCIPAL_ADDRESS`, `HL_TESTNET_AGENT_ADDRESS` and `HL_TESTNET_AGENT_KEY` from `HT_TESTNET_ENV_FILE` or the main checkout’s `apps/terminal/.env.local`. Keep the account free of other orders and BTC positions during the run. The live tests read public mainnet data and send orders only on testnet.
 
 ## Package for macOS
 

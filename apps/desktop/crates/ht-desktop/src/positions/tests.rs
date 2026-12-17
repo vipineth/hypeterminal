@@ -188,7 +188,7 @@ fn open_with_builder(
         let tabs = tabs(&data, &markets, &selected, Some(&trading), window, cx);
         let summary = panel_handle(summary(&data, &markets, &selected, cx));
         let layout = DockLayout::h_split()
-            .child(tabs, None)
+            .child(tabs, Some(px(960.)))
             .child(DockLayout::tabs().panel_view(summary, cx), Some(px(320.)));
         area.update(cx, |area, cx| area.set_center(layout, window, cx));
         let overlay = cx.new(|cx| TradeOverlay::new(trading.clone(), cx));
@@ -539,7 +539,7 @@ async fn positions_rows_read_like_ht_core(cx: &mut TestAppContext) {
                     fmt_price(NumInput::Num(sl))
                 ),
                 Some((Some(px), None) | (None, Some(px))) => fmt_price(NumInput::Num(px)),
-                _ => "Add".into(),
+                _ => "—".into(),
             };
             [
                 name,
@@ -1745,6 +1745,8 @@ async fn a_limit_close_or_tpsl_sends_nothing_once_the_position_changed(cx: &mut 
             .is_some_and(|why| why.contains("Long 2.0 BTC"))
     );
     h.key(cx, "escape");
+    h.finish_transitions(cx);
+    assert!(!h.exists(cx, "close-dialog"));
 
     h.send_fixture(cx, &fixture);
     h.click(cx, "tpsl-BTC");

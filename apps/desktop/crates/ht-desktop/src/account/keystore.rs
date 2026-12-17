@@ -10,6 +10,11 @@ use zeroize::Zeroizing;
 pub const SERVICE: &str = "HypeTerminal agent key";
 
 pub trait SecretStore: Send + Sync {
+    /// Whether the connection dialog can promise the key is kept in Keychain.
+    fn uses_keychain(&self) -> bool {
+        false
+    }
+
     fn save(&self, entry: &str, secret: &str) -> Result<(), String>;
     /// `Ok(None)` when there is no such entry.
     fn load(&self, entry: &str) -> Result<Option<Zeroizing<String>>, String>;
@@ -76,6 +81,10 @@ pub struct Keychain;
 
 #[cfg(target_os = "macos")]
 impl SecretStore for Keychain {
+    fn uses_keychain(&self) -> bool {
+        true
+    }
+
     fn save(&self, entry: &str, secret: &str) -> Result<(), String> {
         security_framework::passwords::set_generic_password(SERVICE, entry, secret.as_bytes())
             .map_err(|error| format!("Keychain: {error}"))

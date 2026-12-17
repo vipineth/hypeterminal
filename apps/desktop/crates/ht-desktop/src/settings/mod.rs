@@ -7,7 +7,7 @@ mod session;
 mod tests;
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{IconName, Sizable as _, WindowExt as _, h_flex};
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex};
 use gpui_kit::*;
 use ht_hl::Network;
 
@@ -48,8 +48,14 @@ pub fn open(window: &mut Window, cx: &mut App) {
     };
     window.close_all_dialogs(cx);
     let dialog = cx.new(|cx| dialog::SettingsDialog::new(preferences, window, cx));
-    window.open_dialog(cx, move |modal, _, _| {
-        modal.title("Settings").w(px(400.)).child(dialog.clone())
+    window.open_dialog(cx, move |modal, _, cx| {
+        modal
+            .centered()
+            .bg(cx.theme().popover)
+            .title(theme::dialog_title("Settings", cx))
+            .on_ok(|_, _, _| false)
+            .w(px(384.))
+            .child(dialog.clone())
     });
 }
 
@@ -182,9 +188,17 @@ impl Render for HeaderControls {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let dark = self.preferences.read(cx).settings().theme() == Theme::Dark;
         let (icon, label, next) = if dark {
-            (IconName::Sun, "Switch to light mode", Theme::Light)
+            (
+                crate::icons::sun(16., cx.theme().warning),
+                "Switch to light mode",
+                Theme::Light,
+            )
         } else {
-            (IconName::Moon, "Switch to dark mode", Theme::Dark)
+            (
+                crate::icons::moon(16., cx.theme().primary),
+                "Switch to dark mode",
+                Theme::Dark,
+            )
         };
         let preferences = self.preferences.clone();
         h_flex()
@@ -192,8 +206,9 @@ impl Render for HeaderControls {
             .child(
                 Button::new("theme-toggle")
                     .ghost()
-                    .small()
-                    .icon(icon)
+                    .size(px(32.))
+                    .px_0()
+                    .child(icon)
                     .accessibility_label(label)
                     .tooltip(label)
                     .on_click(move |_, _, cx| {
@@ -203,8 +218,9 @@ impl Render for HeaderControls {
             .child(
                 Button::new("settings-button")
                     .ghost()
-                    .small()
-                    .icon(IconName::Settings)
+                    .size(px(32.))
+                    .px_0()
+                    .child(crate::icons::gear_six(16., cx.theme().foreground))
                     .accessibility_label("Settings")
                     .tooltip("Settings (⌘,)")
                     .on_click(|_, window, cx| open(window, cx)),

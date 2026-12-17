@@ -2,7 +2,8 @@
 # Launch the real app under the gpui-kit driver and run scenario files.
 # Each scenario in scripts/scenarios/*.drive is one driver command per line ('#' comments allowed).
 # $OUT in a scenario expands to target/verify. Every reply must be {"ok":true...}.
-# A line `expect-exit` is not sent: the app must have quit by then, so no command after it may answer. An executable
+# A line `expect-exit` is not sent: the app must have exited cleanly by then. The quit shortcut
+# may exit before the driver thread writes its reply. No command after the marker may answer. An executable
 # scripts/scenarios/<name>.check then gets the replies file and must exit 0.
 # Optional per scenario:
 #   <name>.settings.json  the app starts from a fresh data dir holding it as settings.json (e.g. testnet)
@@ -56,9 +57,12 @@ for file in "${scenarios[@]}"; do
 	fi
 	commands=$(printf '%s\n' "$lines" | grep -vx 'expect-exit')
 	expected=$(printf '%s\n' "$lines" | sed '/^expect-exit$/,$d' | wc -l | tr -d ' ')
+	expect_exit=0
+	if printf '%s\n' "$lines" | grep -qx 'expect-exit'; then expect_exit=1; fi
+	status=0
 	replies=$(printf '%s\n' "$commands" |
 		env ${data_env[@]+"${data_env[@]}"} GPUI_KIT_DRIVER=stdin GPUI_KIT_DRIVER_SIZE="${HT_DRIVE_SIZE:-1440x900}" HT_PROFILE="${HT_PROFILE:-verify}" \
-			perl -e 'alarm shift; exec @ARGV' "${HT_DRIVE_TIMEOUT:-120}" "$bin" 2>"$out/$name.stderr" | grep '^{' || true)
+			perl -e 'alarm shift; exec @ARGV' "${HT_DRIVE_TIMEOUT:-120}" "$bin" 2>"$out/$name.stderr" | grep '^{') || status=$?
 	unset lines commands
 	printf '%s\n' "$replies" >"$out/$name.replies"
 	[[ -x "$base.after" ]] && { "$base.after" "$out" || fail=1; }
@@ -67,10 +71,15 @@ for file in "${scenarios[@]}"; do
 	answered=$(printf '%s\n' "$replies" | grep -c '^{' || true)
 	[[ "$answered" == "$got" ]] || got=-1
 	check="$dir/$name.check"
-	if [[ "$got" == "$expected" ]] && { [[ ! -x "$check" ]] || "$check" "$out/$name.replies"; }; then
+	if ((status == 0 && (got == expected || (expect_exit && expected > 1 && got == expected - 1)))) &&
+		{ [[ ! -x "$check" ]] || "$check" "$out/$name.replies"; }; then
+		if ((expect_exit)); then
+			echo "drive $name: $got replies, clean exit"
+			continue
+		fi
 		echo "drive $name: $got/$expected ok"
 	else
-		echo "drive $name: FAIL $got/$expected ok (see $out/$name.replies, $out/$name.stderr)" >&2
+		echo "drive $name: FAIL $got/$expected ok, exit $status (see $out/$name.replies, $out/$name.stderr)" >&2
 		fail=1
 	fi
 done

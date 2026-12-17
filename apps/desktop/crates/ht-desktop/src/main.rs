@@ -5,6 +5,7 @@ mod favorites;
 mod feeds;
 mod format;
 mod hl;
+mod icons;
 mod markets;
 mod positions;
 mod selector;
@@ -15,6 +16,7 @@ mod theme;
 mod trade;
 mod trades;
 mod user;
+mod workspace;
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -47,6 +49,17 @@ fn main() {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            // GPUI selects between faces by weight. A lone variable font renders
+            // every weight as Regular on macOS.
+            use std::borrow::Cow;
+            if let Err(error) = cx.text_system().add_fonts(vec![
+                Cow::Borrowed(include_bytes!("../assets/Inter-Regular.ttf")),
+                Cow::Borrowed(include_bytes!("../assets/Inter-Medium.ttf")),
+                Cow::Borrowed(include_bytes!("../assets/Inter-SemiBold.ttf")),
+                Cow::Borrowed(include_bytes!("../assets/Inter-Bold.ttf")),
+            ]) {
+                eprintln!("Could not load Inter: {error}");
+            }
             theme::init(cx);
             shell::bind_keys(cx);
             settings::init(cx);
@@ -55,7 +68,11 @@ fn main() {
             Preferences::install(preferences.clone(), cx);
             let backend = Rc::new(HlBackend::spawn());
             let keys = keystore::for_this_launch();
-            gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+            let options = WindowOptions {
+                window_min_size: Some(size(px(960.), px(600.))),
+                ..Default::default()
+            };
+            gpui_kit::open_window(options, cx, move |window, cx| {
                 cx.new(|cx| Workspace::new(backend, store, keys, &preferences, window, cx))
             })
             .detach_and_log_err(cx);

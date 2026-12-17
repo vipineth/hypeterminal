@@ -3,9 +3,8 @@
 //! `ht_core::account::get_account_summary` for the selected market.
 
 use gpui_kit::component::ActiveTheme as _;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::dock::{BasePanel, Panel, PanelEvent};
-use gpui_kit::component::{Disableable as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
 use ht_core::account::{AccountNotice, AccountSummary as Summary, OverviewPlace, PerpsOverview};
 use ht_core::display::{
@@ -259,6 +258,7 @@ impl Render for AccountSummary {
         } else {
             let mut body = v_flex()
                 .p_2()
+                .pr_4()
                 .child(heading("Account Equity"))
                 .children(view.equity.iter().map(|line| render_line(line, cx)));
             if let Some((source, notice, rows)) = &view.overview {
@@ -285,30 +285,28 @@ impl Render for AccountSummary {
                     }))
                     .children(rows.iter().map(|line| render_line(line, cx)));
             }
-            body.child(
-                h_flex().mt_4().gap_1().children(
-                    [
-                        ("summary-withdraw", "Withdraw"),
-                        ("summary-deposit", "Deposit"),
-                        ("summary-bridge", "Bridge"),
-                    ]
-                    .map(|(id, label)| {
-                        Button::new(id)
-                            .outline()
-                            .small()
-                            .flex_1()
-                            .label(label)
-                            .disabled(true)
-                    }),
-                ),
-            )
+            body
         };
         v_flex()
             .id("account-summary")
             .test_support()
             .track_focus(&self.focus)
-            .size_full()
-            .bg(theme.background)
+            .w_full()
+            .flex_none()
+            .bg(crate::theme::surface(cx))
+            .border_t_1()
+            .border_color(theme.border)
+            .child(
+                h_flex()
+                    .h(px(40.))
+                    .px_2()
+                    .text_xs()
+                    .text_color(theme.muted_foreground)
+                    .font_weight(FontWeight::MEDIUM)
+                    .border_b_1()
+                    .border_color(theme.border)
+                    .child("ACCOUNT"),
+            )
             .child(body)
     }
 }

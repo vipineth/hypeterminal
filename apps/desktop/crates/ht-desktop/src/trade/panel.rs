@@ -10,6 +10,8 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::dock::{BasePanel, Panel, PanelEvent};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::slider::{Slider, SliderEvent, SliderState};
 use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -34,9 +36,9 @@ use crate::feeds::{Live, Stream};
 use crate::markets::Markets;
 use crate::settings::Preferences;
 use crate::store::SelectedMarket;
-use crate::theme;
 use crate::user::AccountData;
 use crate::user::feeds::{HlUserFeeds, UserFeeds};
+use crate::{icons, theme};
 
 const LOCALE: Locale = Locale::EnUs;
 /// Prices take any decimals on the web; the order rules round them. A cap keeps pasted noise out.
@@ -144,6 +146,7 @@ pub struct OrderEntryPanel {
     selected: Entity<SelectedMarket>,
     account: Entity<Account>,
     data: Entity<AccountData>,
+    summary: Entity<crate::positions::AccountSummary>,
     trading: Entity<Trading>,
     feeds: Option<Rc<dyn UserFeeds>>,
     form: Form,
@@ -233,10 +236,11 @@ impl OrderEntryPanel {
                 }
             }),
             cx.observe(&markets, |this, _, cx| this.follow(cx)),
-            // `sizeInput` is empty once the size was typed for another market.
             cx.observe_in(&selected, window, |this, _, window, cx| {
+                this.form.clear_market_values();
+                this.dragging = false;
                 this.follow(cx);
-                this.sync_input(Field::Size, window, cx);
+                this.sync_all(window, cx);
             }),
             cx.observe(&data, |this, _, cx| this.follow(cx)),
             cx.observe(&account, |this, _, cx| this.follow(cx)),
@@ -247,7 +251,8 @@ impl OrderEntryPanel {
                 this.settled(*plan, *clear, window, cx);
             }),
             cx.observe_in(&draft, window, |this, draft, window, cx| {
-                if let Some(price) = draft.update(cx, |draft, _| draft.take()) {
+                let market = this.selected.read(cx).name().clone();
+                if let Some(price) = draft.update(cx, |draft, _| draft.take(&market)) {
                     this.form.take_book_price(price);
                     this.sync_input(Field::Limit, window, cx);
                     cx.notify();
@@ -268,6 +273,7 @@ impl OrderEntryPanel {
             ));
         }
         let mut panel = Self {
+            summary: crate::positions::summary(&data, &markets, &selected, cx),
             markets,
             selected,
             account,
@@ -765,13 +771,17 @@ impl OrderEntryPanel {
             .text_size(px(10.))
             .font_weight(FontWeight::MEDIUM)
             .text_color(cx.theme().muted_foreground)
-            .child(text.into())
+            .child(text.into().to_uppercase())
     }
 
     fn number_input(&self, field: Field, disabled: bool) -> Input {
         Input::new(&self.input(field).state)
             .id(field.id())
             .small()
+            .text_xs()
+            .bg(transparent_black())
+            .min_h(px(28.))
+            .when(disabled, |input| input.opacity(0.55))
             .disabled(disabled)
     }
 
@@ -783,25 +793,44 @@ impl OrderEntryPanel {
         cx: &mut Context<Self>,
     ) -> Div {
         let mid_id: SharedString = format!("{}-mid", field.id()).into();
-        let mid = self.mid_px(cx);
+        let theme = cx.theme();
+        let mid = self
+            .mid_px(cx)
+            .map(|value| js_number_to_fixed(value, ticket.price_decimals));
         v_flex()
             .gap_1()
-            .pt_3()
+            .pt_2p5()
             .border_t_1()
-            .border_color(cx.theme().border)
+            .border_color(theme.border)
             .child(
                 h_flex()
                     .justify_between()
                     .child(self.label(title, cx))
-                    .when_some(mid, |row, mid| {
-                        row.child(
+                    .children(mid.clone().map(|price| {
+                        div()
+                            .text_size(px(10.))
+                            .text_color(theme.muted_foreground)
+                            .child(price)
+                    })),
+            )
+            .child(
+                self.number_input(field, ticket.form_disabled)
+                    .when_some(mid, |input, price| {
+                        input.suffix(
                             Button::new(mid_id)
-                                .link()
+                                .ghost()
                                 .xsmall()
-                                .label(format!(
-                                    "Mid {}",
-                                    js_number_to_fixed(mid, ticket.price_decimals)
-                                ))
+                                .px_1()
+                                .accessibility_label(format!("Mid {price}"))
+                                .tooltip("Use the current mid price")
+                                .child(
+                                    h_flex()
+                                        .gap_1()
+                                        .text_xs()
+                                        .text_color(theme.primary)
+                                        .child(icons::crosshair(12., theme.primary))
+                                        .child("Mid"),
+                                )
                                 .disabled(ticket.form_disabled)
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     this.mid(field, window, cx)
@@ -809,79 +838,152 @@ impl OrderEntryPanel {
                         )
                     }),
             )
-            .child(self.number_input(field, ticket.form_disabled))
     }
 
     fn header(&self, ticket: &Ticket, cx: &mut Context<Self>) -> Div {
-        let is_spot = ticket.is_spot;
-        let mut types = vec![(OrderType::Market, "Market"), (OrderType::Limit, "Limit")];
-        if !is_spot {
-            types.extend([
-                (OrderType::StopMarket, "Stop Market"),
-                (OrderType::StopLimit, "Stop Limit"),
-                (OrderType::TakeProfitMarket, "TP Market"),
-                (OrderType::TakeProfitLimit, "TP Limit"),
-            ]);
-        }
-        types.extend([(OrderType::Twap, "TWAP"), (OrderType::Scale, "Scale")]);
         let current = self.form.order_type;
+        let is_spot = ticket.is_spot;
+        let panel = cx.weak_entity();
         let margin = match ticket.margin_mode {
             MarginMode::Cross => "Cross",
             MarginMode::Isolated => "Isolated",
         };
         let leverage_label: SharedString = format!("{margin} · {}x", ticket.leverage).into();
-        v_flex()
-            .gap_3()
-            .child(h_flex().flex_wrap().gap_1().children(types.into_iter().map(
-                |(order_type, title)| {
-                    let id: SharedString =
-                        format!("order-type-{}", order_type_id(order_type)).into();
-                    Button::new(id)
-                        .xsmall()
-                        .ghost()
-                        .selected(order_type == current)
-                        .label(title)
-                        .on_click(
-                            cx.listener(move |this, _, _, cx| this.set_order_type(order_type, cx)),
-                        )
-                },
-            )))
-            .when(ticket.capabilities.is_leveraged, |header| {
-                let snapshot = ticket.clone();
-                header.child(
-                    h_flex().justify_end().child(
-                        Button::new("leverage-button")
-                            .xsmall()
-                            .ghost()
-                            .label(leverage_label.clone())
-                            .accessibility_label(leverage_label)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                this.open_leverage(&snapshot, window, cx)
-                            })),
-                    ),
-                )
-            })
+        let title = order_type_label(current);
+        let order_type = Button::new("order-type")
+            .ghost()
+            .xsmall()
+            .px_1p5()
+            .accessibility_label(title)
+            .tooltip("Order type")
             .child(
                 h_flex()
-                    .gap_1()
+                    .gap_0p5()
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(title)
+                    .child(icons::caret_down(11., cx.theme().muted_foreground)),
+            )
+            .dropdown_menu(move |menu, _, _| {
+                ORDER_TYPES
+                    .iter()
+                    .copied()
+                    .filter(|ty| !is_spot || !ty.is_trigger())
+                    .fold(
+                        menu.min_w(px(160.)).accessibility_label("Order type"),
+                        |menu, ty| {
+                            let weak = panel.clone();
+                            let label = order_type_label(ty);
+                            let id: SharedString =
+                                format!("order-type-{}", order_type_id(ty)).into();
+                            menu.item(
+                                PopupMenuItem::element(move |_, _| {
+                                    div()
+                                        .id(id.clone())
+                                        .aria_label(label)
+                                        .test_support()
+                                        .text_xs()
+                                        .child(label)
+                                })
+                                .accessibility_label(label)
+                                .checked(current == ty)
+                                .on_click(move |_, _, cx| {
+                                    weak.update(cx, |this, cx| {
+                                        if !ty.is_trigger()
+                                            || this.market(cx).and_then(Market::perp).is_some()
+                                        {
+                                            this.set_order_type(ty, cx)
+                                        }
+                                    })
+                                    .ok();
+                                }),
+                            )
+                        },
+                    )
+            });
+        let theme = cx.theme();
+        v_flex()
+            .gap_4()
+            .child(h_flex().justify_between().child(order_type).when(
+                ticket.capabilities.is_leveraged,
+                |header| {
+                    let connected = self.data.read(cx).connected_address().is_some();
+                    header.child(
+                        Button::new("leverage-button")
+                            .ghost()
+                            .xsmall()
+                            .px_0()
+                            .accessibility_label(leverage_label.clone())
+                            .tooltip(if connected {
+                                "Edit margin and leverage"
+                            } else {
+                                "Connect your wallet to change leverage"
+                            })
+                            .child(
+                                h_flex()
+                                    .gap_1()
+                                    .text_xs()
+                                    .font_weight(FontWeight::NORMAL)
+                                    .text_color(theme.muted_foreground)
+                                    .child(leverage_label)
+                                    .child(icons::pencil_simple(12., theme.muted_foreground)),
+                            )
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                if this.data.read(cx).connected_address().is_some() {
+                                    this.open_leverage(&this.ticket(cx), window, cx)
+                                } else {
+                                    open_connect_dialog(this.account.clone(), window, cx)
+                                }
+                            })),
+                    )
+                },
+            ))
+            .child(
+                h_flex()
+                    .rounded(theme.radius)
+                    .border_1()
+                    .border_color(theme.border)
+                    .bg(theme.muted)
                     .child(self.side_button(Side::Buy, ticket, cx))
                     .child(self.side_button(Side::Sell, ticket, cx)),
             )
     }
 
     fn side_button(&self, side: Side, ticket: &Ticket, cx: &mut Context<Self>) -> Button {
-        let (id, label) = match side {
-            Side::Buy => ("side-buy", ticket.side_labels.0),
-            Side::Sell => ("side-sell", ticket.side_labels.1),
+        let theme = cx.theme();
+        let (id, label, color) = match side {
+            Side::Buy => ("side-buy", ticket.side_labels.0, theme.success),
+            Side::Sell => ("side-sell", ticket.side_labels.1, theme.danger),
         };
         let active = self.form.side == side;
-        let button = Button::new(id).small().flex_1().label(label);
-        let button = match (active, side) {
-            (true, Side::Buy) => button.success(),
-            (true, Side::Sell) => button.danger(),
-            (false, _) => button.outline(),
-        };
-        button.on_click(cx.listener(move |this, _, window, cx| this.set_side(side, window, cx)))
+        Button::new(id)
+            .ghost()
+            .h(px(38.))
+            .p_0()
+            .flex_1()
+            .aria_selected(active)
+            .accessibility_label(label)
+            .child(
+                h_flex()
+                    .size_full()
+                    .justify_center()
+                    .rounded(theme.radius)
+                    .when(active, |segment| {
+                        segment
+                            .border_1()
+                            .border_color(color.opacity(0.85))
+                            .bg(color.opacity(0.09))
+                    })
+                    .text_sm()
+                    .font_weight(FontWeight::NORMAL)
+                    .text_color(if active {
+                        color
+                    } else {
+                        theme.muted_foreground
+                    })
+                    .child(label),
+            )
+            .on_click(cx.listener(move |this, _, window, cx| this.set_side(side, window, cx)))
     }
 
     fn leverage_editor(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
@@ -969,21 +1071,20 @@ impl OrderEntryPanel {
             ht_core::display::FALLBACK.to_owned()
         };
         v_flex()
+            .pt_3()
             .gap_1()
             .text_size(px(10.))
             .child(
                 h_flex()
                     .justify_between()
                     .child(self.label("AVAILABLE", cx))
-                    .when(connected, |row| {
-                        row.child(
-                            div()
-                                .id("order-available")
-                                .aria_label(SharedString::from(available.clone()))
-                                .test_support()
-                                .child(available),
-                        )
-                    }),
+                    .child(
+                        div()
+                            .id("order-available")
+                            .aria_label(SharedString::from(available.clone()))
+                            .test_support()
+                            .child(available),
+                    ),
             )
             .when(!ticket.is_spot && ticket.position_size != 0.0, |rows| {
                 let sign = if ticket.position_size > 0.0 { "+" } else { "" };
@@ -1056,9 +1157,21 @@ impl OrderEntryPanel {
                     )
                     .child(
                         Button::new("order-size-unit")
-                            .small()
-                            .outline()
-                            .label(ticket.size_mode_label.clone())
+                            .ghost()
+                            .xsmall()
+                            .min_w(px(64.))
+                            .h(px(28.))
+                            .border_1()
+                            .border_color(theme.border)
+                            .child(
+                                h_flex()
+                                    .gap_1()
+                                    .text_xs()
+                                    .child(ticket.size_mode_label.clone())
+                                    .child(icons::caret_down(12., theme.muted_foreground)),
+                            )
+                            .accessibility_label(ticket.size_mode_label.clone())
+                            .tooltip("Switch between base and quote size")
                             .disabled(ticket.form_disabled)
                             .on_click(
                                 cx.listener(|this, _, window, cx| {
@@ -1075,7 +1188,8 @@ impl OrderEntryPanel {
                         js_number_to_fixed(ticket.slider_value(), 1)
                     )))
                     .test_support()
-                    .py_1()
+                    .pt_1p5()
+                    .when(disabled, |slider| slider.opacity(0.45))
                     .child(
                         Slider::new(&self.slider)
                             .horizontal()
@@ -1092,12 +1206,99 @@ impl OrderEntryPanel {
                         Button::new(id)
                             .xsmall()
                             .ghost()
-                            .label(format!("{pct}%"))
+                            .px_0()
+                            .h(px(16.))
+                            .accessibility_label(format!("{pct}%"))
+                            .child(
+                                div()
+                                    .text_size(px(10.))
+                                    .text_color(theme.muted_foreground)
+                                    .font_weight(FontWeight::NORMAL)
+                                    .child(format!("{pct}%")),
+                            )
                             .disabled(disabled)
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.apply_percent(f64::from(pct), window, cx)
                             }))
                     })),
+            )
+    }
+
+    fn tif_menu(&self, disabled: bool, cx: &Context<Self>) -> Div {
+        const CHOICES: [(Tif, &str, &str); 3] = [
+            (Tif::Gtc, "order-tif-gtc", "GTC"),
+            (Tif::Ioc, "order-tif-ioc", "IOC"),
+            (Tif::Alo, "order-tif-alo", "Post Only"),
+        ];
+        let theme = cx.theme();
+        let current = self.form.tif;
+        let title = CHOICES
+            .iter()
+            .find(|(tif, _, _)| *tif == current)
+            .map_or("–", |x| x.2);
+        let panel = cx.weak_entity();
+        let limit = self.form.order_type == OrderType::Limit;
+        h_flex()
+            .ml_auto()
+            .gap_1p5()
+            .child(self.label("TIF", cx))
+            .child(
+                Button::new("order-tif")
+                    .ghost()
+                    .xsmall()
+                    .px_1p5()
+                    .h(px(26.))
+                    .border_1()
+                    .border_color(theme.border)
+                    .accessibility_label(title)
+                    .tooltip("Time in force")
+                    .disabled(disabled)
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .text_xs()
+                            .child(title)
+                            .child(icons::caret_down(11., theme.muted_foreground)),
+                    )
+                    .dropdown_menu(move |menu, _, _| {
+                        CHOICES
+                            .into_iter()
+                            .filter(|(tif, _, _)| limit || *tif != Tif::Ioc)
+                            .fold(
+                                menu.min_w(px(124.)).accessibility_label("Time in force"),
+                                |menu, (tif, id, label)| {
+                                    let panel = panel.clone();
+                                    menu.item(
+                                        PopupMenuItem::element(move |_, _| {
+                                            div()
+                                                .id(id)
+                                                .aria_label(label)
+                                                .test_support()
+                                                .text_xs()
+                                                .child(label)
+                                        })
+                                        .accessibility_label(label)
+                                        .checked(current == tif)
+                                        .on_click(
+                                            move |_, _, cx| {
+                                                panel
+                                                    .update(cx, |this, cx| {
+                                                        if this.form.order_type == OrderType::Limit
+                                                            || (this.form.order_type
+                                                                == OrderType::Scale
+                                                                && tif != Tif::Ioc)
+                                                        {
+                                                            this.form.tif = tif;
+                                                            cx.notify();
+                                                        }
+                                                    })
+                                                    .ok();
+                                            },
+                                        ),
+                                    )
+                                },
+                            )
+                    }),
             )
     }
 
@@ -1109,30 +1310,20 @@ impl OrderEntryPanel {
         }
         let trigger = order_type.is_trigger();
         let disabled = ticket.form_disabled;
-        let tifs: &[(Tif, &str, &str)] = if order_type == OrderType::Limit {
-            &[
-                (Tif::Gtc, "order-tif-gtc", "GTC"),
-                (Tif::Ioc, "order-tif-ioc", "IOC"),
-                (Tif::Alo, "order-tif-alo", "ALO"),
-            ]
-        } else {
-            &[
-                (Tif::Gtc, "order-tif-gtc", "GTC"),
-                (Tif::Alo, "order-tif-alo", "ALO"),
-            ]
-        };
         Some(
             v_flex()
                 .gap_2()
                 .child(
                     h_flex()
                         .flex_wrap()
-                        .gap_3()
+                        .gap_2p5()
                         .text_xs()
                         .when(ticket.capabilities.has_reduce_only, |row| {
                             row.child(
                                 Checkbox::new("order-reduce-only")
-                                    .label("Reduce Only")
+                                    .accessibility_label("Reduce Only")
+                                    .child(div().text_xs().child("Reduce Only"))
+                                    .when(disabled, |control| control.opacity(0.58))
                                     .checked(trigger || self.form.reduce_only)
                                     .disabled(disabled || trigger)
                                     .on_click(cx.listener(|this, checked: &bool, _, cx| {
@@ -1144,7 +1335,9 @@ impl OrderEntryPanel {
                         .when(ticket.can_use_tp_sl, |row| {
                             row.child(
                                 Checkbox::new("order-tpsl")
-                                    .label("TP/SL")
+                                    .accessibility_label("TP/SL")
+                                    .child(div().text_xs().child("TP/SL"))
+                                    .when(disabled, |control| control.opacity(0.58))
                                     .checked(self.form.tp_sl_enabled)
                                     .disabled(disabled)
                                     .on_click(cx.listener(|this, checked: &bool, _, cx| {
@@ -1153,23 +1346,7 @@ impl OrderEntryPanel {
                                     })),
                             )
                         })
-                        .when(show_tif, |row| {
-                            row.child(h_flex().gap_1().child(self.label("TIF", cx)).children(
-                                tifs.iter().map(|(tif, id, title)| {
-                                    let tif = *tif;
-                                    Button::new(*id)
-                                        .xsmall()
-                                        .ghost()
-                                        .selected(self.form.tif == tif)
-                                        .disabled(disabled)
-                                        .label(*title)
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            this.form.tif = tif;
-                                            cx.notify();
-                                        }))
-                                }),
-                            ))
-                        }),
+                        .when(show_tif, |row| row.child(self.tif_menu(disabled, cx))),
                 )
                 .when(ticket.can_use_tp_sl && self.form.tp_sl_enabled, |block| {
                     block.child(
@@ -1311,8 +1488,9 @@ impl OrderEntryPanel {
         v_flex()
             .id("order-summary")
             .test_support()
-            .gap_1()
-            .text_size(px(11.))
+            .pt_4()
+            .gap_2()
+            .text_xs()
             .children(items.into_iter().map(|(title, value, color)| {
                 let id: SharedString = format!(
                     "order-summary-{}",
@@ -1322,18 +1500,54 @@ impl OrderEntryPanel {
                         .trim_end_matches('-')
                 )
                 .into();
+                let editable = title == "Slippage" && !self.form.order_type.is_trigger();
                 h_flex()
+                    .min_h(px(20.))
+                    .gap_2()
                     .justify_between()
-                    .child(div().text_color(theme.muted_foreground).child(title))
+                    .text_color(theme.muted_foreground)
+                    .child(title)
                     .child(
-                        div()
+                        h_flex()
                             .id(id)
+                            .gap_1()
                             .aria_label(SharedString::from(value.clone()))
                             .test_support()
                             .when_some(color, |div, color| div.text_color(color))
-                            .child(value),
+                            .child(value)
+                            .when(editable, |row| {
+                                row.cursor_pointer()
+                                    .text_color(theme.foreground)
+                                    .hover(|s| s.text_color(theme.primary))
+                                    .on_click(|_, window, cx| crate::settings::open(window, cx))
+                                    .child(icons::pencil_simple(11., theme.muted_foreground))
+                            }),
                     )
             }))
+    }
+}
+
+const ORDER_TYPES: [OrderType; 8] = [
+    OrderType::Market,
+    OrderType::Limit,
+    OrderType::StopMarket,
+    OrderType::StopLimit,
+    OrderType::TakeProfitMarket,
+    OrderType::TakeProfitLimit,
+    OrderType::Twap,
+    OrderType::Scale,
+];
+
+fn order_type_label(order_type: OrderType) -> &'static str {
+    match order_type {
+        OrderType::Market => "Market",
+        OrderType::Limit => "Limit",
+        OrderType::StopMarket => "Stop Market",
+        OrderType::StopLimit => "Stop Limit",
+        OrderType::TakeProfitMarket => "TP Market",
+        OrderType::TakeProfitLimit => "TP Limit",
+        OrderType::Twap => "TWAP",
+        OrderType::Scale => "Scale",
     }
 }
 
@@ -1352,6 +1566,7 @@ fn order_type_id(order_type: OrderType) -> &'static str {
 
 impl Render for OrderEntryPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let compact = window.viewport_size().height < px(720.);
         let ticket = self.ticket(cx);
         let theme = cx.theme().clone();
         let order_type = self.form.order_type;
@@ -1376,9 +1591,14 @@ impl Render for OrderEntryPanel {
         let button = &ticket.button;
         let submitting = self.trading.read(cx).is_submitting();
         let submit = Button::new("order-submit")
-            .small()
+            .h(px(36.))
             .w_full()
-            .label(button.text.clone())
+            .child(
+                div()
+                    .text_sm()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(button.text.clone()),
+            )
             .accessibility_label(button.text.clone())
             .disabled(button.disabled)
             .loading(submitting);
@@ -1392,45 +1612,67 @@ impl Render for OrderEntryPanel {
             .test_support()
             .track_focus(&self.focus)
             .size_full()
-            .overflow_y_scroll()
-            .bg(theme.background)
+            .bg(theme::surface(cx))
             .text_color(theme.foreground)
-            .p_3()
-            .gap_4()
-            .child(self.header(&ticket, cx))
-            .children(self.leverage_editor(cx))
-            .child(self.balance_rows(&ticket, cx))
-            .when(order_type.uses_trigger_price(), |panel| {
-                panel.child(self.price_row("Trigger Price", Field::Trigger, &ticket, cx))
-            })
-            .when(order_type.uses_limit_price(), |panel| {
-                panel.child(self.price_row("Limit Price", Field::Limit, &ticket, cx))
-            })
-            .child(self.size_block(&ticket, cx))
-            .when(order_type.is_scale(), |panel| {
-                panel.child(self.scale_block(&ticket, cx))
-            })
-            .when(order_type.is_twap(), |panel| {
-                panel.child(self.twap_block(&ticket, cx))
-            })
-            .children(self.options(&ticket, cx))
             .child(
                 v_flex()
-                    .gap_2()
-                    .children(errors.map(|text| {
-                        div()
-                            .id("order-errors")
-                            .aria_label(SharedString::from(text.clone()))
-                            .test_support()
-                            .text_xs()
-                            .text_color(theme.danger)
-                            .child(text)
-                    }))
+                    .size_full()
                     .child(
-                        submit.on_click(cx.listener(|this, _, window, cx| this.press(window, cx))),
-                    ),
+                        v_flex()
+                            .flex_none()
+                            .w_full()
+                            .p_3()
+                            .gap(px(if compact { 8. } else { 12. }))
+                            .child(self.header(&ticket, cx))
+                            .children(self.leverage_editor(cx))
+                            .child(self.balance_rows(&ticket, cx))
+                            .when(order_type.uses_trigger_price(), |panel| {
+                                panel.child(self.price_row(
+                                    "Trigger Price",
+                                    Field::Trigger,
+                                    &ticket,
+                                    cx,
+                                ))
+                            })
+                            .when(order_type.uses_limit_price(), |panel| {
+                                panel.child(self.price_row(
+                                    "Limit Price",
+                                    Field::Limit,
+                                    &ticket,
+                                    cx,
+                                ))
+                            })
+                            .child(self.size_block(&ticket, cx))
+                            .when(order_type.is_scale(), |panel| {
+                                panel.child(self.scale_block(&ticket, cx))
+                            })
+                            .when(order_type.is_twap(), |panel| {
+                                panel.child(self.twap_block(&ticket, cx))
+                            })
+                            .children(self.options(&ticket, cx))
+                            .child(
+                                v_flex()
+                                    .pt(px(if compact { 8. } else { 30. }))
+                                    .gap_2()
+                                    .children(errors.map(|text| {
+                                        div()
+                                            .id("order-errors")
+                                            .aria_label(SharedString::from(text.clone()))
+                                            .test_support()
+                                            .text_xs()
+                                            .text_color(theme.danger)
+                                            .child(text)
+                                    }))
+                                    .child(submit.on_click(
+                                        cx.listener(|this, _, window, cx| this.press(window, cx)),
+                                    )),
+                            )
+                            .child(self.summary(&ticket, cx)),
+                    )
+                    .child(div().flex_1())
+                    .child(self.summary.clone())
+                    .overflow_y_scrollbar(),
             )
-            .child(self.summary(&ticket, cx))
     }
 }
 

@@ -3,7 +3,7 @@
 # and is for testnet, so the mainnet app refuses both before any network call.
 windows
 wait 1500
-move id:account-button label:Connect
+move id:account-button label:"Connect Wallet"
 click id:account-button
 wait 500
 move id:connect-link
@@ -19,7 +19,7 @@ type https://app.example.com/link#eyJ2IjoxLCJhZGRyZXNzIjoiMHgwMDAwMDAwMDAwMDAwMD
 click id:connect-submit
 wait 300
 move id:connect-error label:"This link is for Testnet, but the app is on Mainnet."
-move id:account-button label:Connect
+move id:account-button label:"Connect Wallet"
 # The API wallet form.
 click id:connect-mode-key
 wait 300
@@ -28,5 +28,5 @@ move id:connect-key
 screenshot $OUT/connect-api-wallet.png
 key escape
 wait 500
-move id:account-button label:Connect
+move id:account-button label:"Connect Wallet"
 quit

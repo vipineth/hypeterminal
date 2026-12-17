@@ -5,7 +5,7 @@ windows
 wait 8000
 move id:favorite-chip-0 label:BTC-USDC
 move id:favorite-chip-2 label:HYPE-USDC
-key cmd-k
+click id:market-button
 wait 300
 click id:scope-perp
 wait 300

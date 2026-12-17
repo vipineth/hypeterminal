@@ -5,9 +5,9 @@ use std::ops::Range;
 
 pub const MIN_BAR_WIDTH: f32 = 1.;
 pub const MAX_BAR_WIDTH: f32 = 50.;
-const DEFAULT_BAR_WIDTH: f32 = 8.;
+const DEFAULT_BAR_WIDTH: f32 = 10.;
 /// Space right of the latest candle, like klinecharts' `offsetRightDistance` (80 px at the default).
-const DEFAULT_RIGHT_OFFSET: f32 = 10.;
+const DEFAULT_RIGHT_OFFSET: f32 = 8.;
 /// Pan and zoom stop with at least this many candles on screen.
 const MIN_VISIBLE: f32 = 5.;
 /// Older candles load once fewer than this many are left off the left edge.
@@ -21,6 +21,8 @@ pub struct Viewport {
     /// Candle slots between the latest candle's right edge and the plot's right edge.
     /// Negative once the user pans back far enough that the latest candle is off screen.
     pub right_offset: f32,
+    /// Leave the latest candle clear of the account's price labels.
+    pub has_labels: bool,
 }
 
 impl Default for Viewport {
@@ -28,19 +30,28 @@ impl Default for Viewport {
         Self {
             bar_width: DEFAULT_BAR_WIDTH,
             right_offset: DEFAULT_RIGHT_OFFSET,
+            has_labels: false,
         }
     }
 }
 
 impl Viewport {
+    fn right_edge(&self, width: f32) -> f32 {
+        if self.has_labels {
+            width - (width * 0.55 - 80.).clamp(0., 136.)
+        } else {
+            width
+        }
+    }
+
     /// The x of candle `i`'s center.
     pub fn x_of(&self, i: usize, n: usize, width: f32) -> f32 {
-        width - (self.right_offset + (n - i) as f32 - 0.5) * self.bar_width
+        self.right_edge(width) - (self.right_offset + (n - i) as f32 - 0.5) * self.bar_width
     }
 
     /// The fractional candle index at `x`; whole numbers are candle centers.
     pub fn index_at(&self, x: f32, n: usize, width: f32) -> f32 {
-        self.right_offset + n as f32 - 0.5 - (width - x) / self.bar_width
+        self.right_offset + n as f32 - 0.5 - (self.right_edge(width) - x) / self.bar_width
     }
 
     /// The candle whose slot holds `x`, if there is one.
@@ -71,7 +82,8 @@ impl Viewport {
     pub fn zoom(&mut self, factor: f32, anchor_x: f32, n: usize, width: f32) {
         let anchor = self.index_at(anchor_x, n, width);
         self.bar_width = (self.bar_width * factor).clamp(MIN_BAR_WIDTH, MAX_BAR_WIDTH);
-        self.right_offset = anchor - n as f32 + 0.5 + (width - anchor_x) / self.bar_width;
+        self.right_offset =
+            anchor - n as f32 + 0.5 + (self.right_edge(width) - anchor_x) / self.bar_width;
         self.clamp(n, width);
     }
 
@@ -102,7 +114,7 @@ impl Viewport {
     }
 
     fn clamp(&mut self, n: usize, width: f32) {
-        let on_screen = width / self.bar_width;
+        let on_screen = self.right_edge(width) / self.bar_width;
         let max = on_screen - MIN_VISIBLE;
         let min = -(n as f32 - MIN_VISIBLE);
         self.right_offset = self.right_offset.clamp(min.min(max), max.max(0.));
@@ -119,7 +131,22 @@ mod tests {
         Viewport {
             bar_width,
             right_offset,
+            has_labels: false,
         }
+    }
+
+    #[test]
+    fn chart_labels_make_room_without_breaking_zoom_or_hover() {
+        let mut view = Viewport {
+            has_labels: true,
+            ..Viewport::default()
+        };
+        let latest = view.x_of(99, 100, W);
+        assert!(W - latest >= 190.);
+        assert_eq!(view.candle_at(latest, 100, W), Some(99));
+        view.zoom(1.25, latest, 100, W);
+        assert!((view.x_of(99, 100, W) - latest).abs() < 1e-3);
+        assert_eq!(view.visible(100, W).end, 100);
     }
 
     #[test]

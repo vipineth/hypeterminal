@@ -274,6 +274,10 @@ fn the_legend_reads_the_hovered_candle(cx: &mut TestAppContext) {
             Some("12/15/26 04:59 O 399.00 H 401.50 L 398.25 C 400.00 Vol 1.3K"),
             "the latest candle until the pointer is over one"
         );
+        assert_eq!(
+            window.find("chart-volume-legend").label(),
+            Some("MA5 1.297K · MA10 1.295K · MA20 1.29K · VOLUME 1.299K")
+        );
     });
 
     let at = chart.over_candle(250, cx);
@@ -282,6 +286,10 @@ fn the_legend_reads_the_hovered_candle(cx: &mut TestAppContext) {
         assert_eq!(
             window.find("chart-legend").label(),
             Some("12/15/26 04:10 O 350.00 H 352.50 L 349.25 C 351.00 Vol 1.3K")
+        );
+        assert_eq!(
+            window.find("chart-volume-legend").label(),
+            Some("MA5 1.248K · MA10 1.246K · MA20 1.241K · VOLUME 1.25K")
         );
         assert_eq!(
             window.find("chart-crosshair-time").label(),
@@ -414,9 +422,10 @@ fn panning_to_the_oldest_candles_asks_for_the_page_before(cx: &mut TestAppContex
     let chart = open_chart(cx, "older");
     let first = history()[0].time;
     let at = chart.over_candle(290, cx);
+    let distance = px(chart.bar_width(cx) * 90.);
     chart.update(cx, |window, cx| {
-        window.drag(at, point(at.x + px(600.), at.y), cx);
-        window.drag(at, point(at.x + px(600.), at.y), cx);
+        window.drag(at, point(at.x + distance, at.y), cx);
+        window.drag(at, point(at.x + distance, at.y), cx);
     });
     assert_eq!(
         chart.opened.older_requests(0),

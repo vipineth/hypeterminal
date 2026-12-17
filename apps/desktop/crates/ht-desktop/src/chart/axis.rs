@@ -4,17 +4,17 @@
 use super::feed::DAY;
 
 /// Price labels at least this far apart.
-const PRICE_TICK_SPACING: f32 = 48.;
+const PRICE_TICK_SPACING: f32 = 36.;
 /// Time labels at least this far apart.
 const TIME_TICK_SPACING: f32 = 90.;
 
-/// A round step near `raw`: 1, 2 or 5 times a power of ten.
+/// A round step near `raw`. Include 4 and 8 to avoid sparse grids on volatile markets.
 pub fn nice_step(raw: f64) -> f64 {
     if !(raw.is_finite() && raw > 0.) {
         return 1.;
     }
     let magnitude = 10f64.powf(raw.log10().floor());
-    let step = [1., 2., 5., 10.]
+    let step = [1., 2., 4., 5., 8., 10.]
         .into_iter()
         .find(|m| m * magnitude >= raw * (1. - 1e-9))
         .unwrap_or(10.);
@@ -245,12 +245,12 @@ mod tests {
 
     #[test]
     fn steps_are_round() {
-        assert_eq!(nice_step(0.7), 1.);
+        assert_eq!(nice_step(0.7), 0.8);
         assert_eq!(nice_step(1.), 1.);
         assert_eq!(nice_step(1.2), 2.);
-        assert_eq!(nice_step(3.), 5.);
+        assert_eq!(nice_step(3.), 4.);
         assert_eq!(nice_step(130.), 200.);
-        assert!((nice_step(0.00031) - 0.0005).abs() < 1e-12);
+        assert!((nice_step(0.00031) - 0.0004).abs() < 1e-12);
         assert_eq!(step_decimals(200.), 0);
         assert_eq!(step_decimals(0.5), 1);
         assert_eq!(step_decimals(0.0005), 4);

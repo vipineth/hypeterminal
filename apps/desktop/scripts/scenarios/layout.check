@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Check the layout after shrinking the real window and expanding it again."""
+import json
+import sys
+
+with open(sys.argv[1]) as replies:
+    queries = [reply["elements"] for reply in map(json.loads, replies) if "elements" in reply]
+if len(queries) != 7 or queries[0]:
+    sys.exit("The second click should close the market picker")
+
+for width, group in [(960, queries[1:4]), (1440, queries[4:])]:
+    if not all(len(matches) == 1 and matches[0]["visible"] for matches in group):
+        sys.exit(f"Missing panel at {width}px")
+    ticket, book, account = [matches[0]["bounds"] for matches in group]
+    if ticket["width"] < 299 or book["width"] < 247 or account["height"] < 109:
+        sys.exit(f"A panel collapsed at {width}px: {ticket}, {book}, {account}")
+    if abs(ticket["x"] + ticket["width"] - width) > 2 or abs(book["x"] + book["width"] - ticket["x"]) > 2:
+        sys.exit(f"Panels are misaligned at {width}px: {ticket}, {book}")

@@ -30,7 +30,11 @@ click id:tab-funding-history
 wait 1000
 move id:funding-history-row-0
 screenshot $OUT/account-funding-history.png
+# The account details follow the order form in the same scrollable pane.
+scroll id:order-entry 0 -600
+wait 350
 move id:summary-balance
+screenshot $OUT/account-summary.png
 click id:funding-history-watch-stop
 wait 500
 move id:funding-history-message label:"Connect your wallet to view funding payments."

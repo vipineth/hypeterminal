@@ -1,13 +1,11 @@
 //! The header's account button and the dialog it opens: paste a link or an API wallet while
 //! disconnected; see who is connected, and disconnect, once connected.
 
+use crate::theme;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{
-    Disableable as _, Selectable as _, Sizable as _, WindowExt as _, h_flex, v_flex,
-};
-use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::component::{Disableable as _, Sizable as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::*;
 use zeroize::Zeroizing;
 
@@ -15,7 +13,7 @@ use super::{
     Account, AccountGlobal, AccountState, Credentials, date, network_label, short_address,
 };
 
-/// `Connect` while disconnected, the short account address once connected.
+/// `Connect Wallet` while disconnected, the short account address once connected.
 pub struct AccountButton {
     account: Entity<Account>,
     _observe: Subscription,
@@ -40,10 +38,24 @@ impl AccountButton {
 pub fn open_connect_dialog(account: Entity<Account>, window: &mut Window, cx: &mut App) {
     account.update(cx, |account, cx| account.clear_error(cx));
     let dialog = cx.new(|cx| AccountDialog::new(account, window, cx));
-    window.open_dialog(cx, move |modal, _, _| {
+    window.open_dialog(cx, move |modal, _, cx| {
+        let connected = matches!(
+            dialog.read(cx).account.read(cx).state(),
+            AccountState::Connected(_)
+        );
         modal
-            .title("Trading account")
-            .w(px(440.))
+            .centered()
+            .bg(cx.theme().popover)
+            .title(theme::dialog_title(
+                if connected {
+                    "Trading account"
+                } else {
+                    "Connect Wallet"
+                },
+                cx,
+            ))
+            .on_ok(|_, _, _| false)
+            .w(px(408.))
             .child(dialog.clone())
     });
 }
@@ -53,14 +65,22 @@ impl Render for AccountButton {
         let label: SharedString = match self.account.read(cx).state() {
             AccountState::Connected(connected) => short_address(&connected.address).into(),
             AccountState::Checking => "Connecting…".into(),
-            AccountState::Disconnected | AccountState::Failed(_) => "Connect".into(),
+            AccountState::Disconnected | AccountState::Failed(_) => "Connect Wallet".into(),
         };
-        let connected = matches!(self.account.read(cx).state(), AccountState::Connected(_));
         Button::new("account-button")
-            .small()
-            .when(connected, |button| button.outline())
-            .when(!connected, |button| button.primary())
-            .label(label.clone())
+            .ghost()
+            .h(px(32.))
+            .px_3()
+            .border_1()
+            .border_color(cx.theme().border)
+            .child(
+                h_flex()
+                    .gap_1p5()
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(crate::icons::wallet(14., cx.theme().muted_foreground))
+                    .child(label.clone()),
+            )
             .accessibility_label(label)
             .on_click(cx.listener(|this, _, window, cx| this.open(window, cx)))
     }
@@ -120,6 +140,15 @@ impl AccountDialog {
     }
 
     fn set_mode(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
+        if mode != self.mode {
+            // Switching methods should never leave a pasted secret in a hidden field.
+            let secret = if self.mode == Mode::Link {
+                &self.link
+            } else {
+                &self.key
+            };
+            secret.update(cx, |input, cx| input.set_value("", window, cx));
+        }
         self.mode = mode;
         let focus = match mode {
             Mode::Link => &self.link,
@@ -129,6 +158,14 @@ impl AccountDialog {
         self.account
             .update(cx, |account, cx| account.clear_error(cx));
         cx.notify();
+    }
+
+    fn storage_label(&self, cx: &App) -> &'static str {
+        if self.account.read(cx).keystore.uses_keychain() {
+            "The trading key is stored in your Mac’s Keychain."
+        } else {
+            "The trading key stays in memory until you quit."
+        }
     }
 
     /// Reads the pasted secret, then empties its field so the input holds no copy.
@@ -193,6 +230,7 @@ impl AccountDialog {
         ];
         let theme = cx.theme();
         v_flex()
+            .pt_2()
             .gap_3()
             .children(rows.map(|(id, label, value)| {
                 h_flex()
@@ -201,17 +239,22 @@ impl AccountDialog {
                     .test_support()
                     .justify_between()
                     .gap_4()
-                    .text_sm()
+                    .text_xs()
                     .child(div().text_color(theme.muted_foreground).child(label))
                     .child(value)
             }))
-            .child(div().text_xs().text_color(theme.muted_foreground).child(
-                "The key is in your Keychain. It can trade this account but cannot withdraw.",
-            ))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(theme.muted_foreground)
+                    .child(self.storage_label(cx)),
+            )
             .child(
                 Button::new("account-disconnect")
                     .danger()
                     .small()
+                    .h(px(34.))
+                    .w_full()
                     .label("Disconnect")
                     .on_click(disconnect),
             )
@@ -227,17 +270,19 @@ impl AccountDialog {
         };
         let network = network_label(self.account.read(cx).network());
         let tab = |id: &'static str, label: &'static str, mode: Mode| {
-            Button::new(id)
-                .ghost()
-                .xsmall()
-                .label(label)
-                .selected(self.mode == mode)
-                .aria_selected(self.mode == mode)
+            theme::segment(id, label, self.mode == mode, cx)
+                .flex_1()
+                .h(px(26.))
+                .disabled(checking)
                 .on_click(cx.listener(move |this, _, window, cx| this.set_mode(mode, window, cx)))
         };
         let hint = |text: String| {
             div()
+                .id("connect-instructions")
+                .aria_label(text.clone())
+                .test_support()
                 .text_xs()
+                .line_height(px(18.))
                 .text_color(theme.muted_foreground)
                 .child(text)
         };
@@ -245,22 +290,27 @@ impl AccountDialog {
             Mode::Link => v_flex()
                 .gap_2()
                 .child(hint(format!(
-                    "Paste the device link from Link phone in HypeTerminal on the web, on {network}."
+                    "On the HypeTerminal website, switch to {network} and choose Link desktop app from the account menu. Copy the link and paste it here."
                 )))
-                .child(Input::new(&self.link).id("connect-link").small()),
+                .child(Input::new(&self.link).id("connect-link").small()
+                    .text_xs().min_h(px(32.)).disabled(checking)),
             Mode::ApiWallet => v_flex()
                 .gap_2()
                 .child(hint(format!(
-                    "Create an API wallet on Hyperliquid's API page ({network}), then paste the account address and the wallet's private key."
+                    "Use an API wallet approved for {network}. Never enter your main wallet’s private key."
                 )))
-                .child(Input::new(&self.address).id("connect-address").small())
-                .child(Input::new(&self.key).id("connect-key").small()),
+                .child(div().text_xs().pt_1().child("Account address"))
+                .child(Input::new(&self.address).id("connect-address").small()
+                    .text_xs().min_h(px(32.)).disabled(checking))
+                .child(div().text_xs().pt_1().child("API wallet private key"))
+                .child(Input::new(&self.key).id("connect-key").small()
+                    .text_xs().min_h(px(32.)).disabled(checking)),
         };
         v_flex()
+            .pt_2()
             .gap_3()
             .child(
-                h_flex()
-                    .gap_1()
+                theme::segments(cx)
                     .child(tab("connect-mode-link", "Web link", Mode::Link))
                     .child(tab("connect-mode-key", "API wallet", Mode::ApiWallet)),
             )
@@ -270,18 +320,29 @@ impl AccountDialog {
                     .id("connect-error")
                     .aria_label(error.clone())
                     .test_support()
-                    .text_sm()
+                    .text_xs()
+                    .line_height(px(18.))
+                    .rounded(theme.radius)
+                    .p_2()
+                    .bg(theme.danger.opacity(0.08))
                     .text_color(theme.danger)
                     .child(error)
             }))
-            .child(hint(
-                "Your main wallet never signs here. The key can trade but cannot withdraw, and is kept in your Keychain.".into(),
-            ))
+            .child(hint(format!(
+                "{} It can place trades but can’t withdraw funds.",
+                self.storage_label(cx)
+            )))
             .child(
                 Button::new("connect-submit")
                     .primary()
                     .small()
-                    .label(if checking { "Checking approval…" } else { "Connect" })
+                    .h(px(36.))
+                    .w_full()
+                    .label(if checking {
+                        "Checking approval…"
+                    } else {
+                        "Connect"
+                    })
                     .loading(checking)
                     .disabled(checking)
                     .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx))),
