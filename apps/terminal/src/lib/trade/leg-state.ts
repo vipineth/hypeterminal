@@ -1,4 +1,5 @@
 import type { OrderStatusResponse } from "@nktkas/hyperliquid";
+import { toBig } from "./numbers";
 
 export type PlacedOutcome = "filled" | "resting" | "triggerSet";
 
@@ -6,7 +7,7 @@ export type LegState =
 	| { status: "placed"; outcome: PlacedOutcome; filledSz?: string; avgPx?: string }
 	| { status: "rejected"; reason?: string }
 	| { status: "canceled"; cause?: "marketSettled" }
-	| { status: "missing" };
+	| { status: "missing"; source: "reply" | "lookup" };
 
 export type LegFate = "placed" | "rejected" | "unknown";
 
@@ -15,17 +16,24 @@ export function toLegState(status: unknown): LegState {
 	if (status === "waitingForFill") return { status: "placed", outcome: "resting" };
 	if (isRecord(status)) {
 		if (typeof status.error === "string") return { status: "rejected", reason: status.error };
-		if ("resting" in status) return { status: "placed", outcome: "resting" };
-		if (isRecord(status.filled) && typeof status.filled.totalSz === "string") {
+		if (isRecord(status.resting) && Number.isSafeInteger(status.resting.oid)) {
+			return { status: "placed", outcome: "resting" };
+		}
+		if (
+			isRecord(status.filled) &&
+			Number.isSafeInteger(status.filled.oid) &&
+			typeof status.filled.totalSz === "string" &&
+			toBig(status.filled.totalSz)?.gt(0)
+		) {
 			const avgPx = typeof status.filled.avgPx === "string" ? status.filled.avgPx : undefined;
 			return { status: "placed", outcome: "filled", filledSz: status.filled.totalSz, avgPx };
 		}
 	}
-	return { status: "placed", outcome: "filled" };
+	return { status: "missing", source: "reply" };
 }
 
 export function lookupToLegState(lookup: OrderStatusResponse): LegState {
-	if (lookup.status === "unknownOid") return { status: "missing" };
+	if (lookup.status === "unknownOid") return { status: "missing", source: "lookup" };
 	const { status, order } = lookup.order;
 	if (status === "filled") return { status: "placed", outcome: "filled" };
 	if (status === "open" || status === "triggered") {

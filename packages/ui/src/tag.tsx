@@ -67,9 +67,10 @@ const Tag = React.forwardRef<HTMLSpanElement, TagProps>(
 				{onDismiss && (
 					<button
 						type="button"
+						disabled={disabled}
 						onClick={(e) => {
 							e.stopPropagation();
-							if (!disabled) onDismiss();
+							onDismiss();
 						}}
 						className={cn(
 							"relative inline-flex items-center justify-center shrink-0",
@@ -77,8 +78,7 @@ const Tag = React.forwardRef<HTMLSpanElement, TagProps>(
 							"after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-1/2 after:size-11",
 							disabled && "pointer-events-none",
 						)}
-						aria-label="Remove"
-						tabIndex={disabled ? -1 : 0}
+						aria-label={typeof children === "string" ? `Remove ${children}` : "Remove"}
 					>
 						<XIcon size={iconSize} weight="bold" />
 					</button>

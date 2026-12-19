@@ -194,13 +194,12 @@ export function createCandleStore(): CandleStore {
 		function acquireSharedSubscription(runtimeEntry: StreamRuntime, coin: string, interval: CandleInterval) {
 			subscriptionStore.getState().acquireSubscription(
 				runtimeEntry.sharedKey,
-				(onError) =>
+				(onError, onData) =>
 					getSubscriptionClient().candle(
 						{ coin, interval },
 						(event) => {
 							const bar = candleEventToBar(event);
-							if (!bar) return;
-							subscriptionStore.getState().setSubscriptionData(runtimeEntry.sharedKey, bar);
+							if (bar) onData(bar);
 						},
 						{ onError },
 					),

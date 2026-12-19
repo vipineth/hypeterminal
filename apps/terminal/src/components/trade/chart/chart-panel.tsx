@@ -3,7 +3,7 @@ import { Suspense, useState } from "react";
 import { getPositionDex } from "@/domain/market";
 import { useIntentScriptLoader } from "@/hooks/ui/use-intent-script-loader";
 import { TRADINGVIEW_SCRIPT_SRC } from "@/lib/chart/load-tradingview";
-import { useSelectedMarketInfo } from "@/lib/hyperliquid";
+import { useSelectedMarketMetadata } from "@/lib/hyperliquid";
 import { createLazyComponent } from "@/lib/lazy";
 import { useTheme } from "@/stores/use-global-settings-store";
 
@@ -14,7 +14,7 @@ type ChartType = "default" | "tradingview";
 
 export function ChartPanel() {
 	const theme = useTheme();
-	const { data: selectedMarket } = useSelectedMarketInfo();
+	const selectedMarket = useSelectedMarketMetadata();
 	const [chartType, setChartType] = useState<ChartType>("default");
 	const chartTheme = theme === "dark" ? "dark" : "light";
 	const { intentHandlers: tradingViewIntentHandlers } = useIntentScriptLoader({

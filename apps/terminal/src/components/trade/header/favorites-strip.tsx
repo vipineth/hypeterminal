@@ -50,15 +50,7 @@ function FavoriteChip({ name, isActive }: FavoriteChipProps) {
 		setSelectedMarket(scope, name);
 	}
 
-	function handleKeyDown(e: React.KeyboardEvent) {
-		if (e.key === "Enter" || e.key === " ") {
-			e.preventDefault();
-			setSelectedMarket(scope, name);
-		}
-	}
-
-	function handleRemove(e: React.MouseEvent) {
-		e.stopPropagation();
+	function handleRemove() {
 		toggleFavoriteMarket(name);
 	}
 
@@ -68,8 +60,6 @@ function FavoriteChip({ name, isActive }: FavoriteChipProps) {
 				variant="link"
 				intent="neutral"
 				onClick={selectFavoriteMarket}
-				onKeyDown={handleKeyDown}
-				tabIndex={0}
 				aria-pressed={isActive}
 				aria-label={t`Select ${displayName} market`}
 				className={cn(
@@ -98,7 +88,7 @@ function FavoriteChip({ name, isActive }: FavoriteChipProps) {
 				type="button"
 				onClick={handleRemove}
 				aria-label={t`Remove ${displayName} from favorites`}
-				className="absolute -top-0.5 -right-0.5 hidden size-3 cursor-pointer items-center justify-center text-fg-muted hover:text-fg group-hover/fav:flex"
+				className="absolute -top-0.5 -right-0.5 hidden size-4 cursor-pointer items-center justify-center rounded-full bg-surface text-fg-muted hover:text-fg group-hover/fav:flex group-focus-within/fav:flex focus-visible:outline-2 focus-visible:outline-stroke-focus"
 			>
 				<XIcon className="size-2.5" weight="bold" />
 			</button>

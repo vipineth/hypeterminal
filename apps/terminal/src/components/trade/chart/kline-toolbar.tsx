@@ -32,9 +32,10 @@ export function KlineToolbar({
 					<button
 						key={interval.resolution}
 						type="button"
+						aria-pressed={activeInterval.resolution === interval.resolution}
 						onClick={() => onIntervalChange(interval)}
 						className={cn(
-							"px-1.5 py-0.5 text-xs rounded-8 transition-colors",
+							"max-md:min-h-8 max-md:min-w-8 px-1.5 py-0.5 text-xs rounded-8 transition-colors",
 							activeInterval.resolution === interval.resolution
 								? "text-fg font-semibold"
 								: "text-fg-muted hover:text-fg",
@@ -63,6 +64,7 @@ export function KlineToolbar({
 					size="sm"
 					triggerVariant="minimal"
 					triggerAriaLabel={t`More intervals`}
+					triggerClassName="max-md:min-h-8 max-md:min-w-8"
 					className="inline-flex"
 					popupClassName="min-w-0 w-max"
 				/>
@@ -78,6 +80,7 @@ export function KlineToolbar({
 					size="sm"
 					triggerVariant="minimal"
 					triggerAriaLabel={t`Chart type`}
+					triggerClassName="max-md:min-h-8"
 					className="inline-flex"
 					popupClassName="min-w-0 w-max"
 				/>

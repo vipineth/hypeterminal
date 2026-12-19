@@ -106,6 +106,15 @@ describe("retry and cancel on an unconfirmed order", () => {
 		return result.requestKey;
 	}
 
+	it("rejects an empty plan before sending any request, with or without a display label", async () => {
+		const hook = await mountSubmitPlan();
+		for (const label of [undefined, BUY_LABEL]) {
+			const result = await settle(hook.submitPlan({ orders: [], grouping: "na" }, label));
+			expect(result).toMatchObject({ ok: false, status: "notSent", error: expect.any(String) });
+		}
+		expect(net.venue.exchangeRequests).toHaveLength(0);
+	});
+
 	it("Retry resends the stored body byte for byte and reports the order it placed", async () => {
 		const hook = await mountSubmitPlan();
 		const requestKey = await sendUnconfirmed(hook);

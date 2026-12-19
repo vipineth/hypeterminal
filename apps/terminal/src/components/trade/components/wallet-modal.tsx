@@ -1,4 +1,14 @@
-import { Button, Drawer, DrawerContent, Modal, ModalContent, ModalPopup, TextInput } from "@hypeterminal/ui";
+import {
+	Button,
+	Drawer,
+	DrawerContent,
+	DrawerTitle,
+	Modal,
+	ModalContent,
+	ModalPopup,
+	ModalTitle,
+	TextInput,
+} from "@hypeterminal/ui";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import {
@@ -599,6 +609,7 @@ function WalletContent({ onClose, isMobile }: { onClose: () => void; isMobile: b
 			? other.filter((connector) => connector.uid !== walletConnectConnector.uid)
 			: other;
 	const isScannerMode = desktopWalletScannerOpen;
+	const Title = isMobile ? DrawerTitle : ModalTitle;
 
 	return (
 		<div className="flex flex-col">
@@ -611,9 +622,9 @@ function WalletContent({ onClose, isMobile }: { onClose: () => void; isMobile: b
 				)}
 				<div className="flex items-center gap-2">
 					<WalletIcon className="size-4 text-brand" weight="duotone" aria-hidden="true" />
-					<h2 className="text-sm font-semibold text-fg">
+					<Title className="text-sm">
 						<Trans>Connect Wallet</Trans>
-					</h2>
+					</Title>
 				</div>
 				<button
 					type="button"

@@ -64,6 +64,10 @@ const useGlobalModalStore = create<GlobalModalState>((set) => {
 	};
 });
 
+export function useGlobalModalType() {
+	return useGlobalModalStore((s) => s.modal?.type);
+}
+
 export function useDepositModalOpen() {
 	return useGlobalModalStore((s) => s.modal?.type === "deposit");
 }

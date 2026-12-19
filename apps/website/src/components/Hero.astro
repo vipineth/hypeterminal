@@ -73,24 +73,17 @@ const appUrl = "https://app.hypeterminal.com";
 					</div>
 				</div>
 
-				<!-- Desktop screenshot (hidden on mobile) -->
-				<img
-					src="/app-desktop.jpeg"
-					alt="HypeTerminal trading interface showing BTC-USDC chart, order book, and trade panel"
-					class="hidden sm:block w-full h-auto bg-background"
-					loading="eager"
-					width="1600"
-					height="1000"
-				/>
-				<!-- Mobile screenshot (only on small) -->
-				<img
-					src="/app-mobile.jpeg"
-					alt="HypeTerminal mobile view showing BTC-USDC candle chart"
-					class="sm:hidden w-full h-auto bg-background"
-					loading="eager"
-					width="390"
-					height="844"
-				/>
+				<picture>
+					<source media="(min-width: 40rem)" srcset="/app-desktop.jpeg" width="3200" height="1724" />
+					<img
+						src="/app-mobile.jpeg"
+						alt="HypeTerminal trading interface showing the BTC-USDC candle chart"
+						class="w-full h-auto bg-background"
+						loading="eager"
+						width="1000"
+						height="1688"
+					/>
+				</picture>
 			</div>
 
 			<!-- Floating "CONNECTED" status chip, anchored bottom-left of screenshot -->

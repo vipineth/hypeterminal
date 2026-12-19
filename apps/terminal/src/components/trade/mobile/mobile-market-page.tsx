@@ -11,7 +11,7 @@ import type { Side } from "@/lib/trade/types";
 import { useGlobalSettingsActions, useTheme } from "@/stores/use-global-settings-store";
 import { useOrderEntryActions } from "@/stores/use-order-entry-store";
 import { getOrderbookActionsStore, useSelectedPrice } from "@/stores/use-orderbook-actions-store";
-import { WalletModal } from "../components/wallet-modal";
+import { WalletModal } from "../components/lazy-modals";
 import { OrderbookPanel } from "../orderbook/orderbook-panel";
 import { MobileBottomNavSpacer } from "./mobile-bottom-nav";
 import { MobileMarketHeader } from "./mobile-market-header";
@@ -77,7 +77,7 @@ export function MobileMarketPage() {
 					</div>
 				)}
 				<div className="h-96 mt-3 border-t border-stroke-weak/60">
-					<OrderbookPanel key={market?.name ?? "default"} />
+					<OrderbookPanel />
 				</div>
 			</div>
 			<div className="shrink-0 grid grid-cols-2 gap-2 border-t border-stroke-weak/60 bg-surface px-3 py-2">

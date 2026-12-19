@@ -84,15 +84,15 @@ export function getMaxSizeForOrderEntry(input: OrderEntryMaxSizeInput): number {
 			const quote = toBig(input.spotBalance.quoteAvailable);
 			const px = toBig(input.price);
 			if (!quote || !px || quote.lte(0) || px.lte(0)) return 0;
-			const size = quote.div(px).toNumber();
-			const floored = floorToDecimals(size, input.szDecimals);
+			const floored = quote.div(px).round(input.szDecimals, Big.roundDown).toNumber();
 			return Number.isFinite(floored) ? floored : 0;
 		}
 		const floored = floorToDecimals(input.spotBalance.baseAvailable, input.szDecimals);
 		return Number.isFinite(floored) ? floored : 0;
 	}
 
-	return input.perpMaxSize > 0 ? input.perpMaxSize : 0;
+	if (Number.isNaN(input.perpMaxSize)) return 0;
+	return Math.max(0, input.perpMaxSize);
 }
 
 export function getSizeFromInput(input: SizeValueInput): string {

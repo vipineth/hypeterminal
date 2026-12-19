@@ -23,6 +23,7 @@ interface ProgressIndicatorProps
 const ProgressIndicator = React.forwardRef<HTMLDivElement, ProgressIndicatorProps>(
 	({ className, currentStep, totalSteps, label, onBack, backLabel = "Back", disabled, ...props }, ref) => {
 		const stepNumbers = Array.from({ length: totalSteps }, (_, stepIndex) => stepIndex + 1);
+		const labelId = React.useId();
 
 		return (
 			<div
@@ -32,12 +33,13 @@ const ProgressIndicator = React.forwardRef<HTMLDivElement, ProgressIndicatorProp
 				{...props}
 			>
 				<div className="flex flex-col gap-2">
-					<p className="text-sm font-semibold text-fg tabular-nums">
+					<p id={labelId} className="text-sm font-semibold text-fg tabular-nums">
 						{label ?? `Step ${currentStep} of ${totalSteps}`}
 					</p>
 					<div
 						className="flex gap-1"
 						role="progressbar"
+						aria-labelledby={labelId}
 						aria-valuenow={currentStep}
 						aria-valuemin={1}
 						aria-valuemax={totalSteps}

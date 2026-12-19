@@ -8,7 +8,7 @@ import { cn } from "./utils";
 
 const selectTriggerVariants = cva(
 	[
-		"group/trigger flex items-center w-full rounded-8 border transition-colors duration-150 motion-reduce:transition-none",
+		"group/trigger flex items-center w-full rounded-xs border transition-colors duration-150 motion-reduce:transition-none",
 		"cursor-pointer select-none",
 		"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus",
 		"data-popup-open:border-stroke-focus",
@@ -47,6 +47,7 @@ interface SelectGroupOption {
 
 interface SelectProps extends VariantProps<typeof selectTriggerVariants> {
 	label?: string;
+	"aria-label"?: string;
 	helperText?: string;
 	placeholder?: string;
 	options: (SelectOption | SelectGroupOption)[];
@@ -65,23 +66,6 @@ function isGroupOption(option: SelectOption | SelectGroupOption): option is Sele
 	return "options" in option;
 }
 
-function findSelectedLabel(
-	options: (SelectOption | SelectGroupOption)[],
-	value: string | null | undefined,
-): string | undefined {
-	if (!value) return undefined;
-	for (const opt of options) {
-		if (isGroupOption(opt)) {
-			for (const option of opt.options) {
-				if (option.value === value) return option.label;
-			}
-		} else if (opt.value === value) {
-			return opt.label;
-		}
-	}
-	return undefined;
-}
-
 const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 	(
 		{
@@ -90,6 +74,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 			size: sizeProp,
 			error,
 			label,
+			"aria-label": ariaLabel,
 			helperText,
 			placeholder = "Select an option",
 			options,
@@ -104,7 +89,7 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 		ref,
 	) => {
 		const size = sizeProp ?? DEFAULT_SIZE;
-		const selectedLabel = findSelectedLabel(options, value ?? defaultValue);
+		const items = options.flatMap((option) => (isGroupOption(option) ? option.options : option));
 		const renderItem = (option: SelectOption) => (
 			<BaseSelect.Item
 				key={option.value}
@@ -126,7 +111,13 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 		);
 
 		return (
-			<Field.Root className={cn("flex flex-col gap-1", className)} disabled={disabled} name={name} ref={ref}>
+			<Field.Root
+				className={cn("flex flex-col gap-1", className)}
+				disabled={disabled}
+				invalid={error === true}
+				name={name}
+				ref={ref}
+			>
 				{label && (
 					<Field.Label className="text-xs font-semibold text-fg data-disabled:text-fg-disabled">
 						{label}
@@ -140,14 +131,16 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 				)}
 
 				<BaseSelect.Root
-					value={value !== undefined ? value : undefined}
-					defaultValue={defaultValue !== undefined ? defaultValue : undefined}
+					items={items}
+					value={value}
+					defaultValue={defaultValue}
 					onValueChange={onValueChange ? (val) => onValueChange(val as string | null) : undefined}
 					disabled={disabled}
 					required={required}
 					name={name}
 				>
 					<BaseSelect.Trigger
+						aria-label={ariaLabel}
 						className={cn(
 							selectTriggerVariants({ size, error }),
 							"data-disabled:border-stroke-disabled data-disabled:cursor-not-allowed data-disabled:text-fg-disabled",
@@ -159,11 +152,9 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 							className={cn(
 								"flex-1 text-left truncate",
 								size === "lg" ? "text-sm" : "text-xs",
-								selectedLabel ? "text-fg" : "text-fg-muted",
+								"text-fg data-placeholder:text-fg-muted",
 							)}
-						>
-							{selectedLabel}
-						</BaseSelect.Value>
+						/>
 						<BaseSelect.Icon className="shrink-0 text-icon">
 							<CaretDownIcon
 								size={size === "lg" ? 20 : size === "md" ? 18 : size === "sm" ? 16 : size === "xs" ? 14 : 12}
@@ -193,10 +184,10 @@ const Select = React.forwardRef<HTMLDivElement, SelectProps>(
 				</BaseSelect.Root>
 
 				{error && errorMessage && (
-					<div className="flex items-center gap-1">
+					<Field.Error match className="flex items-center gap-1">
 						<WarningCircleIcon size={16} weight="fill" className="shrink-0 text-icon-error" />
 						<span className="text-xs text-error">{errorMessage}</span>
-					</div>
+					</Field.Error>
 				)}
 			</Field.Root>
 		);

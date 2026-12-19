@@ -22,8 +22,8 @@ import { cn } from "@/lib/cn";
 import { shortenAddress } from "@/lib/format";
 import { useAgentStatus } from "@/lib/hyperliquid";
 import { useDepositModalActions } from "@/stores/use-global-modal-store";
+import { WalletModal } from "../components/lazy-modals";
 import { PhoneLinkModal } from "../components/phone-link-modal";
-import { WalletModal } from "../components/wallet-modal";
 
 const USER_MENU_BUTTON_MIN_WIDTH = "min-w-[9rem]";
 const USER_MENU_LABEL_MAX_WIDTH = "max-w-[11rem]";

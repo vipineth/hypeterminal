@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { create } from "zustand";
-import { createJSONStorage, persist, subscribeWithSelector } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { STORAGE_KEYS } from "@/config/app";
 import { type LimitTif, ORDER_TYPES, type OrderType } from "@/config/trade";
 import { createValidatedStorage } from "@/lib/storage/validated-storage";
@@ -92,83 +92,81 @@ const orderEntrySchema = z.object({
 
 const validatedStorage = createValidatedStorage(orderEntrySchema, "order entry");
 
-const useOrderEntryStore = create<OrderEntryStore>()(
-	subscribeWithSelector(
-		persist(
-			(set) => ({
+const useOrderEntryStore = create<OrderEntryStore>()((set, get, api) =>
+	persist<OrderEntryStore, [], [], PersistedState>(
+		(savePreference) => ({
+			...DEFAULT_PERSISTED,
+			...DEFAULT_FORM,
+
+			actions: {
+				setSide: (side) => savePreference({ side }),
+
+				setOrderType: (orderType) => {
+					const isTrigger = isTriggerOrderType(orderType);
+					const isScale = isScaleOrderType(orderType);
+					savePreference((state) => {
+						const wasTrigger = isTriggerOrderType(state.orderType);
+						const needsTifReset = isScale && state.tif === "Ioc";
+						function nextReduceOnly() {
+							if (isTrigger) return true;
+							if (wasTrigger) return false;
+							return state.reduceOnly;
+						}
+						return {
+							orderType,
+							reduceOnly: nextReduceOnly(),
+							tpSlEnabled: isTrigger ? false : state.tpSlEnabled,
+							tif: needsTifReset ? "Gtc" : state.tif,
+						};
+					});
+				},
+
+				setSizeMode: (sizeMode) => savePreference({ sizeMode }),
+
+				setSize: (size, sizeUnit) => set({ size, sizeUnit }),
+				setLimitPrice: (limitPrice) => set({ limitPrice }),
+				setTriggerPrice: (triggerPrice) => set({ triggerPrice }),
+				setScaleStart: (scaleStart) => set({ scaleStart }),
+				setScaleEnd: (scaleEnd) => set({ scaleEnd }),
+				setScaleLevels: (scaleLevels) => set({ scaleLevels }),
+				setTwapMinutes: (twapMinutes) => set({ twapMinutes }),
+				setTwapRandomize: (twapRandomize) => set({ twapRandomize }),
+				setReduceOnly: (reduceOnly) => set({ reduceOnly }),
+				setTpSlEnabled: (tpSlEnabled) => set({ tpSlEnabled }),
+				setTpPrice: (tpPrice) => set({ tpPrice }),
+				setSlPrice: (slPrice) => set({ slPrice }),
+				setTif: (tif) => set({ tif }),
+
+				resetForm: () => set({ ...DEFAULT_FORM }),
+
+				resetPrices: () =>
+					set({
+						limitPrice: "",
+						triggerPrice: "",
+						scaleStart: "",
+						scaleEnd: "",
+						tpPrice: "",
+						slPrice: "",
+					}),
+			},
+		}),
+		{
+			name: STORAGE_KEYS.ORDER_ENTRY,
+			version: 2,
+			storage: createJSONStorage(() => validatedStorage),
+			partialize: (state) => ({
+				side: state.side,
+				orderType: state.orderType,
+				sizeMode: state.sizeMode,
+			}),
+			merge: (persisted, current) => ({
+				...current,
 				...DEFAULT_PERSISTED,
 				...DEFAULT_FORM,
-
-				actions: {
-					setSide: (side) => set({ side }),
-
-					setOrderType: (orderType) => {
-						const isTrigger = isTriggerOrderType(orderType);
-						const isScale = isScaleOrderType(orderType);
-						set((state) => {
-							const wasTrigger = isTriggerOrderType(state.orderType);
-							const needsTifReset = isScale && state.tif === "Ioc";
-							function nextReduceOnly() {
-								if (isTrigger) return true;
-								if (wasTrigger) return false;
-								return state.reduceOnly;
-							}
-							return {
-								orderType,
-								reduceOnly: nextReduceOnly(),
-								tpSlEnabled: isTrigger ? false : state.tpSlEnabled,
-								tif: needsTifReset ? "Gtc" : state.tif,
-							};
-						});
-					},
-
-					setSizeMode: (sizeMode) => set({ sizeMode }),
-
-					setSize: (size, sizeUnit) => set({ size, sizeUnit }),
-					setLimitPrice: (limitPrice) => set({ limitPrice }),
-					setTriggerPrice: (triggerPrice) => set({ triggerPrice }),
-					setScaleStart: (scaleStart) => set({ scaleStart }),
-					setScaleEnd: (scaleEnd) => set({ scaleEnd }),
-					setScaleLevels: (scaleLevels) => set({ scaleLevels }),
-					setTwapMinutes: (twapMinutes) => set({ twapMinutes }),
-					setTwapRandomize: (twapRandomize) => set({ twapRandomize }),
-					setReduceOnly: (reduceOnly) => set({ reduceOnly }),
-					setTpSlEnabled: (tpSlEnabled) => set({ tpSlEnabled }),
-					setTpPrice: (tpPrice) => set({ tpPrice }),
-					setSlPrice: (slPrice) => set({ slPrice }),
-					setTif: (tif) => set({ tif }),
-
-					resetForm: () => set({ ...DEFAULT_FORM }),
-
-					resetPrices: () =>
-						set({
-							limitPrice: "",
-							triggerPrice: "",
-							scaleStart: "",
-							scaleEnd: "",
-							tpPrice: "",
-							slPrice: "",
-						}),
-				},
+				...(persisted as Partial<PersistedState>),
 			}),
-			{
-				name: STORAGE_KEYS.ORDER_ENTRY,
-				version: 2,
-				storage: createJSONStorage(() => validatedStorage),
-				partialize: (state) => ({
-					side: state.side,
-					orderType: state.orderType,
-					sizeMode: state.sizeMode,
-				}),
-				merge: (persisted, current) => ({
-					...current,
-					...DEFAULT_PERSISTED,
-					...DEFAULT_FORM,
-					...(persisted as Partial<PersistedState>),
-				}),
-			},
-		),
-	),
+		},
+	)(set, get, api),
 );
 
 export function useOrderSide() {

@@ -28,8 +28,8 @@ import {
 import {
 	enterTpSlPriceValidator,
 	slPriceValidator,
-	tpPriceValidator,
 	type TpSlContext,
+	tpPriceValidator,
 	tpSlLiveMarkValidator,
 } from "../definitions/tpsl";
 import { type TriggerContext, triggerLiveMarkValidator, triggerPriceValidator } from "../definitions/trigger";

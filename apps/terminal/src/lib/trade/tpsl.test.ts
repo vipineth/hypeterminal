@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	slPriceValidator,
-	tpPriceValidator,
 	type TpSlContext,
+	tpPriceValidator,
 	tpSlLiveMarkValidator,
 } from "@/lib/errors/definitions/tpsl";
 import { checkTrigger } from "@/lib/trade/tpsl";

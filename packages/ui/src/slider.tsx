@@ -72,6 +72,8 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(
 						<BaseSlider.Thumb
 							key={`thumb-${thumbIndex}`}
 							index={thumbIndex}
+							aria-label={props["aria-label"]}
+							aria-labelledby={props["aria-labelledby"]}
 							className={cn(
 								"relative rounded-full bg-white",
 								"border-2 border-stroke-focus shadow-md",

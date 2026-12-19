@@ -18,11 +18,7 @@ function callInfoMethod<M extends InfoMethod>(
 export const PERSISTED_QUERY_PREFIX = "persisted" as const;
 
 export type UseInfoOptions<TResponse, TData> = QueryParameter<TResponse, TData> & {
-	/**
-	 * When true, the query key is prefixed with "persisted" so that a
-	 * PersistQueryClientProvider configured with `shouldDehydrateQuery: q => q.queryKey[0] === "persisted"`
-	 * will save this query's data to storage across reloads.
-	 */
+	/** Prefix the key so the app can persist successful responses across reloads. */
 	persist?: boolean;
 };
 
@@ -39,13 +35,11 @@ export function useInfo<M extends InfoMethod, TData = InfoResponse<M>>(
 
 	const hasUser = params != null && typeof params === "object" && "user" in params;
 	const userPresent = hasUser ? Boolean((params as { user?: string }).user) : true;
-	const enabled = typeof queryOptions.enabled === "boolean" ? userPresent && queryOptions.enabled : userPresent;
-
 	return useQuery({
 		...queryOptions,
 		queryKey,
 		queryFn,
-		enabled,
+		enabled: userPresent && (queryOptions.enabled ?? true),
 	});
 }
 

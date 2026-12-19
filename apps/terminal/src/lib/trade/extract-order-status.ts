@@ -86,8 +86,12 @@ function describeSentLeg(leg: PlanLeg, index: number, sent: CloidOrder | undefin
 }
 
 export function interpretOrderStatuses(statuses: unknown[], legs: PlanLeg[], sizes: string[] = []): OrderResult {
-	if (statuses.length === 0) return failed(NO_EXCHANGE_RESPONSE);
-	return summarizeLegStates(statuses.map(toLegState), legs, sizes);
+	if (statuses.length === 0) return unknown(NO_EXCHANGE_RESPONSE);
+	const states = statuses.map(toLegState);
+	if (states.length < legs.length && !states.every((state) => state.status === "rejected")) {
+		while (states.length < legs.length) states.push({ status: "missing", source: "reply" });
+	}
+	return reportLegStates(states, legs, sizes);
 }
 
 function summarizeLegStates(states: LegState[], legs: PlanLeg[], sizes: string[]): OrderResult {
@@ -169,7 +173,7 @@ function describeLegState(leg: PlanLeg, index: number, state: LegState, size: st
 		case "canceled":
 			return state.cause === "marketSettled" ? t`${name} canceled: Market settled` : t`${name} canceled`;
 		case "missing":
-			return t`${name} not found on the exchange`;
+			return state.source === "lookup" ? t`${name} not found on the exchange` : t`${name} not confirmed`;
 	}
 }
 
@@ -381,7 +385,7 @@ export function reportSettlement(settlement: Settlement): OrderResult {
 		case "answered":
 			return request.kind === "twap"
 				? reportTwapReply(settlement.response)
-				: reportAnswered(readStatuses(settlement.response), request.legs, orderSizes(request));
+				: interpretOrderStatuses(readStatuses(settlement.response), request.legs, orderSizes(request));
 		case "consumed":
 			return reportLookup(settlement.lookup, request.legs);
 		case "expired":
@@ -405,15 +409,6 @@ export function reportSettlement(settlement: Settlement): OrderResult {
 
 function reportLookup(lookup: Lookup, legs: PlanLeg[]): OrderResult {
 	return lookup.kind === "twap" ? reportTwapLookup(lookup.matches) : reportOrderLookup(lookup, legs);
-}
-
-function reportAnswered(statuses: unknown[], legs: PlanLeg[], sizes: string[]): OrderResult {
-	const states = statuses.map(toLegState);
-	if (states.length === 0 || states.length >= legs.length || states.every((state) => state.status === "rejected")) {
-		return interpretOrderStatuses(statuses, legs, sizes);
-	}
-	const unanswered = legs.slice(states.length).map((): LegState => ({ status: "missing" }));
-	return reportLegStates([...states, ...unanswered], legs, sizes);
 }
 
 function orderSizes(request: PendingRequest): string[] {
@@ -479,6 +474,8 @@ function reportTwapReply(response: unknown): OrderResult {
 	const data = isRecord(response) && isRecord(response.data) ? response.data : null;
 	const status = data && isRecord(data.status) ? data.status : null;
 	if (status && typeof status.error === "string") return failed(status.error);
-	if (status && "running" in status) return { ok: true, outcome: "twapStarted" };
-	return failed(NO_EXCHANGE_RESPONSE);
+	if (status && isRecord(status.running) && Number.isSafeInteger(status.running.twapId)) {
+		return { ok: true, outcome: "twapStarted" };
+	}
+	return reportTwapLookup(null);
 }

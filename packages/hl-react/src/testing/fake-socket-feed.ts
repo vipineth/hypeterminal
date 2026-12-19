@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import type { HyperliquidStore } from "../store";
 
 type Wire = { method: string; subscription?: Record<string, unknown> };
 
@@ -41,9 +42,9 @@ export class FakeWebSocket extends EventTarget {
 		}
 	}
 
-	pushMark(markPx: string) {
+	pushMark(markPx: string, coin = "SOL") {
 		if (this.readyState !== FakeWebSocket.OPEN || !this.subscribed) throw new Error("server is not streaming");
-		this.deliver("activeAssetCtx", { coin: "SOL", ctx: { markPx } });
+		this.deliver("activeAssetCtx", { coin, ctx: { markPx } });
 	}
 
 	pushCandle(candle: { t: number; c: string }) {
@@ -82,33 +83,33 @@ export function setHidden(hidden: boolean) {
 	doc.dispatchEvent(new Event("visibilitychange"));
 }
 
-export async function mountMarkFeed() {
+export async function mountMarkFeed(throttleMs?: number, coin = "SOL", sharedStore?: HyperliquidStore) {
 	const clients = await import("../clients");
 	const { createHyperliquidConfig } = await import("../create-config");
 	const { createHyperliquidStore } = await import("../store");
 	const { serializeKey, subscriptionKeys } = await import("../query/keys");
-	const store = createHyperliquidStore(
-		createHyperliquidConfig({
-			httpTransport: clients.getHttpTransport(false),
-			wsTransport: clients.getWsTransport(false),
-			ssr: false,
-			triggerReconnect: clients.createWsReconnectTrigger(false),
-			subscribeSocketClose: clients.createWsCloseSubscriber(false),
-		}),
-	);
-	const params = { coin: "SOL" };
+	const store =
+		sharedStore ??
+		createHyperliquidStore(
+			createHyperliquidConfig({
+				httpTransport: clients.getHttpTransport(false),
+				wsTransport: clients.getWsTransport(false),
+				ssr: false,
+				triggerReconnect: clients.createWsReconnectTrigger(false),
+				subscribeSocketClose: clients.createWsCloseSubscriber(false),
+			}),
+		);
+	const params = { coin };
 	const key = serializeKey(subscriptionKeys.method("activeAssetCtx", params));
 	const mount = (pauseWhenHidden?: boolean) =>
 		store
 			.getState()
 			.acquireSubscription(
 				key,
-				(onError) =>
-					clients
-						.getSubscriptionClient(false)
-						.activeAssetCtx(params, (data) => store.getState().setSubscriptionData(key, data), { onError }),
+				(onError, onData) => clients.getSubscriptionClient(false).activeAssetCtx(params, onData, { onError }),
 				undefined,
 				pauseWhenHidden,
+				throttleMs,
 			);
 	mount();
 	const feed = () => {
@@ -120,6 +121,7 @@ export async function mountMarkFeed() {
 		};
 	};
 	return {
+		store,
 		feed,
 		entry: () => store.getState().subscriptions[key],
 		mount,

@@ -242,13 +242,30 @@ export function formatNumber(value: string | number | null | undefined, opts?: n
 	const { decimals, compact, ...rest } = resolveOptions(opts);
 	const stringDecimals = parsed.stringDecimals;
 	const resolvedDecimals = decimals ?? (typeof stringDecimals === "number" ? stringDecimals : undefined);
-	const defaults: Intl.NumberFormatOptions = {
-		style: "decimal",
-		minimumFractionDigits: resolvedDecimals ?? 0,
-		maximumFractionDigits: resolvedDecimals ?? 3,
-	};
+	const defaults = decimalOptions(resolvedDecimals);
 	const formatOptions = buildNumberFormatOptions(parsed.value, { compact, ...rest }, defaults, false);
 	return getFormatter("number", getResolvedFormatLocale(), formatOptions).format(parsed.value);
+}
+
+function decimalOptions(decimals?: number): Intl.NumberFormatOptions {
+	return {
+		style: "decimal",
+		minimumFractionDigits: decimals ?? 0,
+		maximumFractionDigits: decimals ?? 3,
+	};
+}
+
+export function createDecimalFormatter(locale: string, decimals: number, compact = false) {
+	const options = decimalOptions(decimals);
+	const standard = getFormatter("number", locale, options);
+	const abbreviated = compact
+		? getFormatter("number", locale, { ...options, notation: "compact", compactDisplay: "short" })
+		: undefined;
+	return (value: number) => {
+		if (!isValidNumber(value)) return FALLBACK_VALUE_PLACEHOLDER;
+		const formatter = abbreviated && Math.abs(value) >= FORMAT_COMPACT_THRESHOLD ? abbreviated : standard;
+		return formatter.format(value);
+	};
 }
 
 /**

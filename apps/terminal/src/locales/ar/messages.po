@@ -24,7 +24,7 @@ msgid "{0} dex"
 msgstr ""
 
 #. placeholder {0}: otherConnectors.length
-#: src/components/trade/components/wallet-modal.tsx:677
+#: src/components/trade/components/wallet-modal.tsx:688
 msgid "{0} more wallets"
 msgstr ""
 
@@ -34,12 +34,12 @@ msgid "{0} ROE"
 msgstr ""
 
 #. placeholder {0}: venues.length
-#: src/components/trade/mobile/mobile-home-connected.tsx:164
+#: src/components/trade/mobile/mobile-home-connected.tsx:165
 msgid "{0} venues"
 msgstr ""
 
 #. placeholder {0}: result.error
-#: src/lib/trade/extract-order-status.ts:434
+#: src/lib/trade/extract-order-status.ts:429
 msgid "{0}. It will not be sent again. Check open orders."
 msgstr ""
 
@@ -65,11 +65,11 @@ msgstr ""
 msgid "{count} positions"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:146
+#: src/lib/trade/extract-order-status.ts:150
 msgid "{filled} of {total} legs filled, {resting} placed"
 msgstr ""
 
-#: src/lib/trade/activity-rows.ts:120
+#: src/lib/trade/activity-rows.ts:116
 msgid "{filled}% filled"
 msgstr ""
 
@@ -81,47 +81,48 @@ msgstr ""
 msgid "{name} at {price}"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:170
+#: src/lib/trade/extract-order-status.ts:174
 msgid "{name} canceled"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:170
+#: src/lib/trade/extract-order-status.ts:174
 msgid "{name} canceled: Market settled"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:179
+#: src/lib/trade/extract-order-status.ts:183
 msgid "{name} filled"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:280
+#: src/lib/trade/extract-order-status.ts:176
+#: src/lib/trade/extract-order-status.ts:284
 msgid "{name} not confirmed"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:172
+#: src/lib/trade/extract-order-status.ts:176
 msgid "{name} not found on the exchange"
 msgstr ""
 
 #. placeholder {0}: state.filledSz
-#: src/lib/trade/extract-order-status.ts:131
+#: src/lib/trade/extract-order-status.ts:135
 msgid "{name} partially filled: {0} of {size}, {rest} not filled"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:178
-#: src/lib/trade/extract-order-status.ts:278
+#: src/lib/trade/extract-order-status.ts:182
+#: src/lib/trade/extract-order-status.ts:282
 msgid "{name} placed"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:168
-#: src/lib/trade/extract-order-status.ts:279
+#: src/lib/trade/extract-order-status.ts:172
+#: src/lib/trade/extract-order-status.ts:283
 msgid "{name} rejected"
 msgstr ""
 
 #. placeholder {0}: state.reason
-#: src/lib/trade/extract-order-status.ts:168
+#: src/lib/trade/extract-order-status.ts:172
 msgid "{name} rejected: {0}"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:177
+#: src/lib/trade/extract-order-status.ts:181
 msgid "{name} set"
 msgstr ""
 
@@ -130,7 +131,7 @@ msgid "{p}%"
 msgstr ""
 
 #. placeholder {0}: states.length
-#: src/lib/trade/extract-order-status.ts:158
+#: src/lib/trade/extract-order-status.ts:162
 msgid "{placedScaleLegs} of {0} legs placed"
 msgstr ""
 
@@ -138,7 +139,7 @@ msgstr ""
 msgid "{realized} realized"
 msgstr ""
 
-#: src/lib/trade/activity-rows.ts:133
+#: src/lib/trade/activity-rows.ts:129
 msgid "{side} {size} · Entry {entry}"
 msgstr ""
 
@@ -186,7 +187,7 @@ msgstr ""
 msgid "1 position"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-home-connected.tsx:164
+#: src/components/trade/mobile/mobile-home-connected.tsx:165
 msgid "1 venue"
 msgstr ""
 
@@ -237,15 +238,15 @@ msgstr ""
 #~ msgid "A crypto wallet lets you store and manage your digital assets securely."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:468
+#: src/lib/trade/extract-order-status.ts:463
 msgid "A lookup did not find it, which does not prove it never executed."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:471
+#: src/lib/trade/extract-order-status.ts:466
 msgid "A lookup found it: {what}."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:464
+#: src/lib/trade/extract-order-status.ts:459
 msgid "A matching TWAP is in your history, but it can't be confirmed as this one."
 msgstr ""
 
@@ -311,7 +312,7 @@ msgid "Add"
 msgstr ""
 
 #. placeholder {0}: market.pairName
-#: src/components/trade/chart/token-selector-row.tsx:103
+#: src/components/trade/chart/token-selector-row.tsx:110
 msgid "Add {0} to favorites"
 msgstr ""
 
@@ -348,7 +349,7 @@ msgstr ""
 #~ msgid "Agent verification failed"
 #~ msgstr ""
 
-#: src/components/trade/chart/token-selector-content.tsx:92
+#: src/components/trade/chart/token-selector-content.tsx:71
 #: src/components/trade/mobile/list/activity-filter-bar.tsx:10
 #: src/config/nav.tsx:37
 msgid "All"
@@ -362,7 +363,7 @@ msgstr ""
 #~ msgid "All cross positions share the same cross margin as collateral. In the event of liquidation, your cross margin balance and any remaining open positions under assets in this mode may be forfeited."
 #~ msgstr ""
 
-#: src/lib/trade/collateral-copy.ts:30
+#: src/lib/trade/collateral-copy.ts:31
 msgid "All your {token} for this market is in use as margin."
 msgstr ""
 
@@ -470,9 +471,9 @@ msgstr ""
 msgid "Avg Price"
 msgstr "متوسط السعر"
 
-#: src/components/trade/components/wallet-modal.tsx:369
+#: src/components/trade/components/wallet-modal.tsx:379
 #: src/components/trade/mobile/mobile-market-header.tsx:34
-#: src/components/trade/mobile/mobile-venue-view.tsx:79
+#: src/components/trade/mobile/mobile-venue-view.tsx:74
 #: src/components/trade/tradebox/bridge/amount-entry-screen.tsx:59
 #: src/components/trade/tradebox/bridge/bridge-error-screen.tsx:29
 #: src/components/trade/tradebox/bridge/confirmation-screen.tsx:61
@@ -487,8 +488,8 @@ msgstr ""
 #~ msgid "Back to asset selection"
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-venue-view.tsx:92
-#: src/components/trade/mobile/mobile-venue-view.tsx:96
+#: src/components/trade/mobile/mobile-venue-view.tsx:87
+#: src/components/trade/mobile/mobile-venue-view.tsx:91
 #: src/components/trade/tradebox/account-panel.tsx:37
 msgid "Balance"
 msgstr "الرصيد"
@@ -505,7 +506,7 @@ msgstr ""
 #~ msgid "Balance:"
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-home-connected.tsx:164
+#: src/components/trade/mobile/mobile-home-connected.tsx:165
 msgid "Balances"
 msgstr ""
 
@@ -563,7 +564,7 @@ msgstr ""
 #~ msgid "Builder codes allow DeFi builders to receive a fee on fills they send on behalf of users. They are set per-order for maximal flexibility."
 #~ msgstr ""
 
-#: src/lib/trade/collateral-copy.ts:26
+#: src/lib/trade/collateral-copy.ts:27
 msgid "Builder dexes hold their own funds."
 msgstr ""
 
@@ -591,7 +592,7 @@ msgstr ""
 #~ msgstr "شراء"
 
 #: src/components/trade/components/asset-badge.tsx:62
-#: src/lib/trade/activity-rows.ts:49
+#: src/lib/trade/activity-rows.ts:45
 #: src/lib/trade/side-label.ts:7
 msgid "Buy"
 msgstr "شراء"
@@ -600,7 +601,7 @@ msgstr "شراء"
 #~ msgid "Buy Long"
 #~ msgstr "شراء طويل"
 
-#: src/components/trade/components/wallet-modal.tsx:267
+#: src/components/trade/components/wallet-modal.tsx:277
 msgid "Camera access is not available in this browser."
 msgstr ""
 
@@ -608,15 +609,15 @@ msgstr ""
 #~ msgid "Camera is on. Looking for a WalletConnect QR code."
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:356
+#: src/components/trade/components/wallet-modal.tsx:366
 msgid "Camera is on. Looking for the QR."
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:301
+#: src/components/trade/components/wallet-modal.tsx:311
 msgid "Camera permission was denied."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:222
+#: src/lib/trade/extract-order-status.ts:226
 msgid "Can't save order state in this browser. Enable site storage to trade."
 msgstr ""
 
@@ -677,11 +678,11 @@ msgstr "إلغاء أمر TWAP"
 msgid "Canceled: Market settled"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:379
+#: src/lib/trade/extract-order-status.ts:383
 msgid "Canceled. Nothing was placed."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:379
+#: src/lib/trade/extract-order-status.ts:383
 msgid "Canceled. The TWAP did not start."
 msgstr ""
 
@@ -696,12 +697,12 @@ msgstr "جارٍ الإلغاء..."
 #~ msgid "cancelled"
 #~ msgstr "ملغى"
 
-#: src/lib/trade/extract-order-status.ts:331
+#: src/lib/trade/extract-order-status.ts:335
 msgid "Cannot cancel: another agent key signed this order."
 msgstr ""
 
 #. placeholder {0}: describeRemaining(outcome.remainingMs)
-#: src/lib/trade/extract-order-status.ts:330
+#: src/lib/trade/extract-order-status.ts:334
 msgid "Cannot cancel: another agent key signed this order. {0}"
 msgstr ""
 
@@ -725,7 +726,7 @@ msgstr ""
 #~ msgid "Chart"
 #~ msgstr "الرسم البياني"
 
-#: src/components/trade/chart/kline-toolbar.tsx:80
+#: src/components/trade/chart/kline-toolbar.tsx:82
 msgid "Chart type"
 msgstr ""
 
@@ -746,7 +747,7 @@ msgstr ""
 #~ msgid "Clipboard paste was blocked. Paste from the keyboard menu or type the code manually."
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:621
+#: src/components/trade/components/wallet-modal.tsx:632
 #: src/components/trade/mobile/position-sheet.tsx:191
 #: src/components/trade/positions/position-actions-dropdown.tsx:28
 #: src/components/trade/tradebox/bridge/executing-screen.tsx:55
@@ -761,7 +762,7 @@ msgid "Close {0} {base}"
 msgstr ""
 
 #: src/components/trade/mobile/position-detail.tsx:126
-#: src/lib/trade/activity-rows.ts:110
+#: src/lib/trade/activity-rows.ts:106
 msgid "Close position"
 msgstr "إغلاق المركز"
 
@@ -817,7 +818,7 @@ msgstr ""
 #~ msgid "Confirmation screen coming in next slice"
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:794
+#: src/components/trade/components/wallet-modal.tsx:805
 msgid "Connect"
 msgstr ""
 
@@ -858,7 +859,7 @@ msgstr ""
 msgid "Connect wallet"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:615
+#: src/components/trade/components/wallet-modal.tsx:626
 #: src/components/trade/header/user-menu.tsx:84
 #: src/components/trade/mobile/mobile-market-page.tsx:113
 #: src/components/trade/mobile/mobile-nav-drawer.tsx:146
@@ -965,7 +966,7 @@ msgid "Continue"
 msgstr ""
 
 #: src/components/trade/components/phone-link-modal.tsx:142
-#: src/components/trade/components/wallet-modal.tsx:484
+#: src/components/trade/components/wallet-modal.tsx:494
 msgid "Copied"
 msgstr "تم النسخ"
 
@@ -992,7 +993,7 @@ msgstr "نسخ العنوان"
 #~ msgstr ""
 
 #: src/components/trade/components/phone-link-modal.tsx:142
-#: src/components/trade/components/wallet-modal.tsx:484
+#: src/components/trade/components/wallet-modal.tsx:494
 msgid "Copy link"
 msgstr "نسخ الرابط"
 
@@ -1028,12 +1029,12 @@ msgstr ""
 msgid "Could not link your phone."
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:296
-#: src/components/trade/components/wallet-modal.tsx:302
+#: src/components/trade/components/wallet-modal.tsx:306
+#: src/components/trade/components/wallet-modal.tsx:312
 msgid "Could not open the camera."
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:400
+#: src/components/trade/components/wallet-modal.tsx:410
 msgid "Could not render QR"
 msgstr ""
 
@@ -1074,7 +1075,7 @@ msgstr ""
 #: src/components/trade/positions/position-row.tsx:198
 #: src/components/trade/tradebox/margin-mode-modal.tsx:39
 #: src/components/trade/tradebox/trade-header.tsx:68
-#: src/lib/trade/activity-rows.ts:129
+#: src/lib/trade/activity-rows.ts:125
 msgid "Cross"
 msgstr "متقاطع"
 
@@ -1106,7 +1107,7 @@ msgstr ""
 #~ msgid "Custom TP percentage"
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:775
+#: src/components/trade/components/wallet-modal.tsx:786
 msgid "Custom wallet address"
 msgstr ""
 
@@ -1123,7 +1124,7 @@ msgid "Default"
 msgstr ""
 
 #: src/components/trade/header/top-nav.tsx:99
-#: src/components/trade/mobile/mobile-home-connected.tsx:121
+#: src/components/trade/mobile/mobile-home-connected.tsx:122
 #: src/components/trade/mobile/mobile-nav-drawer.tsx:132
 #: src/components/trade/tradebox/account-panel.tsx:122
 #: src/components/trade/tradebox/account-panel.tsx:125
@@ -1161,7 +1162,7 @@ msgstr ""
 msgid "Deposit successful"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:341
+#: src/components/trade/components/wallet-modal.tsx:351
 msgid "Desktop wallet QR scanner"
 msgstr ""
 
@@ -1210,23 +1211,24 @@ msgstr ""
 msgid "Dismiss pending order"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:401
+#: src/lib/trade/extract-order-status.ts:405
 msgid "Dismissed without confirmation. Check the TWAP tab."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:402
+#: src/lib/trade/extract-order-status.ts:406
 msgid "Dismissed without confirmation. It may have executed. Check open orders."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:354
+#: src/lib/trade/extract-order-status.ts:358
 msgid "Dismissed. The order it could not read may have executed. Check open orders."
 msgstr ""
 
-#: src/components/trade/components/global-settings-modal.tsx:113
+#: src/components/trade/components/global-settings-modal.tsx:115
 msgid "Display"
 msgstr ""
 
-#: src/components/trade/components/global-settings-modal.tsx:117
+#: src/components/trade/components/global-settings-modal.tsx:124
+#: src/components/trade/components/global-settings-modal.tsx:126
 msgid "Display language"
 msgstr ""
 
@@ -1288,11 +1290,11 @@ msgstr ""
 #~ msgid "End Price (USDC)"
 #~ msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:29
+#: src/lib/errors/definitions/tpsl.ts:34
 msgid "Enter a valid SL price"
 msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:29
+#: src/lib/errors/definitions/tpsl.ts:34
 msgid "Enter a valid TP price"
 msgstr ""
 
@@ -1323,7 +1325,7 @@ msgstr "أدخل الحجم"
 #~ msgstr ""
 
 #: src/components/trade/positions/position-tpsl-modal.tsx:201
-#: src/lib/errors/definitions/tpsl.ts:77
+#: src/lib/errors/definitions/tpsl.ts:88
 msgid "Enter TP or SL price"
 msgstr ""
 
@@ -1332,7 +1334,7 @@ msgid "Enter trigger price"
 msgstr ""
 
 #: src/components/trade/positions/positions-tab.tsx:185
-#: src/lib/trade/extract-order-status.ts:186
+#: src/lib/trade/extract-order-status.ts:190
 msgid "Entry"
 msgstr "الدخول"
 
@@ -1346,7 +1348,8 @@ msgstr ""
 msgid "Entry Price"
 msgstr ""
 
-#: src/components/trade/components/global-settings-modal.tsx:138
+#: src/components/trade/components/global-settings-modal.tsx:147
+#: src/components/trade/components/global-settings-modal.tsx:149
 msgid "Environment"
 msgstr ""
 
@@ -1431,7 +1434,7 @@ msgstr ""
 msgid "Failed to close position"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:579
+#: src/components/trade/components/wallet-modal.tsx:589
 msgid "Failed to connect with custom address"
 msgstr ""
 
@@ -1465,7 +1468,7 @@ msgstr "فشل في تحميل سجل التمويل."
 msgid "Failed to load open orders."
 msgstr "فشل في تحميل الأوامر المفتوحة."
 
-#: src/components/trade/orderbook/orderbook-panel.tsx:153
+#: src/components/trade/orderbook/orderbook-panel.tsx:158
 msgid "Failed to load order book."
 msgstr "فشل في تحميل دفتر الأوامر."
 
@@ -1559,7 +1562,7 @@ msgid "Fills"
 msgstr ""
 
 #. placeholder {0}: sub.label
-#: src/components/trade/chart/token-selector-content.tsx:158
+#: src/components/trade/chart/token-selector-content.tsx:141
 msgid "Filter by {0}"
 msgstr "تصفية حسب {0}"
 
@@ -1571,7 +1574,7 @@ msgstr ""
 #~ msgid "Format for numbers and dates"
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:397
+#: src/lib/trade/extract-order-status.ts:401
 msgid "Found by lookup after you dismissed it. The exchange never confirmed the request."
 msgstr ""
 
@@ -1659,11 +1662,11 @@ msgstr ""
 msgid "Hide small"
 msgstr ""
 
-#: src/components/trade/chart/token-selector-content.tsx:95
+#: src/components/trade/chart/token-selector-content.tsx:74
 msgid "HIP-3"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-venue-view.tsx:37
+#: src/components/trade/mobile/mobile-venue-view.tsx:32
 msgid "HIP-3 · {collateral} collateral"
 msgstr ""
 
@@ -1671,7 +1674,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:269
+#: src/lib/trade/extract-order-status.ts:273
 msgid "Hold dismissed. Your next order on this market will be sent, even the same one. Check open orders first."
 msgstr ""
 
@@ -1716,7 +1719,7 @@ msgstr "في تطبيق HypeTerminal لسطح المكتب، اختر «Connect 
 #~ msgid "In Use"
 #~ msgstr "قيد الاستخدام"
 
-#: src/components/trade/components/wallet-modal.tsx:697
+#: src/components/trade/components/wallet-modal.tsx:708
 msgid "Install a wallet extension to continue"
 msgstr ""
 
@@ -1753,7 +1756,7 @@ msgstr ""
 msgid "Invalid amount"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:560
+#: src/components/trade/components/wallet-modal.tsx:570
 msgid "Invalid Ethereum address"
 msgstr ""
 
@@ -1761,7 +1764,7 @@ msgstr ""
 msgid "IOC (Immediate Or Cancel)"
 msgstr ""
 
-#: src/lib/trade/activity-rows.ts:129
+#: src/lib/trade/activity-rows.ts:125
 msgid "Iso"
 msgstr ""
 
@@ -1773,19 +1776,19 @@ msgstr ""
 msgid "Isolated"
 msgstr "معزول"
 
-#: src/lib/trade/extract-order-status.ts:455
+#: src/lib/trade/extract-order-status.ts:450
 msgid "It can no longer execute."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:361
+#: src/lib/trade/extract-order-status.ts:365
 msgid "It can still execute until {until}."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:308
+#: src/lib/trade/extract-order-status.ts:312
 msgid "it filled"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:359
+#: src/lib/trade/extract-order-status.ts:363
 msgid "It may still execute."
 msgstr ""
 
@@ -1793,19 +1796,19 @@ msgstr ""
 msgid "It may still execute. Dismiss it? Your next order on this market will be sent as a new one."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:310
+#: src/lib/trade/extract-order-status.ts:314
 msgid "it partly filled"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:312
+#: src/lib/trade/extract-order-status.ts:316
 msgid "it was placed"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:314
+#: src/lib/trade/extract-order-status.ts:318
 msgid "it was set"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:467
+#: src/lib/trade/extract-order-status.ts:462
 msgid "Its status could not be read."
 msgstr ""
 
@@ -1819,7 +1822,7 @@ msgstr ""
 msgid "Keep standard"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:250
+#: src/lib/trade/extract-order-status.ts:254
 msgid "Known placed: {placed}. Unknown: {unknownLegs}. Dismiss the hold? Sending the same order again could place an already placed leg twice."
 msgstr ""
 
@@ -1835,20 +1838,21 @@ msgstr ""
 msgid "Leaderboard"
 msgstr "لوحة المتصدرين"
 
-#: src/components/trade/components/wallet-modal.tsx:819
+#: src/components/trade/components/wallet-modal.tsx:830
 msgid "Learn more"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:192
+#: src/lib/trade/extract-order-status.ts:196
 msgid "Leg {legNumber}"
 msgstr ""
 
 #. placeholder {0}: leg.price
-#: src/lib/trade/extract-order-status.ts:192
+#: src/lib/trade/extract-order-status.ts:196
 msgid "Leg {legNumber} at {0}"
 msgstr ""
 
 #: src/components/trade/mobile/mobile-trade-ticket-body.tsx:200
+#: src/components/trade/tradebox/leverage-slider.tsx:15
 #: src/components/trade/tradebox/margin-mode-modal.tsx:175
 msgid "Leverage"
 msgstr ""
@@ -1910,7 +1914,7 @@ msgstr ""
 msgid "Link desktop app"
 msgstr "ربط تطبيق سطح المكتب"
 
-#: src/components/trade/components/wallet-modal.tsx:133
+#: src/components/trade/components/wallet-modal.tsx:143
 msgid "Link desktop wallet"
 msgstr ""
 
@@ -1973,7 +1977,7 @@ msgstr "جارٍ تحميل الأرصدة..."
 msgid "Loading funding history..."
 msgstr "جارٍ تحميل سجل التمويل..."
 
-#: src/components/trade/chart/token-selector-content.tsx:226
+#: src/components/trade/chart/token-selector-content.tsx:210
 msgid "Loading markets..."
 msgstr "جارٍ تحميل الأسواق..."
 
@@ -2007,7 +2011,7 @@ msgid "Loading..."
 msgstr "جارٍ التحميل..."
 
 #: src/components/trade/mobile/position-sheet.tsx:163
-#: src/lib/trade/activity-rows.ts:126
+#: src/lib/trade/activity-rows.ts:122
 #: src/lib/trade/side-label.ts:8
 msgid "Long"
 msgstr "شراء"
@@ -2036,11 +2040,11 @@ msgstr ""
 msgid "M"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-venue-view.tsx:36
+#: src/components/trade/mobile/mobile-venue-view.tsx:31
 msgid "Main perps · {collateral} collateral"
 msgstr ""
 
-#: src/components/trade/components/global-settings-modal.tsx:144
+#: src/components/trade/components/global-settings-modal.tsx:154
 msgid "Mainnet"
 msgstr ""
 
@@ -2079,7 +2083,7 @@ msgstr ""
 #~ msgid "Margin · Iso"
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-home-connected.tsx:103
+#: src/components/trade/mobile/mobile-home-connected.tsx:104
 msgid "Margin {marginPercent} used"
 msgstr ""
 
@@ -2104,7 +2108,7 @@ msgstr ""
 msgid "Margin Req."
 msgstr "الهامش المطلوب"
 
-#: src/components/trade/mobile/mobile-venue-view.tsx:110
+#: src/components/trade/mobile/mobile-venue-view.tsx:105
 msgid "Margin used"
 msgstr ""
 
@@ -2140,7 +2144,7 @@ msgstr ""
 #~ msgstr ""
 
 #: src/components/trade/chart/token-selector-columns.ts:61
-#: src/components/trade/chart/token-selector-content.tsx:177
+#: src/components/trade/chart/token-selector-content.tsx:160
 #: src/components/trade/mobile/mobile-trade-ticket-body.tsx:81
 #: src/components/trade/mobile/position-close-form.tsx:119
 #: src/components/trade/positions/orders-tab.tsx:376
@@ -2165,11 +2169,12 @@ msgstr "السوق غير جاهز"
 #~ msgid "Market Order Slippage"
 #~ msgstr "انزلاق أمر السوق"
 
-#: src/components/trade/chart/token-selector-content.tsx:265
+#: src/components/trade/chart/token-selector-content.tsx:249
 msgid "markets"
 msgstr "أسواق"
 
-#: src/components/trade/chart/token-selector-content.tsx:233
+#: src/components/trade/chart/token-selector-content.tsx:217
+#: src/components/trade/components/command-menu.tsx:85
 #: src/components/trade/mobile/mobile-bottom-nav.tsx:13
 #: src/components/trade/mobile/mobile-nav-drawer.tsx:81
 msgid "Markets"
@@ -2260,7 +2265,7 @@ msgstr ""
 msgid "Minute(s)"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:722
+#: src/components/trade/components/wallet-modal.tsx:733
 msgid "Mock Wallet (Testing)"
 msgstr ""
 
@@ -2272,7 +2277,7 @@ msgstr ""
 msgid "More details"
 msgstr ""
 
-#: src/components/trade/chart/kline-toolbar.tsx:65
+#: src/components/trade/chart/kline-toolbar.tsx:66
 msgid "More intervals"
 msgstr ""
 
@@ -2306,7 +2311,7 @@ msgstr ""
 msgid "Net received"
 msgstr ""
 
-#: src/components/trade/components/global-settings-modal.tsx:137
+#: src/components/trade/components/global-settings-modal.tsx:146
 #: src/routes/link.tsx:93
 msgid "Network"
 msgstr ""
@@ -2315,7 +2320,7 @@ msgstr ""
 msgid "Network fee"
 msgstr ""
 
-#: src/components/trade/chart/token-selector-row.tsx:93
+#: src/components/trade/chart/token-selector-row.tsx:97
 msgid "NEW"
 msgstr "جديد"
 
@@ -2323,7 +2328,7 @@ msgstr "جديد"
 msgid "New deposit"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:811
+#: src/components/trade/components/wallet-modal.tsx:822
 msgid "New to wallets?"
 msgstr ""
 
@@ -2335,15 +2340,15 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-#: src/lib/trade/collateral-copy.ts:24
+#: src/lib/trade/collateral-copy.ts:25
 msgid "No {token} in Perps. Move funds to trade."
 msgstr ""
 
-#: src/lib/trade/collateral-copy.ts:32
+#: src/lib/trade/collateral-copy.ts:33
 msgid "No {token} in your account."
 msgstr ""
 
-#: src/lib/trade/collateral-copy.ts:24
+#: src/lib/trade/collateral-copy.ts:25
 msgid "No {token} on {dex}. Move funds to trade."
 msgstr ""
 
@@ -2381,7 +2386,7 @@ msgstr "لم يتم العثور على أرصدة. أودع أموالاً لب
 msgid "No browser wallet found. Use WalletConnect or open this page in your wallet app's browser."
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:292
+#: src/components/trade/components/wallet-modal.tsx:302
 msgid "No camera was found on this device."
 msgstr ""
 
@@ -2411,11 +2416,12 @@ msgstr "لا يوجد سعر مرجعي"
 msgid "No market"
 msgstr "لا يوجد سوق"
 
-#: src/components/trade/chart/token-selector-content.tsx:229
+#: src/components/trade/chart/token-selector-content.tsx:213
+#: src/components/trade/components/command-menu.tsx:86
 msgid "No markets found."
 msgstr "لم يتم العثور على أسواق."
 
-#: src/lib/trade/extract-order-status.ts:462
+#: src/lib/trade/extract-order-status.ts:457
 msgid "No matching TWAP is in your history."
 msgstr ""
 
@@ -2493,11 +2499,11 @@ msgstr ""
 #~ msgid "No wallet connected"
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:694
+#: src/components/trade/components/wallet-modal.tsx:705
 msgid "No wallets found"
 msgstr "لم يتم العثور على محافظ"
 
-#: src/lib/trade/extract-order-status.ts:247
+#: src/lib/trade/extract-order-status.ts:251
 msgid "none"
 msgstr ""
 
@@ -2506,12 +2512,12 @@ msgid "None of these"
 msgstr ""
 
 #. placeholder {0}: settlement.error
-#: src/lib/trade/extract-order-status.ts:372
+#: src/lib/trade/extract-order-status.ts:376
 msgid "Not confirmed: {0}. Retry or cancel it."
 msgstr ""
 
 #. placeholder {0}: settlement.error
-#: src/lib/trade/extract-order-status.ts:371
+#: src/lib/trade/extract-order-status.ts:375
 msgid "Not confirmed: {0}. Retry, cancel or dismiss it."
 msgstr ""
 
@@ -2524,11 +2530,11 @@ msgid "Not connected"
 msgstr "غير متصل"
 
 #. placeholder {0}: describeRemaining(outcome.remainingMs)
-#: src/lib/trade/extract-order-status.ts:337
+#: src/lib/trade/extract-order-status.ts:341
 msgid "Not dismissed. {0} Retry or cancel it."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:390
+#: src/lib/trade/extract-order-status.ts:394
 msgid "Not placed. The request expired before the exchange took it."
 msgstr ""
 
@@ -2546,7 +2552,7 @@ msgstr ""
 #~ msgstr ""
 
 #. placeholder {0}: outcome.error
-#: src/lib/trade/extract-order-status.ts:209
+#: src/lib/trade/extract-order-status.ts:213
 msgid "Not sent: {0}"
 msgstr ""
 
@@ -2556,7 +2562,7 @@ msgstr ""
 #~ msgstr ""
 
 #. placeholder {0}: describeRemaining(earlier.remainingMs)
-#: src/lib/trade/extract-order-status.ts:288
+#: src/lib/trade/extract-order-status.ts:292
 msgid "Not sent. An earlier order on this market is not confirmed yet. {0} Retry on that order's row sends it again. To send this one, cancel that order and press again."
 msgstr ""
 
@@ -2565,15 +2571,15 @@ msgstr ""
 #~ msgid "Not sent. An earlier order on this market is not confirmed yet. {0} Retry resends that earlier order, not this one. Cancel it, then press again to send this one."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:295
+#: src/lib/trade/extract-order-status.ts:299
 msgid "Not sent. An earlier order on this market is not confirmed yet. Retry or cancel it first."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:294
+#: src/lib/trade/extract-order-status.ts:298
 msgid "Not sent. An earlier order on this market is not confirmed yet. Retry, cancel or dismiss it first."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:301
+#: src/lib/trade/extract-order-status.ts:305
 msgid "Not sent. An earlier order on this market was still unconfirmed: {what}. Press again to send a new order."
 msgstr ""
 
@@ -2581,15 +2587,15 @@ msgstr ""
 #~ msgid "Not sent. Another order on this market just went through. Press again to send a new one."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:229
+#: src/lib/trade/extract-order-status.ts:233
 msgid "Not sent. Another order on this market was just sent from another tab. Press again to send a new one."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:230
+#: src/lib/trade/extract-order-status.ts:234
 msgid "Not sent. Another order on this market was just settled in another tab. Press again to send a new one."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:232
+#: src/lib/trade/extract-order-status.ts:236
 msgid "Not sent. Can't read a pending order for this market. It may come from another version of the app and could still execute."
 msgstr ""
 
@@ -2606,15 +2612,15 @@ msgstr ""
 #~ msgstr ""
 
 #. placeholder {0}: describeHold(hold)
-#: src/lib/trade/extract-order-status.ts:238
+#: src/lib/trade/extract-order-status.ts:242
 msgid "Not sent. Your last order on this market: {0}. Sending the same order again could place those legs twice. Check open orders and send only the missing legs as a new order."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:226
+#: src/lib/trade/extract-order-status.ts:230
 msgid "Not sent. Your TWAP history could not be read, so this TWAP could not be tracked. Try again."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:389
+#: src/lib/trade/extract-order-status.ts:393
 msgid "Not started. The request expired before the exchange took it."
 msgstr ""
 
@@ -2622,7 +2628,8 @@ msgstr ""
 #~ msgid "Notifications"
 #~ msgstr "الإشعارات"
 
-#: src/components/trade/components/global-settings-modal.tsx:126
+#: src/components/trade/components/global-settings-modal.tsx:134
+#: src/components/trade/components/global-settings-modal.tsx:136
 msgid "Number format"
 msgstr ""
 
@@ -2656,7 +2663,7 @@ msgstr ""
 msgid "On desktop, open the account menu and choose Link phone to get a new QR."
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:333
+#: src/components/trade/components/wallet-modal.tsx:343
 msgid "On desktop, open the account menu and choose Link phone."
 msgstr ""
 
@@ -2730,15 +2737,15 @@ msgstr "العقود المفتوحة"
 #~ msgid "Open the phone link, then enter the pairing code shown on desktop."
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:473
+#: src/components/trade/components/wallet-modal.tsx:483
 msgid "Open wallet"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:454
+#: src/components/trade/components/wallet-modal.tsx:464
 msgid "Open your wallet app to approve the connection."
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:356
+#: src/components/trade/components/wallet-modal.tsx:366
 msgid "Opening camera..."
 msgstr ""
 
@@ -2754,16 +2761,17 @@ msgstr ""
 msgid "ORACLE"
 msgstr "أوراكل"
 
-#: src/lib/trade/extract-order-status.ts:194
+#: src/lib/trade/extract-order-status.ts:198
 msgid "Order"
 msgstr ""
 
-#: src/components/trade/orderbook/orderbook-panel.tsx:92
-#: src/components/trade/orderbook/orderbook-panel.tsx:93
+#: src/components/trade/orderbook/orderbook-panel.tsx:105
+#: src/components/trade/orderbook/orderbook-panel.tsx:106
 msgid "Order Book"
 msgstr "دفتر الأوامر"
 
-#: src/components/trade/components/global-settings-modal.tsx:114
+#: src/components/trade/components/global-settings-modal.tsx:116
+#: src/components/trade/components/global-settings-modal.tsx:118
 msgid "Order book in quote asset"
 msgstr ""
 
@@ -2788,8 +2796,12 @@ msgstr ""
 #~ msgid "Order Queue"
 #~ msgstr "قائمة الأوامر"
 
-#: src/lib/trade/extract-order-status.ts:426
+#: src/lib/trade/extract-order-status.ts:421
 msgid "Order sent. Its status could not be read. It will not be sent again. Check open orders."
+msgstr ""
+
+#: src/components/trade/tradebox/trade-form-fields.tsx:252
+msgid "Order size percentage"
 msgstr ""
 
 #: src/hooks/trade/use-submit-plan.ts:159
@@ -2831,7 +2843,7 @@ msgid "Orders"
 msgstr ""
 
 #. placeholder {0}: venueOrders.length
-#: src/components/trade/mobile/mobile-venue-view.tsx:157
+#: src/components/trade/mobile/mobile-venue-view.tsx:152
 msgid "Orders · {0}"
 msgstr ""
 
@@ -2844,7 +2856,7 @@ msgstr ""
 #~ msgid "Other Options"
 #~ msgstr ""
 
-#: src/lib/trade/activity-rows.ts:41
+#: src/lib/trade/activity-rows.ts:37
 #: src/lib/trade/outcome-label.ts:162
 msgid "Outcome"
 msgstr ""
@@ -2869,7 +2881,7 @@ msgstr ""
 msgid "Page not found"
 msgstr "الصفحة غير موجودة"
 
-#: src/components/trade/components/global-settings-modal.tsx:138
+#: src/components/trade/components/global-settings-modal.tsx:147
 msgid "Page reloads when changed"
 msgstr ""
 
@@ -2924,10 +2936,10 @@ msgstr "الدفعة"
 #~ msgid "perp"
 #~ msgstr "دائم"
 
-#: src/components/trade/chart/token-selector-content.tsx:93
+#: src/components/trade/chart/token-selector-content.tsx:72
 #: src/components/trade/mobile/mobile-home-signed-out.tsx:31
 #: src/config/nav.tsx:43
-#: src/lib/trade/activity-rows.ts:45
+#: src/lib/trade/activity-rows.ts:41
 msgid "Perp"
 msgstr ""
 
@@ -3012,7 +3024,7 @@ msgstr ""
 msgid "Platform"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:556
+#: src/components/trade/components/wallet-modal.tsx:566
 msgid "Please enter an address"
 msgstr ""
 
@@ -3085,8 +3097,8 @@ msgstr ""
 
 #. placeholder {0}: openPositions.length
 #. placeholder {0}: venuePositions.length
-#: src/components/trade/mobile/mobile-home-connected.tsx:150
-#: src/components/trade/mobile/mobile-venue-view.tsx:153
+#: src/components/trade/mobile/mobile-home-connected.tsx:151
+#: src/components/trade/mobile/mobile-venue-view.tsx:148
 msgid "Positions · {0}"
 msgstr ""
 
@@ -3104,7 +3116,7 @@ msgstr ""
 
 #: src/components/trade/chart/token-selector-columns.ts:66
 #: src/components/trade/chart/token-selector-content.tsx:14
-#: src/components/trade/orderbook/orderbook-panel.tsx:104
+#: src/components/trade/orderbook/orderbook-panel.tsx:117
 #: src/components/trade/orderbook/trades-panel.tsx:72
 #: src/components/trade/positions/history-tab.tsx:90
 #: src/components/trade/positions/orders-history-tab.tsx:89
@@ -3117,7 +3129,7 @@ msgstr "السعر"
 #~ msgid "PRICE"
 #~ msgstr ""
 
-#: src/components/trade/orderbook/orderbook-panel.tsx:115
+#: src/components/trade/orderbook/orderbook-panel.tsx:128
 msgid "Price grouping"
 msgstr ""
 
@@ -3147,7 +3159,7 @@ msgstr ""
 #~ msgid "Progress"
 #~ msgstr "التقدم"
 
-#: src/components/trade/components/wallet-modal.tsx:199
+#: src/components/trade/components/wallet-modal.tsx:209
 msgid "QR scanning is not available in this browser."
 msgstr ""
 
@@ -3180,11 +3192,11 @@ msgstr ""
 #~ msgid "Ready"
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:94
+#: src/components/trade/components/wallet-modal.tsx:104
 msgid "Recent"
 msgstr ""
 
-#: src/components/trade/orderbook/orderbook-panel.tsx:95
+#: src/components/trade/orderbook/orderbook-panel.tsx:108
 msgid "Recent Trades"
 msgstr "الصفقات الأخيرة"
 
@@ -3198,13 +3210,13 @@ msgstr ""
 
 #: src/components/trade/mobile/mobile-ticket-advanced.tsx:44
 #: src/components/trade/mobile/mobile-twap-tab.tsx:99
-#: src/lib/trade/activity-rows.ts:121
+#: src/lib/trade/activity-rows.ts:117
 msgid "Reduce only"
 msgstr ""
 
 #: src/components/trade/positions/twap-tab.tsx:105
-#: src/components/trade/tradebox/trade-form-fields.tsx:292
-#: src/components/trade/tradebox/trade-form-fields.tsx:296
+#: src/components/trade/tradebox/trade-form-fields.tsx:293
+#: src/components/trade/tradebox/trade-form-fields.tsx:297
 msgid "Reduce Only"
 msgstr "تقليل فقط"
 
@@ -3218,11 +3230,11 @@ msgstr "تقليل فقط"
 #~ msgstr ""
 
 #. placeholder {0}: market.pairName
-#: src/components/trade/chart/token-selector-row.tsx:103
+#: src/components/trade/chart/token-selector-row.tsx:110
 msgid "Remove {0} from favorites"
 msgstr ""
 
-#: src/components/trade/header/favorites-strip.tsx:100
+#: src/components/trade/header/favorites-strip.tsx:90
 msgid "Remove {displayName} from favorites"
 msgstr ""
 
@@ -3332,7 +3344,7 @@ msgstr ""
 #~ msgid "Scan a WalletConnect QR code."
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:330
+#: src/components/trade/components/wallet-modal.tsx:340
 msgid "Scan desktop QR"
 msgstr ""
 
@@ -3348,7 +3360,7 @@ msgstr ""
 #~ msgid "Scan on your phone"
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:136
+#: src/components/trade/components/wallet-modal.tsx:146
 msgid "Scan the QR from HypeTerminal on desktop."
 msgstr ""
 
@@ -3356,7 +3368,7 @@ msgstr ""
 #~ msgid "Scan this QR with your desktop wallet."
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:456
+#: src/components/trade/components/wallet-modal.tsx:466
 msgid "Scan this QR with your mobile wallet."
 msgstr ""
 
@@ -3368,7 +3380,8 @@ msgstr ""
 #~ msgid "Search"
 #~ msgstr ""
 
-#: src/components/trade/chart/token-selector-content.tsx:108
+#: src/components/trade/chart/token-selector-content.tsx:87
+#: src/components/trade/components/command-menu.tsx:81
 msgid "Search markets..."
 msgstr "البحث في الأسواق..."
 
@@ -3376,7 +3389,7 @@ msgstr "البحث في الأسواق..."
 #~ msgid "Secure & Private"
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-home-connected.tsx:157
+#: src/components/trade/mobile/mobile-home-connected.tsx:158
 msgid "See all"
 msgstr ""
 
@@ -3388,7 +3401,7 @@ msgstr ""
 #~ msgid "Select {coin} market"
 #~ msgstr "اختر سوق {coin}"
 
-#: src/components/trade/header/favorites-strip.tsx:74
+#: src/components/trade/header/favorites-strip.tsx:64
 msgid "Select {displayName} market"
 msgstr ""
 
@@ -3412,7 +3425,9 @@ msgstr "اختر الأسواق المفضلة"
 #~ msgid "Select leverage"
 #~ msgstr "اختر الرافعة المالية"
 
-#: src/components/trade/chart/token-selector-content.tsx:105
+#: src/components/trade/chart/token-selector-content.tsx:84
+#: src/components/trade/components/command-menu.tsx:29
+#: src/components/trade/components/command-menu.tsx:80
 msgid "Select market"
 msgstr ""
 
@@ -3446,7 +3461,7 @@ msgstr ""
 #~ msgstr "بيع"
 
 #: src/components/trade/components/asset-badge.tsx:62
-#: src/lib/trade/activity-rows.ts:49
+#: src/lib/trade/activity-rows.ts:45
 #: src/lib/trade/side-label.ts:7
 msgid "Sell"
 msgstr "بيع"
@@ -3522,12 +3537,12 @@ msgstr "الإعدادات"
 msgid "Settled"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:465
+#: src/lib/trade/extract-order-status.ts:460
 msgid "Several matching TWAPs are in your history."
 msgstr ""
 
 #: src/components/trade/mobile/position-sheet.tsx:164
-#: src/lib/trade/activity-rows.ts:126
+#: src/lib/trade/activity-rows.ts:122
 #: src/lib/trade/side-label.ts:8
 msgid "Short"
 msgstr "بيع"
@@ -3556,7 +3571,7 @@ msgstr ""
 #~ msgid "Show Executions on Chart"
 #~ msgstr "إظهار التنفيذات على الرسم البياني"
 
-#: src/components/trade/components/wallet-modal.tsx:677
+#: src/components/trade/components/wallet-modal.tsx:688
 msgid "Show fewer wallets"
 msgstr ""
 
@@ -3614,7 +3629,7 @@ msgstr "المُوقِّع غير جاهز"
 
 #: src/components/trade/mobile/mobile-trade-ticket-body.tsx:128
 #: src/components/trade/mobile/position-detail.tsx:74
-#: src/components/trade/orderbook/orderbook-panel.tsx:124
+#: src/components/trade/orderbook/orderbook-panel.tsx:137
 #: src/components/trade/orderbook/trades-panel.tsx:78
 #: src/components/trade/positions/history-tab.tsx:97
 #: src/components/trade/positions/orders-history-tab.tsx:96
@@ -3652,11 +3667,11 @@ msgstr ""
 #~ msgid "SL must be above entry"
 #~ msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:32
+#: src/lib/errors/definitions/tpsl.ts:37
 msgid "SL must be above limit price"
 msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:35
+#: src/lib/errors/definitions/tpsl.ts:40
 msgid "SL must be above mark"
 msgstr ""
 
@@ -3665,11 +3680,11 @@ msgstr ""
 #~ msgid "SL must be below entry"
 #~ msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:32
+#: src/lib/errors/definitions/tpsl.ts:37
 msgid "SL must be below limit price"
 msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:35
+#: src/lib/errors/definitions/tpsl.ts:40
 msgid "SL must be below mark"
 msgstr ""
 
@@ -3687,6 +3702,8 @@ msgid "Slippage"
 msgstr "الانزلاق"
 
 #: src/components/trade/components/global-settings-modal.tsx:83
+#: src/components/trade/components/global-settings-modal.tsx:86
+#: src/components/trade/components/global-settings-modal.tsx:100
 #: src/components/trade/components/spot-swap-modal.tsx:276
 msgid "Slippage tolerance"
 msgstr ""
@@ -3707,12 +3724,12 @@ msgstr ""
 #~ msgid "Sort by {headerLabel}"
 #~ msgstr "ترتيب حسب {headerLabel}"
 
-#: src/components/trade/chart/token-selector-content.tsx:206
+#: src/components/trade/chart/token-selector-content.tsx:190
 msgid "Sort by {sortLabel}"
 msgstr ""
 
 #. placeholder {0}: getColumnSortLabel(sorting[0].id)
-#: src/components/trade/chart/token-selector-content.tsx:268
+#: src/components/trade/chart/token-selector-content.tsx:252
 msgid "Sorted by {0}"
 msgstr "مرتب حسب {0}"
 
@@ -3726,7 +3743,7 @@ msgstr ""
 #~ msgid "spot"
 #~ msgstr "فوري"
 
-#: src/components/trade/chart/token-selector-content.tsx:94
+#: src/components/trade/chart/token-selector-content.tsx:73
 #: src/components/trade/components/perps-source-label.tsx:18
 #: src/components/trade/mobile/list/activity-filter-bar.tsx:14
 #: src/components/trade/mobile/mobile-home-signed-out.tsx:29
@@ -3735,7 +3752,7 @@ msgstr ""
 #: src/components/trade/positions/transfer-modal.tsx:75
 #: src/components/trade/tradebox/account-panel.tsx:78
 #: src/config/nav.tsx:49
-#: src/lib/trade/activity-rows.ts:43
+#: src/lib/trade/activity-rows.ts:39
 msgid "Spot"
 msgstr "فوري"
 
@@ -3743,7 +3760,7 @@ msgstr "فوري"
 msgid "Spot Account"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-venue-view.tsx:34
+#: src/components/trade/mobile/mobile-venue-view.tsx:29
 msgid "Spot balances"
 msgstr ""
 
@@ -3751,7 +3768,7 @@ msgstr ""
 #~ msgid "Spot: Max 1% (100 basis points)"
 #~ msgstr ""
 
-#: src/components/trade/orderbook/orderbook-panel.tsx:162
+#: src/components/trade/orderbook/orderbook-panel.tsx:167
 msgid "Spread"
 msgstr "الفارق"
 
@@ -3785,7 +3802,7 @@ msgstr "الحالة"
 msgid "Stop Limit"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:190
+#: src/lib/trade/extract-order-status.ts:194
 msgid "Stop loss"
 msgstr ""
 
@@ -3799,11 +3816,11 @@ msgstr ""
 msgid "Stop Market"
 msgstr ""
 
-#: src/lib/errors/definitions/trigger.ts:33
+#: src/lib/errors/definitions/trigger.ts:34
 msgid "Stop trigger must be above mark"
 msgstr ""
 
-#: src/lib/errors/definitions/trigger.ts:33
+#: src/lib/errors/definitions/trigger.ts:34
 msgid "Stop trigger must be below mark"
 msgstr ""
 
@@ -3961,7 +3978,7 @@ msgstr "جاري التبديل..."
 #~ msgid "Take Market"
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:188
+#: src/lib/trade/extract-order-status.ts:192
 msgid "Take profit"
 msgstr ""
 
@@ -3975,7 +3992,7 @@ msgid "Take profit / stop loss"
 msgstr ""
 
 #: src/components/trade/mobile/mobile-trade-ticket-body.tsx:228
-#: src/components/trade/tradebox/trade-form-fields.tsx:301
+#: src/components/trade/tradebox/trade-form-fields.tsx:302
 msgid "Take Profit / Stop Loss"
 msgstr "جني الأرباح / وقف الخسارة"
 
@@ -3987,11 +4004,11 @@ msgstr ""
 msgid "Take Profit Market"
 msgstr ""
 
-#: src/lib/errors/definitions/trigger.ts:34
+#: src/lib/errors/definitions/trigger.ts:35
 msgid "Take profit trigger must be above mark"
 msgstr ""
 
-#: src/lib/errors/definitions/trigger.ts:34
+#: src/lib/errors/definitions/trigger.ts:35
 msgid "Take profit trigger must be below mark"
 msgstr ""
 
@@ -3999,7 +4016,7 @@ msgstr ""
 msgid "Taking longer than expected"
 msgstr ""
 
-#: src/components/trade/components/global-settings-modal.tsx:145
+#: src/components/trade/components/global-settings-modal.tsx:155
 msgid "Testnet"
 msgstr ""
 
@@ -4007,11 +4024,11 @@ msgstr ""
 #~ msgid "That hold changed or was released before it was dismissed. Nothing was dismissed."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:266
+#: src/lib/trade/extract-order-status.ts:270
 msgid "That hold changed or was released before you confirmed. Nothing was dismissed."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:352
+#: src/lib/trade/extract-order-status.ts:356
 msgid "That pending order changed before it was dismissed. Press again to check this market."
 msgstr ""
 
@@ -4019,7 +4036,7 @@ msgstr ""
 #~ msgid "The builder at {0}...{1} can now charge up to {maxFeeRate}% fee on orders placed on your behalf."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:456
+#: src/lib/trade/extract-order-status.ts:451
 msgid "The exchange never confirmed this request. {found} {when} Dismiss it? Your next order on this market will be sent as a new one."
 msgstr ""
 
@@ -4036,13 +4053,17 @@ msgid "The page you are looking for does not exist."
 msgstr "الصفحة التي تبحث عنها غير موجودة."
 
 #. placeholder {0}: describeHold(hold)
-#: src/lib/trade/extract-order-status.ts:243
+#: src/lib/trade/extract-order-status.ts:247
 msgid "The same order is held on this market. Last result: {0}."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:316
+#: src/lib/trade/extract-order-status.ts:320
 msgid "the TWAP started"
 msgstr ""
+
+#: src/hooks/trade/use-submit-plan.ts:145
+msgid "There are no orders to submit."
+msgstr "لا توجد أوامر لإرسالها."
 
 #: src/components/trade/positions/transfer-modal.tsx:185
 msgid "These two can't hold the same token. Pick another source or destination."
@@ -4052,7 +4073,7 @@ msgstr ""
 #~ msgid "This action must be signed by your main wallet (not an agent/API wallet). The builder must have at least 100 USDC in perps account value."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:224
+#: src/lib/trade/extract-order-status.ts:228
 msgid "This browser can't keep orders from different tabs apart. Use an up-to-date browser over HTTPS to trade."
 msgstr ""
 
@@ -4064,7 +4085,7 @@ msgstr ""
 #~ msgid "This is a phone-access QR. Open it with the phone camera or paste it on the phone access page."
 #~ msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:523
+#: src/components/trade/components/wallet-modal.tsx:533
 msgid "This is not a HypeTerminal phone link QR."
 msgstr ""
 
@@ -4097,8 +4118,8 @@ msgstr ""
 #~ msgid "This link was created for a different site."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:262
-#: src/lib/trade/extract-order-status.ts:348
+#: src/lib/trade/extract-order-status.ts:266
+#: src/lib/trade/extract-order-status.ts:352
 msgid "This market is busy. Try again."
 msgstr ""
 
@@ -4112,8 +4133,8 @@ msgstr ""
 #~ msgid "This mobile link expired."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:201
-#: src/lib/trade/extract-order-status.ts:323
+#: src/lib/trade/extract-order-status.ts:205
+#: src/lib/trade/extract-order-status.ts:327
 msgid "This order is already being sent"
 msgstr ""
 
@@ -4125,7 +4146,7 @@ msgstr ""
 msgid "This replaces the wallet connected on this phone."
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:327
+#: src/lib/trade/extract-order-status.ts:331
 msgid "This request was already settled. Check open orders."
 msgstr ""
 
@@ -4167,7 +4188,7 @@ msgstr ""
 msgid "To Spot"
 msgstr ""
 
-#: src/lib/trade/activity-rows.ts:82
+#: src/lib/trade/activity-rows.ts:78
 msgid "Today"
 msgstr ""
 
@@ -4193,7 +4214,7 @@ msgstr ""
 msgid "Top movers"
 msgstr ""
 
-#: src/components/trade/orderbook/orderbook-panel.tsx:132
+#: src/components/trade/orderbook/orderbook-panel.tsx:145
 #: src/components/trade/positions/balances-tab.tsx:227
 #: src/components/trade/tradebox/account-panel.tsx:27
 msgid "Total"
@@ -4203,7 +4224,7 @@ msgstr "الإجمالي"
 msgid "Total {line}"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-home-connected.tsx:86
+#: src/components/trade/mobile/mobile-home-connected.tsx:87
 msgid "Total equity"
 msgstr ""
 
@@ -4237,11 +4258,11 @@ msgstr ""
 #~ msgid "TP must be above entry"
 #~ msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:31
+#: src/lib/errors/definitions/tpsl.ts:36
 msgid "TP must be above limit price"
 msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:34
+#: src/lib/errors/definitions/tpsl.ts:39
 msgid "TP must be above mark"
 msgstr ""
 
@@ -4250,11 +4271,11 @@ msgstr ""
 #~ msgid "TP must be below entry"
 #~ msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:31
+#: src/lib/errors/definitions/tpsl.ts:36
 msgid "TP must be below limit price"
 msgstr ""
 
-#: src/lib/errors/definitions/tpsl.ts:34
+#: src/lib/errors/definitions/tpsl.ts:39
 msgid "TP must be below mark"
 msgstr ""
 
@@ -4268,7 +4289,7 @@ msgstr ""
 
 #: src/components/trade/mobile/position-detail.tsx:106
 #: src/components/trade/positions/positions-tab.tsx:208
-#: src/components/trade/tradebox/trade-form-fields.tsx:305
+#: src/components/trade/tradebox/trade-form-fields.tsx:306
 msgid "TP/SL"
 msgstr "TP/SL"
 
@@ -4317,7 +4338,7 @@ msgstr ""
 msgid "trades"
 msgstr ""
 
-#: src/components/trade/orderbook/orderbook-panel.tsx:96
+#: src/components/trade/orderbook/orderbook-panel.tsx:109
 msgid "Trades"
 msgstr "الصفقات"
 
@@ -4349,7 +4370,7 @@ msgstr ""
 msgid "Transaction was rejected"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-home-connected.tsx:141
+#: src/components/trade/mobile/mobile-home-connected.tsx:142
 #: src/components/trade/positions/transfer-modal.tsx:137
 #: src/components/trade/positions/transfer-modal.tsx:151
 #: src/components/trade/positions/transfer-modal.tsx:225
@@ -4366,11 +4387,11 @@ msgstr ""
 msgid "Transfer failed"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-venue-view.tsx:136
+#: src/components/trade/mobile/mobile-venue-view.tsx:131
 msgid "Transfer in"
 msgstr ""
 
-#: src/components/trade/mobile/mobile-venue-view.tsx:145
+#: src/components/trade/mobile/mobile-venue-view.tsx:140
 msgid "Transfer out"
 msgstr ""
 
@@ -4391,7 +4412,7 @@ msgstr ""
 msgid "Trigger"
 msgstr ""
 
-#: src/lib/trade/activity-rows.ts:119
+#: src/lib/trade/activity-rows.ts:115
 msgid "Trigger {comparator} {triggerPx}"
 msgstr ""
 
@@ -4444,7 +4465,7 @@ msgstr ""
 #~ msgid "TWAP sent but not listed yet. It will not be sent again. Check the TWAP tab."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:439
+#: src/lib/trade/extract-order-status.ts:434
 msgid "TWAP sent. Its status could not be read. It will not be sent again. Check the TWAP tab."
 msgstr ""
 
@@ -4452,7 +4473,7 @@ msgstr ""
 #~ msgid "TWAP status unknown: {message}. Check the TWAP tab before you try again."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:442
+#: src/lib/trade/extract-order-status.ts:437
 msgid "TWAP status unknown. A matching TWAP appeared in your history, but it can't be confirmed as this one. It will not be sent again. Check the TWAP tab."
 msgstr ""
 
@@ -4460,7 +4481,7 @@ msgstr ""
 #~ msgid "TWAP status unknown. Check the TWAP tab before you try again."
 #~ msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:445
+#: src/lib/trade/extract-order-status.ts:440
 msgid "TWAP status unknown. It will not be sent again. Check the TWAP tab."
 msgstr ""
 
@@ -4521,7 +4542,7 @@ msgid "Unrealized P&L"
 msgstr ""
 
 #: src/components/trade/mobile/mobile-positions-tab.tsx:59
-#: src/components/trade/mobile/mobile-venue-view.tsx:104
+#: src/components/trade/mobile/mobile-venue-view.tsx:99
 #: src/components/trade/mobile/position-detail.tsx:52
 msgid "Unrealized PnL"
 msgstr ""
@@ -4548,7 +4569,7 @@ msgstr ""
 msgid "Updated"
 msgstr ""
 
-#: src/components/trade/chart/token-selector-content.tsx:268
+#: src/components/trade/chart/token-selector-content.tsx:252
 msgid "Updated live"
 msgstr "تحديث مباشر"
 
@@ -4608,12 +4629,12 @@ msgstr "الحجم"
 #~ msgstr ""
 
 #: src/components/trade/positions/position-tpsl-modal.tsx:200
-#: src/lib/errors/definitions/tpsl.ts:86
-#: src/lib/errors/definitions/trigger.ts:42
+#: src/lib/errors/definitions/tpsl.ts:97
+#: src/lib/errors/definitions/trigger.ts:43
 msgid "Waiting for live mark price"
 msgstr ""
 
-#: src/components/trade/orderbook/orderbook-panel.tsx:153
+#: src/components/trade/orderbook/orderbook-panel.tsx:158
 msgid "Waiting for order book..."
 msgstr "في انتظار دفتر الأوامر..."
 
@@ -4631,7 +4652,7 @@ msgstr ""
 #~ msgstr "عميل المحفظة غير جاهز"
 
 #: src/hooks/trade/use-submit-plan.ts:130
-#: src/hooks/trade/use-submit-plan.ts:164
+#: src/hooks/trade/use-submit-plan.ts:167
 msgid "Wallet is required for exchange actions"
 msgstr ""
 
@@ -4640,15 +4661,15 @@ msgstr ""
 msgid "Wallet not connected"
 msgstr "المحفظة غير متصلة"
 
-#: src/components/trade/components/wallet-modal.tsx:490
+#: src/components/trade/components/wallet-modal.tsx:500
 msgid "Wallet on another device? Scan this QR with it."
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:450
+#: src/components/trade/components/wallet-modal.tsx:460
 msgid "WalletConnect pairing ready"
 msgstr ""
 
-#: src/components/trade/components/wallet-modal.tsx:428
+#: src/components/trade/components/wallet-modal.tsx:438
 msgid "WalletConnect QR code"
 msgstr ""
 
@@ -4673,7 +4694,7 @@ msgstr ""
 #~ msgid "will arrive in ~5 min"
 #~ msgstr ""
 
-#: src/components/trade/mobile/mobile-home-connected.tsx:131
+#: src/components/trade/mobile/mobile-home-connected.tsx:132
 #: src/components/trade/tradebox/account-panel.tsx:113
 #: src/components/trade/tradebox/account-panel.tsx:116
 #: src/components/trade/tradebox/deposit-modal.tsx:171
@@ -4683,7 +4704,7 @@ msgstr ""
 msgid "Withdraw"
 msgstr "سحب"
 
-#: src/components/trade/mobile/mobile-venue-view.tsx:119
+#: src/components/trade/mobile/mobile-venue-view.tsx:114
 msgid "Withdrawable"
 msgstr ""
 
@@ -4716,7 +4737,7 @@ msgstr ""
 msgid "Yes, dismiss it"
 msgstr ""
 
-#: src/lib/trade/activity-rows.ts:83
+#: src/lib/trade/activity-rows.ts:79
 msgid "Yesterday"
 msgstr ""
 
@@ -4733,7 +4754,7 @@ msgid "You can switch back later. Your funds stay in Spot and each dex needs its
 msgstr ""
 
 #. placeholder {0}: holdings.join(" and ")
-#: src/lib/trade/collateral-copy.ts:25
+#: src/lib/trade/collateral-copy.ts:26
 msgid "You have {0}."
 msgstr ""
 
@@ -4777,7 +4798,7 @@ msgstr ""
 msgid "Your transaction is being processed"
 msgstr ""
 
-#: src/lib/trade/extract-order-status.ts:461
+#: src/lib/trade/extract-order-status.ts:456
 msgid "Your TWAP history could not be read."
 msgstr ""
 

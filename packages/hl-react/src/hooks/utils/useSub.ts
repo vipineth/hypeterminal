@@ -1,12 +1,8 @@
 import type { ISubscription } from "@nktkas/hyperliquid";
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
-import { createThrottledUpdater } from "../../internal/websocket/batch-updater";
 import { isPayloadOversized } from "../../internal/websocket/payload-guard";
-import {
-	getPayloadLimitBytesForSubscriptionKey,
-	getStalenessThresholdForKey,
-} from "../../internal/websocket/reliability";
+import { getPayloadLimitBytesForSubscriptionKey } from "../../internal/websocket/reliability";
 import { useHyperliquidStoreApi } from "../../provider";
 import type { SubscriptionOptions, SubscriptionResult } from "../../types";
 
@@ -23,17 +19,19 @@ export function useSub<TData>(
 		dropOversizedPayload = true,
 		pauseWhenHidden,
 	} = options;
-	const stalenessThresholdMs = maxStaleMs ?? getStalenessThresholdForKey(key);
 	const store = useHyperliquidStoreApi();
 	const entry = useStore(store, (state) => state.subscriptions[key]);
-	const payloadLimitBytes = maxPayloadBytes ?? getPayloadLimitBytesForSubscriptionKey(key);
 
 	const subscribeRef = useRef(subscribe);
 	subscribeRef.current = subscribe;
+	const owner = useRef<{ key: string; store: typeof store; release: () => void } | null>(null);
 
 	useEffect(() => {
 		if (!enabled) return;
 		const state = store.getState();
+		const payloadLimitBytes = maxPayloadBytes ?? getPayloadLimitBytesForSubscriptionKey(key);
+		// Other owners can keep this key alive after this hook switches keys.
+		const subscribeForKey = subscribeRef.current;
 		let droppedPayloads = 0;
 		let lastWarningAt = 0;
 
@@ -55,43 +53,34 @@ export function useSub<TData>(
 			return true;
 		};
 
-		if (throttleMs) {
-			const updater = createThrottledUpdater<TData>((data) => state.setSubscriptionData(key, data), throttleMs);
-			state.acquireSubscription(
-				key,
-				(onError) =>
-					subscribeRef.current((data) => {
-						if (shouldDropPayload(data)) return;
-						updater.add(data);
-					}, onError),
-				stalenessThresholdMs,
-				pauseWhenHidden,
-			);
-			return () => {
-				updater.flush();
-				updater.destroy();
-				store.getState().releaseSubscription(key);
-			};
-		}
-
 		state.acquireSubscription(
 			key,
-			(onError) =>
-				subscribeRef.current((data) => {
+			(onError, onData) =>
+				subscribeForKey((data) => {
 					if (shouldDropPayload(data)) return;
-					state.setSubscriptionData(key, data);
+					onData(data);
 				}, onError),
-			stalenessThresholdMs,
+			maxStaleMs,
 			pauseWhenHidden,
+			throttleMs,
 		);
-		return () => store.getState().releaseSubscription(key);
-	}, [dropOversizedPayload, enabled, key, pauseWhenHidden, payloadLimitBytes, stalenessThresholdMs, store, throttleMs]);
+		function release() {
+			if (owner.current?.release !== release) return;
+			owner.current = null;
+			store.getState().releaseSubscription(key);
+		}
+		owner.current = { key, store, release };
+		return release;
+	}, [dropOversizedPayload, enabled, key, pauseWhenHidden, maxPayloadBytes, maxStaleMs, store, throttleMs]);
 
 	return {
 		data: entry?.data as TData | undefined,
 		status: entry?.status ?? "idle",
 		error: entry?.error,
 		isStale: entry?.isStale ?? false,
-		unsubscribe: async () => store.getState().releaseSubscription(key),
+		unsubscribe: async () => {
+			const current = owner.current;
+			if (enabled && current?.key === key && current.store === store) current.release();
+		},
 	};
 }

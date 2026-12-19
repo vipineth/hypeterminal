@@ -26,7 +26,12 @@ vi.mock("@/lib/hyperliquid", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/hyperliquid")>()),
 	useSubscription: (method: string, params: object) => {
 		const entry = net.store.getState().subscriptions[serializeKey(subscriptionKeys.method(method, params))];
-		return { data: entry?.data, status: entry?.status ?? "idle", error: entry?.error, isStale: entry?.isStale ?? false };
+		return {
+			data: entry?.data,
+			status: entry?.status ?? "idle",
+			error: entry?.error,
+			isStale: entry?.isStale ?? false,
+		};
 	},
 }));
 
@@ -73,7 +78,9 @@ vi.mock("../../../../../../packages/hl-react/src/signing/use-agent-registration"
 }));
 
 const model = parseMarkets(
-	JSON.parse(readFileSync(new URL("../../../../fixtures/hl-mainnet-meta.json", import.meta.url), "utf8")) as MetaPayloads,
+	JSON.parse(
+		readFileSync(new URL("../../../../fixtures/hl-mainnet-meta.json", import.meta.url), "utf8"),
+	) as MetaPayloads,
 );
 const hypeUsdc = model.byName.get("@107");
 net.hypeUsdc = { ...hypeUsdc, markPx: "100" };

@@ -204,6 +204,7 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
 					{actions && <div className="flex items-center gap-2 shrink-0 self-stretch">{actions}</div>}
 					{onClose && (
 						<button
+							type="button"
 							onClick={onClose}
 							className={cn(
 								"relative shrink-0 size-6 flex items-center justify-center cursor-pointer rounded-4",

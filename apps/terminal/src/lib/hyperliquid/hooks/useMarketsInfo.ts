@@ -10,7 +10,7 @@ import { useExchangeScope } from "@/providers/exchange-scope";
 import { useSelectedMarket } from "@/stores/use-market-store";
 import type { AllDexsAssetCtxs, DexAssetCtx, SpotAssetCtx, SpotAssetCtxs } from "@/types/hyperliquid";
 import { useMarkets } from "../markets/use-markets";
-import { useMarketsInfoContext } from "./MarketsInfoProvider";
+import { useMarketsInfoContext, useSelectedMarketInfoContext } from "./MarketsInfoProvider";
 
 export type PerpMarketInfo = PerpMarket & Partial<DexAssetCtx>;
 export type SpotMarketInfo = SpotMarket & Partial<SpotAssetCtx> & Partial<DexAssetCtx>;
@@ -91,12 +91,6 @@ function useSubscriptionWarmWindow(enabled: boolean, keepAliveMs: number) {
 	return isWarm;
 }
 
-function getDexCtxs(allDexsCtxs: AllDexsAssetCtxs | undefined, dexName: string) {
-	if (!allDexsCtxs) return undefined;
-	const dexEntry = allDexsCtxs.find((entry) => entry[0] === dexName);
-	return dexEntry?.[1];
-}
-
 export function useMarketsInfoInternal(options: UseMarketsInfoOptions = {}) {
 	const { updateInterval = 5000, subscriptionKeepAliveMs = 10_000, alwaysSubscribeAll = false } = options;
 	const { scope } = useExchangeScope();
@@ -139,7 +133,8 @@ export function useMarketsInfoInternal(options: UseMarketsInfoOptions = {}) {
 	const spotCtxs = spotCtxsEvent ?? cachedStats?.spotCtxs ?? spotSnapshot?.[1];
 
 	const result = useMemo((): MarketsInfoResult => {
-		const perpCtxs = getDexCtxs(allDexsCtxs, "");
+		const ctxsByDex = new Map(allDexsCtxs);
+		const perpCtxs = ctxsByDex.get("");
 		const perpMarketsInfo: PerpMarketInfo[] = [];
 		const spotMarketsInfo: SpotMarketInfo[] = [];
 		const builderPerpMarketsInfo: BuilderPerpMarketsInfo = { all: [] };
@@ -156,7 +151,7 @@ export function useMarketsInfoInternal(options: UseMarketsInfoOptions = {}) {
 			if (market.kind !== "builderPerp") continue;
 			const marketInfo: BuilderPerpMarketInfo = {
 				...market,
-				...getDexCtxs(allDexsCtxs, market.dex.name)?.[market.ctxIndex],
+				...ctxsByDex.get(market.dex.name)?.[market.ctxIndex],
 			};
 			builderPerpMarketsInfo.all.push(marketInfo);
 			builderPerpMarketsInfo[market.dex.name] ??= [];
@@ -195,7 +190,16 @@ export function useMarketsInfo(): UseMarketsInfoReturn {
 	return useMarketsInfoContext();
 }
 
-export function useSelectedMarketInfo() {
+export { useSelectedMarketInfoContext as useSelectedMarketInfo };
+
+export function useSelectedMarketMetadata() {
+	const markets = useMarkets();
+	const name = useSelectedMarket();
+	const market = markets.getMarket(name);
+	return market?.kind === "outcome" ? undefined : market;
+}
+
+export function useSelectedMarketInfoInternal() {
 	const selectedMarketName = useSelectedMarket();
 	const { getMarketInfo, isLoading, error } = useMarketsInfo();
 

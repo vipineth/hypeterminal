@@ -80,7 +80,9 @@ export function deriveOrderEntry(inputs: OrderEntryInputs): OrderEntryDerived {
 	const { collateral } = inputs;
 	const isReady = collateral.status === "ready";
 	const availableBalance = isReady ? toNumberOrZero(collateral.available) : 0;
-	const availableBalanceToken = isReady ? collateral.token.displayName : (inputs.market?.quote.displayName ?? quoteToken);
+	const availableBalanceToken = isReady
+		? collateral.token.displayName
+		: (inputs.market?.quote.displayName ?? quoteToken);
 	const spotBalance = getSpotBalance(inputs.market, inputs.side, availableBalance, quoteToken);
 
 	const maxSize = getMaxSizeForOrderEntry({

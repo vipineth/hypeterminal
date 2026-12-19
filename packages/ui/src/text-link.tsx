@@ -61,10 +61,13 @@ const TextLink = React.forwardRef<HTMLAnchorElement, TextLinkProps>(
 			<a
 				className={cn(textLinkVariants({ size, weight, intent, underline, className }))}
 				ref={ref}
-				data-disabled={disabled ? "" : undefined}
-				aria-disabled={disabled || undefined}
-				tabIndex={disabled ? -1 : undefined}
 				{...props}
+				data-disabled={disabled ? "" : undefined}
+				aria-disabled={disabled || props["aria-disabled"]}
+				tabIndex={disabled ? -1 : props.tabIndex}
+				href={disabled ? undefined : props.href}
+				role={disabled ? "link" : props.role}
+				onClick={disabled ? undefined : props.onClick}
 			>
 				{iconLeft}
 				{children}

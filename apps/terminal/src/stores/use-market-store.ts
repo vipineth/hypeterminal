@@ -27,14 +27,14 @@ interface MarketStore {
 
 const useMarketStore = create<MarketStore>()(
 	persist(
-		(set) => ({
+		(set, get) => ({
 			selectedMarkets: { ...DEFAULT_SELECTED_MARKETS },
 			favoriteMarkets: [...DEFAULT_FAVORITE_MARKETS],
 			actions: {
 				setSelectedMarket: (scope, marketName) => {
-					set((state) => ({
-						selectedMarkets: { ...state.selectedMarkets, [scope]: marketName },
-					}));
+					const { selectedMarkets } = get();
+					if (selectedMarkets[scope] === marketName) return;
+					set({ selectedMarkets: { ...selectedMarkets, [scope]: marketName } });
 				},
 				toggleFavoriteMarket: (marketName) => {
 					set((state) => ({

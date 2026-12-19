@@ -32,30 +32,8 @@ function SortIcon({ columnId, sorting }: { columnId: string; sorting: { id: stri
 	return <ArrowsDownUpIcon className="size-3 opacity-50" />;
 }
 
-interface Props {
+interface Props extends ReturnType<typeof useTokenSelector> {
 	selectedMarket: UnifiedMarketInfo | undefined;
-	scope: MarketScope;
-	exchangeScope: string;
-	exchangeDex: string | undefined;
-	subcategory: string;
-	subcategories: { value: string; label: string }[];
-	search: string;
-	setSearch: (value: string) => void;
-	isLoading: boolean;
-	isFavorite: (name: string) => boolean;
-	sorting: { id: string; desc: boolean }[];
-	handleSort: (columnId: string) => void;
-	handleSelect: (name: string) => void;
-	handleSubcategorySelect: (value: string) => void;
-	handleScopeSelect: (value: MarketScope) => void;
-	toggleFavorite: (name: string) => void;
-	table: ReturnType<typeof useTokenSelector>["table"];
-	rows: ReturnType<typeof useTokenSelector>["rows"];
-	virtualItems: ReturnType<typeof useTokenSelector>["virtualItems"];
-	totalSize: number;
-	containerRef: React.RefCallback<HTMLDivElement>;
-	filteredMarkets: ReturnType<typeof useTokenSelector>["filteredMarkets"];
-	highlightedIndex: number;
 	headingId: string;
 	mobile?: boolean;
 }
@@ -69,6 +47,7 @@ export function TokenSelectorContent({
 	subcategories,
 	search,
 	setSearch,
+	handleKeyDown,
 	isLoading,
 	isFavorite,
 	sorting,
@@ -108,6 +87,7 @@ export function TokenSelectorContent({
 					placeholder={t`Search markets...`}
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
+					onKeyDown={handleKeyDown}
 					onClear={() => setSearch("")}
 					size={mobile ? "md" : "sm"}
 					aria-labelledby={headingId}
@@ -126,8 +106,10 @@ export function TokenSelectorContent({
 										variant="link"
 										intent="neutral"
 										onClick={() => handleScopeSelect(s.value)}
+										aria-pressed={isSelected}
 										className={cn(
 											"px-2 py-1 uppercase tracking-wider cursor-pointer no-underline text-xs",
+											mobile && "min-h-8",
 											isSelected
 												? "bg-brand-soft text-brand hover:bg-brand-soft hover:text-brand"
 												: "text-fg hover:bg-transparent",
@@ -140,7 +122,7 @@ export function TokenSelectorContent({
 						</div>
 					) : null}
 					{showSubcategoryTabs ? (
-						<div className="flex items-center gap-0.5 flex-wrap mt-1.5 pt-1.5 pl-2 ml-1">
+						<div className={cn("flex items-center gap-0.5 flex-wrap", showScopeTabs && "mt-1.5")}>
 							{subcategories.map((sub) => {
 								const isSelected = subcategory === sub.value;
 								return (
@@ -151,8 +133,9 @@ export function TokenSelectorContent({
 										onClick={() => handleSubcategorySelect(sub.value)}
 										className={cn(
 											"px-2 py-0.5 tracking-wider cursor-pointer no-underline text-xs",
+											mobile && "min-h-8 min-w-7 px-1.5 tracking-normal",
 											isSelected
-												? "bg-brand/10 text-brand hover:bg-brand/10 hover:text-brand"
+												? "bg-brand-soft text-brand hover:bg-brand-soft hover:text-brand"
 												: "text-fg hover:bg-transparent hover:text-fg",
 										)}
 										aria-label={t`Filter by ${sub.label}`}
@@ -182,7 +165,7 @@ export function TokenSelectorContent({
 									const hiddenOnMobile = ["oi", "volume", "funding"].includes(header.id);
 									const hideForSpot = scope === "spot" && ["oi", "funding"].includes(header.id);
 
-									if (hideForSpot) return null;
+									if (hideForSpot || (mobile && hiddenOnMobile)) return null;
 
 									const sortLabel = getColumnSortLabel(header.id);
 									return (
@@ -191,8 +174,8 @@ export function TokenSelectorContent({
 											scope="col"
 											className={cn(
 												"h-9 px-2 py-2 text-right align-middle text-3xs font-semibold uppercase tracking-widest text-fg-muted",
+												mobile && "py-0",
 												getMarketTableColumnClass(header.id, mobile ?? false),
-												hiddenOnMobile && (mobile ? "hidden" : "hidden sm:table-cell"),
 											)}
 										>
 											<button
@@ -201,6 +184,7 @@ export function TokenSelectorContent({
 												title={sortLabel}
 												className={cn(
 													"inline-flex w-full min-w-0 cursor-pointer items-center justify-end gap-1 rounded-4 px-0.5 py-0.5 text-inherit transition-colors",
+													mobile && "min-h-9 gap-0.5 px-0 tracking-normal",
 													"hover:bg-fill-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus",
 												)}
 												aria-label={t`Sort by ${sortLabel}`}
@@ -242,7 +226,7 @@ export function TokenSelectorContent({
 							const market = row.original;
 							return (
 								<TokenSelectorRow
-									key={row.id}
+									key={market.name}
 									market={market}
 									mobile={mobile ?? false}
 									scope={scope}

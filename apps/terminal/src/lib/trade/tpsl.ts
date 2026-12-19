@@ -1,11 +1,6 @@
 import Big from "big.js";
 import type { Market } from "@/domain/market/model";
-import {
-	formatPriceForOrder,
-	formatTriggerPxForOrder,
-	OrderBuildError,
-	type TpSl,
-} from "@/domain/trade/orders";
+import { formatPriceForOrder, formatTriggerPxForOrder, OrderBuildError, type TpSl } from "@/domain/trade/orders";
 import { type Numeric, toBig, toSafeBig } from "./numbers";
 import type { Side } from "./types";
 

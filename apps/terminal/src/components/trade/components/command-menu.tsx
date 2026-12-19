@@ -1,99 +1,124 @@
-import { useEffect, useMemo, useState } from "react";
-import { CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { KIND_LABELS, marketSearchConfig } from "@/config/search";
+import { Autocomplete } from "@base-ui/react/autocomplete";
+import { Modal, ModalPopup, ModalTitle } from "@hypeterminal/ui";
+import { t } from "@lingui/core/macro";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useMemo, useRef, useState } from "react";
+import { KIND_LABELS } from "@/config/search";
 import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format";
-import { type UnifiedMarketInfo, useMarketsInfo } from "@/lib/hyperliquid";
-import { createSearcher } from "@/lib/search";
+import { useMarketSearch } from "@/lib/hyperliquid/hooks/useMarketSearch";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useCommandMenuActions, useCommandMenuOpen } from "@/stores/use-global-modal-store";
 import { useMarketActions } from "@/stores/use-market-store";
 import { AssetDisplay } from "./asset-display";
 
-const COMMAND_DIALOG_MAX_WIDTH_CLASS = "sm:max-w-[30rem]";
-const COMMAND_LIST_HEIGHT_CLASS = "h-[22.5rem] max-h-[22.5rem]";
+const ROW_HEIGHT = 44;
+
+function focusSearch(input: HTMLInputElement | null) {
+	input?.focus({ preventScroll: true });
+}
 
 export function CommandMenu() {
 	const open = useCommandMenuOpen();
-	const { open: openMenu, close } = useCommandMenuActions();
+	const { close } = useCommandMenuActions();
+
+	return (
+		<Modal open={open} onOpenChange={close}>
+			<ModalPopup className="sm:max-w-[30rem] overflow-hidden p-0 bg-surface" showClose={false}>
+				<ModalTitle className="sr-only">{t`Select market`}</ModalTitle>
+				<MarketCommands />
+			</ModalPopup>
+		</Modal>
+	);
+}
+
+function MarketCommands() {
+	"use no memo";
+	const { close } = useCommandMenuActions();
 	const { scope } = useExchangeScope();
 	const { setSelectedMarket } = useMarketActions();
-	const { markets } = useMarketsInfo();
-
 	const [query, setQuery] = useState("");
-	const searcher = useMemo(() => createSearcher(markets, marketSearchConfig), [markets]);
+	const markets = useMarketSearch(query);
+	const names = useMemo(() => markets.map((market) => market.name), [markets]);
+	const listRef = useRef<HTMLDivElement>(null);
+	const virtualizer = useVirtualizer({
+		count: markets.length,
+		getScrollElement: () => listRef.current,
+		estimateSize: () => ROW_HEIGHT,
+		overscan: 5,
+	});
 
-	useEffect(() => {
-		function handleKeyDown(e: KeyboardEvent) {
-			if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-				e.preventDefault();
-				if (open) {
-					close();
-				} else {
-					openMenu();
-				}
-			}
-		}
-
-		window.addEventListener("keydown", handleKeyDown);
-		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [open, close, openMenu]);
-
-	const results = query ? searcher.search(query) : [];
-	const displayItems = query ? results.map((r) => r.item) : markets;
-
-	function handleSelect(market: UnifiedMarketInfo) {
-		setSelectedMarket(scope, market.name);
+	function handleSelect(name: string) {
+		setSelectedMarket(scope, name);
 		close();
-		setQuery("");
-	}
-
-	function handleOpenChange(nextOpen: boolean) {
-		if (!nextOpen) {
-			close();
-			setQuery("");
-		}
 	}
 
 	return (
-		<CommandDialog
-			open={!!open}
-			onOpenChange={handleOpenChange}
-			title="Search Markets"
-			description="Search for a market to trade"
-			showCloseButton={false}
-			shouldFilter={false}
-			className={COMMAND_DIALOG_MAX_WIDTH_CLASS}
+		<Autocomplete.Root
+			inline
+			open
+			virtualized
+			autoHighlight="always"
+			items={names}
+			filter={null}
+			value={query}
+			onValueChange={(value) => {
+				setQuery(value);
+				listRef.current?.scrollTo(0, 0);
+			}}
+			onItemHighlighted={(_, details) => {
+				if (details.reason === "keyboard" && details.index >= 0) {
+					virtualizer.scrollToIndex(details.index, { align: "auto" });
+				}
+			}}
 		>
-			<CommandInput placeholder="Search markets..." value={query} onValueChange={setQuery} />
-			<CommandList className={COMMAND_LIST_HEIGHT_CLASS}>
-				<CommandEmpty>No markets found.</CommandEmpty>
-				{displayItems.map((market) => (
-					<CommandItem
-						key={`${market.kind}-${market.name}`}
-						value={`${market.kind}-${market.name}`}
-						onSelect={() => handleSelect(market)}
-						className="flex items-center justify-between"
-					>
-						<AssetDisplay coin={market.name} iconClassName="size-5" />
-						<div className="ml-auto flex items-center gap-2">
-							<span className="text-fg-muted text-xs">
-								{formatPrice(market.markPx, { decimals: market.priceDecimals })}
-							</span>
-							<span
-								className={cn(
-									"rounded-8 px-1.5 py-0.5 text-xs",
-									market.kind === "perp" && "bg-brand-soft text-brand",
-									market.kind === "spot" && "bg-success-soft text-success",
-									market.kind === "builderPerp" && "bg-warning-soft text-warning",
-								)}
+			<div className="flex h-12 shrink-0 items-center gap-2 border-b border-stroke-weak px-3">
+				<MagnifyingGlassIcon className="size-4 shrink-0 text-icon" />
+				<Autocomplete.Input
+					ref={focusSearch}
+					aria-label={t`Select market`}
+					placeholder={t`Search markets...`}
+					className="h-full w-full bg-transparent text-sm placeholder:text-fg-muted outline-none"
+				/>
+			</div>
+			<Autocomplete.List ref={listRef} aria-label={t`Markets`} className="h-[22.5rem] overflow-y-auto text-sm">
+				<Autocomplete.Empty className="py-6 text-center text-fg-muted empty:py-0">{t`No markets found.`}</Autocomplete.Empty>
+				<div className="relative" style={{ height: virtualizer.getTotalSize() }}>
+					{virtualizer.getVirtualItems().map(({ index, start, size }) => {
+						const market = markets[index];
+						return (
+							<Autocomplete.Item
+								key={market.name}
+								index={index}
+								value={market.name}
+								aria-setsize={markets.length}
+								aria-posinset={index + 1}
+								onClick={() => handleSelect(market.name)}
+								className="absolute top-0 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xs px-3 data-highlighted:bg-fill-hover"
+								style={{ height: size, transform: `translateY(${start}px)` }}
 							>
-								{KIND_LABELS[market.kind]}
-							</span>
-						</div>
-					</CommandItem>
-				))}
-			</CommandList>
-		</CommandDialog>
+								<AssetDisplay coin={market.name} iconClassName="size-5" />
+								<div className="ml-auto flex items-center gap-2">
+									<span className="text-fg-muted text-xs tabular-nums">
+										{formatPrice(market.markPx, { decimals: market.priceDecimals })}
+									</span>
+									<span
+										className={cn(
+											"rounded-8 px-1.5 py-0.5 text-xs",
+											market.kind === "perp" && "bg-brand-soft text-brand",
+											market.kind === "spot" && "bg-success-soft text-success",
+											market.kind === "builderPerp" && "bg-warning-soft text-warning",
+										)}
+									>
+										{KIND_LABELS[market.kind]}
+									</span>
+								</div>
+							</Autocomplete.Item>
+						);
+					})}
+				</div>
+			</Autocomplete.List>
+		</Autocomplete.Root>
 	);
 }

@@ -47,6 +47,7 @@ export {
 	type UnifiedMarketInfo,
 	useMarketsInfo,
 	useSelectedMarketInfo,
+	useSelectedMarketMetadata,
 } from "./hooks/useMarketsInfo";
 export { useMarkets } from "./markets";
 export { useDeposit } from "./use-deposit";

@@ -1,3 +1,4 @@
+import type { CandleWsEvent } from "@nktkas/hyperliquid";
 import type { Chart, KLineData } from "klinecharts";
 import { dispose, init } from "klinecharts";
 import { useEffect, useRef, useState } from "react";
@@ -27,6 +28,7 @@ interface Props {
 }
 
 const CANDLE_FETCH_RETRY_DELAYS_MS = [750, 2_000] as const;
+const MOBILE_LEGEND_GAP_PX = 72;
 
 type CandleSnapshotParams = Parameters<ReturnType<typeof getInfoClient>["candleSnapshot"]>[0];
 
@@ -75,7 +77,7 @@ export function KlineChart({
 	const activeCandleType = activeChartType.type;
 	const isHiddenRef = useRef(false);
 	const hiddenAtRef = useRef<number | null>(null);
-	const candleBufferRef = useRef<KLineData[]>([]);
+	const candleBufferRef = useRef(new Map<number, CandleWsEvent>());
 	const pushCandleRef = useRef<((kline: KLineData) => void) | null>(null);
 	const chartStyleRef = useRef({ candleType: activeCandleType, yAxisInside });
 	chartStyleRef.current = { candleType: activeCandleType, yAxisInside };
@@ -112,6 +114,7 @@ export function KlineChart({
 				yAxisInside: chartStyleRef.current.yAxisInside,
 			}),
 		);
+		if (chartStyleRef.current.yAxisInside) chart.overrideYAxis({ gap: { top: MOBILE_LEGEND_GAP_PX } });
 		chart.createIndicator(VOLUME_INDICATOR_NAME);
 
 		chart.setSymbol({ ticker: symbol, pricePrecision: priceDecimals });
@@ -129,15 +132,16 @@ export function KlineChart({
 				const isCurrent = () => !disposed && chartRef.current === chart;
 
 				fetchCandlesWithRetry({ coin: symbol, interval: activeInterval.candleInterval, startTime, endTime }, isCurrent)
-					.then((candles) => {
-						if (!isCurrent()) return;
-						const klines = candlesToKLineData(candles);
-						const newKlines = isForward ? klines.filter((k) => k.timestamp < endTime) : klines;
-						callback(newKlines, { forward: newKlines.length > 0 });
-					})
 					.catch((err) => {
 						logRecoverableCandleFetchFailure(type, err);
-						if (isCurrent()) callback([], false);
+						return [];
+					})
+					.then((candles) => {
+						if (!isCurrent()) return;
+						const klines = candlesToKLineData(candles, isForward ? undefined : candleBufferRef.current);
+						if (!isForward) candleBufferRef.current.clear();
+						const newKlines = isForward ? klines.filter((k) => k.timestamp < endTime) : klines;
+						callback(newKlines, { forward: candles.length > 0 && newKlines.length > 0 });
 					});
 			},
 			subscribeBar: ({ callback }) => {
@@ -156,7 +160,7 @@ export function KlineChart({
 			ro.disconnect();
 			chartRef.current = null;
 			pushCandleRef.current = null;
-			candleBufferRef.current = [];
+			candleBufferRef.current.clear();
 			dispose(container);
 		};
 	}, [symbol, priceDecimals, activeInterval]);
@@ -170,7 +174,6 @@ export function KlineChart({
 
 	useEffect(() => {
 		isHiddenRef.current = document.visibilityState === "hidden";
-		candleBufferRef.current = [];
 
 		function handleVisibility() {
 			if (document.visibilityState === "hidden") {
@@ -186,20 +189,19 @@ export function KlineChart({
 			const chart = chartRef.current;
 			if (!chart) return;
 
-			for (const kline of candleBufferRef.current) {
-				pushCandleRef.current?.(kline);
-			}
-			candleBufferRef.current = [];
-
 			chart.resize();
-
-			if (gapMs >= TAB_RESTORE_THRESHOLD_MS) chart.resetData();
+			if (gapMs >= TAB_RESTORE_THRESHOLD_MS) {
+				chart.resetData();
+			} else if (pushCandleRef.current) {
+				for (const kline of candlesToKLineData([], candleBufferRef.current)) pushCandleRef.current(kline);
+				candleBufferRef.current.clear();
+			}
 		}
 
 		document.addEventListener("visibilitychange", handleVisibility);
 		return () => {
 			document.removeEventListener("visibilitychange", handleVisibility);
-			candleBufferRef.current = [];
+			candleBufferRef.current.clear();
 		};
 	}, []);
 
@@ -212,16 +214,16 @@ export function KlineChart({
 	useEffect(() => {
 		const pushCandle = pushCandleRef.current;
 		const event = candleData.data;
-		if (!pushCandle || !event) return;
+		if (!event) return;
+
+		if (!pushCandle || isHiddenRef.current) {
+			const buffered = candleBufferRef.current.get(event.t);
+			if (!buffered || event.n > buffered.n) candleBufferRef.current.set(event.t, event);
+			return;
+		}
 
 		const klineData = candleEventToKLineData(event);
-		if (!klineData) return;
-
-		if (isHiddenRef.current) {
-			candleBufferRef.current.push(klineData);
-		} else {
-			pushCandle(klineData);
-		}
+		if (klineData) pushCandle(klineData);
 	}, [candleData.data]);
 
 	useKlineOrderOverlays({ chartRef, symbol });

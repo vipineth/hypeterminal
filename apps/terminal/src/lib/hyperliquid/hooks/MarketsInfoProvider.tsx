@@ -1,7 +1,8 @@
 import { createContext, type ReactNode, use } from "react";
-import { type UseMarketsInfoReturn, useMarketsInfoInternal } from "./useMarketsInfo";
+import { type UseMarketsInfoReturn, useMarketsInfoInternal, useSelectedMarketInfoInternal } from "./useMarketsInfo";
 
 const MarketsInfoContext = createContext<UseMarketsInfoReturn | null>(null);
+const SelectedMarketContext = createContext<ReturnType<typeof useSelectedMarketInfoInternal> | null>(null);
 
 interface MarketsInfoProviderProps {
 	children: ReactNode;
@@ -18,7 +19,22 @@ export function MarketsInfoProvider({ children }: MarketsInfoProviderProps) {
 		alwaysSubscribeAll: true,
 	});
 
-	return <MarketsInfoContext.Provider value={marketsInfo}>{children}</MarketsInfoContext.Provider>;
+	return (
+		<MarketsInfoContext value={marketsInfo}>
+			<SelectedMarketProvider>{children}</SelectedMarketProvider>
+		</MarketsInfoContext>
+	);
+}
+
+function SelectedMarketProvider({ children }: MarketsInfoProviderProps) {
+	const market = useSelectedMarketInfoInternal();
+	return <SelectedMarketContext value={market}>{children}</SelectedMarketContext>;
+}
+
+export function useSelectedMarketInfoContext() {
+	const context = use(SelectedMarketContext);
+	if (!context) throw new Error("useSelectedMarketInfo must be used within a MarketsInfoProvider");
+	return context;
 }
 
 export function useMarketsInfoContext(): UseMarketsInfoReturn {

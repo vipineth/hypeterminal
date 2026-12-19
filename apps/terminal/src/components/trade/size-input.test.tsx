@@ -45,7 +45,7 @@ vi.mock("@hypeterminal/ui", async (importOriginal) => ({
 	DrawerTitle: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-vi.mock("@/components/trade/components/wallet-modal", () => ({ WalletModal: () => null }));
+vi.mock("@/components/trade/components/lazy-modals", () => ({ WalletModal: () => null }));
 vi.mock("@/components/trade/tradebox/margin-mode-modal", () => ({ MarginModeModal: () => null }));
 vi.mock("@/components/trade/tradebox/trade-ticket-summary", () => ({ TradeTicketSummary: () => null }));
 vi.mock("@/components/trade/mobile/mobile-ticket-advanced", () => ({ MobileTicketAdvanced: () => null }));

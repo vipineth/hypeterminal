@@ -1,4 +1,4 @@
-import { HyperliquidProvider, PERSISTED_QUERY_PREFIX } from "@hypeterminal/hl-react";
+import { HyperliquidProvider } from "@hypeterminal/hl-react";
 import { useHyperliquidStoreApi } from "@hypeterminal/hl-react/provider";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -16,6 +16,7 @@ import { getNetwork, networkStorageKey } from "@/lib/network";
 import { hydrateAndReconnectRecent } from "@/lib/wallet-reconnect";
 import { OutcomesGateProvider } from "@/providers/outcomes-gate";
 import { PhoneLinkGuard } from "@/providers/phone-link-guard";
+import { shouldPersistQuery } from "@/providers/query-persistence";
 import { trackCollateralReceipts } from "@/stores/use-collateral-generation-store";
 import "@/lib/i18n";
 
@@ -99,9 +100,7 @@ export function RootProvider({ children, queryClient }: { children: React.ReactN
 					persister,
 					maxAge: RQ_CACHE_MAX_AGE_MS,
 					buster: RQ_CACHE_BUSTER,
-					dehydrateOptions: {
-						shouldDehydrateQuery: (query) => query.queryKey[0] === PERSISTED_QUERY_PREFIX,
-					},
+					dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
 				}}
 			>
 				<I18nProvider i18n={i18n}>

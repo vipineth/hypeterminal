@@ -2,8 +2,15 @@ import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { type MetaPayloads, parseMarkets } from "@/domain/market/model";
-import { type UseMarketsInfoReturn, useMarketsInfoInternal } from "@/lib/hyperliquid/hooks/useMarketsInfo";
-import { MarketsProvider, type Markets, useMarkets } from "@/lib/hyperliquid/markets/use-markets";
+import { MarketsInfoProvider } from "@/lib/hyperliquid/hooks/MarketsInfoProvider";
+import { useMarketSearch } from "@/lib/hyperliquid/hooks/useMarketSearch";
+import {
+	type UseMarketsInfoReturn,
+	useMarketsInfo,
+	useSelectedMarketInfo,
+	useSelectedMarketMetadata,
+} from "@/lib/hyperliquid/hooks/useMarketsInfo";
+import { type Markets, MarketsProvider, useMarkets } from "@/lib/hyperliquid/markets/use-markets";
 
 const snapshot = vi.hoisted(
 	(): MetaPayloads => ({ perpDexs: [], allPerpMetas: [], spotMeta: { tokens: [], universe: [] } }),
@@ -16,7 +23,17 @@ vi.mock("@hypeterminal/hl-react", () => ({
 		isLoading: pending.has(method),
 		error: null,
 	}),
-	useSubscription: () => ({ data: undefined }),
+	useSubscription: (method: string) => ({
+		data:
+			method === "allDexsAssetCtxs"
+				? {
+						ctxs: [
+							["io", []],
+							["", [{ markPx: "43700.12" }]],
+						],
+					}
+				: undefined,
+	}),
 }));
 
 Object.assign(
@@ -24,10 +41,19 @@ Object.assign(
 	JSON.parse(readFileSync(new URL("../../../../fixtures/hl-mainnet-meta.json", import.meta.url), "utf8")),
 );
 
-let rendered: { info?: UseMarketsInfoReturn; markets?: Markets } = {};
+let rendered: {
+	info?: UseMarketsInfoReturn;
+	markets?: Markets;
+	selected?: ReturnType<typeof useSelectedMarketInfo>;
+	metadata?: ReturnType<typeof useSelectedMarketMetadata>;
+	matches?: ReturnType<typeof useMarketSearch>;
+} = {};
 
-function Probe() {
-	rendered.info = useMarketsInfoInternal();
+function Probe({ query }: { query: string }) {
+	rendered.matches = useMarketSearch(query);
+	rendered.selected = useSelectedMarketInfo();
+	rendered.metadata = useSelectedMarketMetadata();
+	rendered.info = useMarketsInfo();
 	rendered.markets = useMarkets();
 	return null;
 }
@@ -36,20 +62,35 @@ function renderMarketsInfo(): UseMarketsInfoReturn {
 	return renderProviders().info;
 }
 
-function renderProviders() {
+function renderProviders(query = "") {
 	rendered = {};
 	renderToString(
 		<MarketsProvider>
-			<Probe />
+			<MarketsInfoProvider>
+				<Probe query={query} />
+			</MarketsInfoProvider>
 		</MarketsProvider>,
 	);
-	const { info, markets } = rendered;
-	if (!info || !markets) throw new Error("the markets providers did not render");
-	return { info, markets };
+	const { info, markets, selected, matches, metadata } = rendered;
+	if (!info || !markets || !selected || !matches) throw new Error("the markets providers did not render");
+	return { info, markets, selected, matches, metadata };
 }
 
 describe("useMarketsInfo", () => {
 	const delisted = parseMarkets(snapshot).markets.find((market) => market.isDelisted && market.kind === "perp");
+
+	it("returns the live price in search results and the selected market regardless of DEX order", () => {
+		const { selected, matches, metadata, markets } = renderProviders(" btc ");
+		expect(metadata).toBe(markets.getMarket("BTC"));
+		expect(matches[0]).toMatchObject({ name: "BTC", markPx: "43700.12" });
+		expect(selected.data).toEqual(matches[0]);
+	});
+
+	it("shows all listed markets for a whitespace-only search", () => {
+		const { info, matches } = renderProviders("  ");
+		expect(matches).toEqual(info.markets);
+		expect(matches.some((market) => market.isDelisted)).toBe(false);
+	});
 
 	it("resolves a delisted deep link to its own market so the page can mark it delisted", () => {
 		if (!delisted) throw new Error("fixture has no delisted main perp");
