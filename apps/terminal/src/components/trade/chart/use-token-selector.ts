@@ -1,12 +1,11 @@
-import { type ReactTable, type Row, type SortingState, useTable } from "@tanstack/react-table";
-import { useVirtualizer, type VirtualItem, type Virtualizer } from "@tanstack/react-virtual";
+import { type SortingState, useTable } from "@tanstack/react-table";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { TOKEN_SELECTOR_OVERSCAN, TOKEN_SELECTOR_ROW_HEIGHT_PX } from "@/config/layout";
 import { PERP_CATEGORIES } from "@/config/markets";
-import { marketSearchConfig } from "@/config/search";
 import { type ExchangeScope, isTokenInCategory, type MarketCategory } from "@/domain/market";
 import { useMarketsInfo } from "@/lib/hyperliquid";
-import { createSearcher } from "@/lib/search";
+import { useMarketSearch } from "@/lib/hyperliquid/hooks/useMarketSearch";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useFavoriteMarkets, useMarketActions } from "@/stores/use-market-store";
 import {
@@ -21,41 +20,14 @@ export interface Subcategory {
 	label: string;
 }
 
-export interface UseTokenSelectorOptions {
+interface UseTokenSelectorOptions {
 	value: string;
 	onValueChange: (value: string) => void;
-	open?: boolean;
-	onOpenChange?: (open: boolean) => void;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 }
 
-export interface UseTokenSelectorReturn {
-	open: boolean;
-	setOpen: (open: boolean) => void;
-	scope: MarketScope;
-	exchangeScope: ExchangeScope;
-	exchangeDex: string | undefined;
-	subcategory: string;
-	subcategories: Subcategory[];
-	search: string;
-	setSearch: (search: string) => void;
-	isLoading: boolean;
-	isFavorite: (name: string) => boolean;
-	sorting: SortingState;
-	handleSort: (columnId: string) => void;
-	handleSelect: (name: string) => void;
-	handleSubcategorySelect: (sub: string) => void;
-	handleScopeSelect: (scope: MarketScope) => void;
-	toggleFavorite: (name: string) => void;
-	table: ReactTable<typeof tokenSelectorFeatures, MarketRow>;
-	rows: Row<typeof tokenSelectorFeatures, MarketRow>[];
-	virtualizer: Virtualizer<HTMLDivElement, Element>;
-	virtualItems: VirtualItem[];
-	totalSize: number;
-	containerRef: React.RefCallback<HTMLDivElement>;
-	filteredMarkets: MarketRow[];
-	highlightedIndex: number;
-	handleKeyDown: (e: React.KeyboardEvent) => void;
-}
+const EMPTY_MARKETS: MarketRow[] = [];
 
 function mapExchangeToMarketScope(es: ExchangeScope): MarketScope {
 	if (es === "builders-perp") return "hip3";
@@ -97,17 +69,11 @@ function computeSubcategories(
 	return [];
 }
 
-export function useTokenSelector({
-	value,
-	onValueChange,
-	open: controlledOpen,
-	onOpenChange,
-}: UseTokenSelectorOptions): UseTokenSelectorReturn {
+export function useTokenSelector({ value, onValueChange, open, onOpenChange: setOpen }: UseTokenSelectorOptions) {
 	// The compiler would cache virtualizer.getVirtualItems()/table.getRowModel()
 	// reads keyed on the stable instances, so the list never re-renders after the
 	// virtualizer's internal notify. Memoization here is manual instead.
 	"use no memo";
-	const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
 	const [localScope, setLocalScope] = useState<MarketScope>("all");
 	const [localSubcategory, setLocalSubcategory] = useState<string>("all");
 	const [search, setSearch] = useState("");
@@ -119,8 +85,6 @@ export function useTokenSelector({
 	// mounts the scroll container in a later commit than this component's render.
 	const [container, setContainer] = useState<HTMLDivElement | null>(null);
 	const hasInitializedRef = useRef(false);
-	const open = controlledOpen ?? uncontrolledOpen;
-	const setOpen = onOpenChange ?? setUncontrolledOpen;
 
 	const { scope: exchangeScope, dex: exchangeDex } = useExchangeScope();
 	const scope = exchangeScope !== "all" ? mapExchangeToMarketScope(exchangeScope) : localScope;
@@ -135,6 +99,7 @@ export function useTokenSelector({
 	}
 
 	const { markets, spotMarkets, builderPerpMarkets, isLoading } = useMarketsInfo();
+	const matches = useMarketSearch(open ? deferredSearch : "");
 
 	const favorites = useFavoriteMarkets();
 	const { toggleFavoriteMarket } = useMarketActions();
@@ -143,8 +108,8 @@ export function useTokenSelector({
 	const isFavorite = useCallback((name: string) => favoriteSet.has(name), [favoriteSet]);
 
 	const subcategories = useMemo(
-		() => computeSubcategories(scope, spotMarkets, builderPerpMarkets),
-		[scope, spotMarkets, builderPerpMarkets],
+		() => (open ? computeSubcategories(scope, spotMarkets, builderPerpMarkets) : []),
+		[open, scope, spotMarkets, builderPerpMarkets],
 	);
 
 	function handleScopeSelect(newScope: MarketScope) {
@@ -155,61 +120,31 @@ export function useTokenSelector({
 		}
 	}
 
-	// Semantic ref stability: when the popover is closed, freeze scopeFilteredMarkets to
-	// the previous reference whenever the membership key (scope|subcategory|names) is unchanged,
-	// so hidden rows don't re-render on every WS price tick. When open, always pass the live
-	// reference through so prices update.
-	const stableScopeFilteredRef = useRef<{ key: string; value: MarketRow[] }>({ key: "", value: [] });
-	const filteredByScope = useMemo(
-		() =>
-			markets.filter((market) => {
-				if (scope === "perp" && market.kind !== "perp") return false;
-				if (scope === "spot" && market.kind !== "spot") return false;
-				if (scope === "hip3" && market.kind !== "builderPerp") return false;
-
-				if (subcategory === "all") return true;
-
-				if (scope === "perp") {
-					return isTokenInCategory(market.shortName, subcategory as MarketCategory);
-				}
-
-				if (scope === "spot" && market.kind === "spot") {
-					return market.quote.name === subcategory;
-				}
-
-				if (scope === "hip3" && market.kind === "builderPerp") {
-					return market.dex.name === subcategory;
-				}
-
-				return true;
-			}),
-		[markets, scope, subcategory],
-	);
-	const scopeKey = `${scope}|${subcategory}|${filteredByScope.length}|${filteredByScope.map((m) => m.name).join(",")}`;
-	let scopeFilteredMarkets: MarketRow[];
-	if (open) {
-		stableScopeFilteredRef.current = { key: scopeKey, value: filteredByScope };
-		scopeFilteredMarkets = filteredByScope;
-	} else if (stableScopeFilteredRef.current.key === scopeKey) {
-		scopeFilteredMarkets = stableScopeFilteredRef.current.value;
-	} else {
-		stableScopeFilteredRef.current = { key: scopeKey, value: filteredByScope };
-		scopeFilteredMarkets = filteredByScope;
-	}
-
-	const searcher = useMemo(() => createSearcher(scopeFilteredMarkets, marketSearchConfig), [scopeFilteredMarkets]);
-
 	const filteredMarkets = useMemo(() => {
-		if (!deferredSearch) {
-			return scopeFilteredMarkets;
-		}
+		if (!open) return EMPTY_MARKETS;
+		if (scope === "all") return matches;
+		return matches.filter((market) => {
+			if (scope === "perp" && market.kind !== "perp") return false;
+			if (scope === "spot" && market.kind !== "spot") return false;
+			if (scope === "hip3" && market.kind !== "builderPerp") return false;
 
-		const marketByName = new Map(scopeFilteredMarkets.map((m) => [m.name, m]));
-		return searcher
-			.search(deferredSearch)
-			.map((result) => marketByName.get(result.item.name))
-			.filter((m): m is MarketRow => m != null);
-	}, [deferredSearch, scopeFilteredMarkets, searcher]);
+			if (subcategory === "all") return true;
+
+			if (scope === "perp") {
+				return isTokenInCategory(market.shortName, subcategory as MarketCategory);
+			}
+
+			if (scope === "spot" && market.kind === "spot") {
+				return market.quote.name === subcategory;
+			}
+
+			if (scope === "hip3" && market.kind === "builderPerp") {
+				return market.dex.name === subcategory;
+			}
+
+			return true;
+		});
+	}, [open, matches, scope, subcategory]);
 
 	function handleSort(columnId: string) {
 		setSorting((prev) => {
@@ -232,11 +167,15 @@ export function useTokenSelector({
 	// Semantic: `rows` is used as an effect dep below — keep referential stability so the
 	// initialization effect doesn't re-run on every render.
 	const rows = useMemo(() => {
-		const favoriteNames = new Set(favorites);
-		const favoriteRows = sortedRows.filter((r) => favoriteNames.has(r.original.name));
-		const nonFavoriteRows = sortedRows.filter((r) => !favoriteNames.has(r.original.name));
-		return [...favoriteRows, ...nonFavoriteRows];
-	}, [sortedRows, favorites]);
+		if (favoriteSet.size === 0) return sortedRows;
+		const favoriteRows: typeof sortedRows = [];
+		const otherRows: typeof sortedRows = [];
+		for (const row of sortedRows) {
+			if (favoriteSet.has(row.original.name)) favoriteRows.push(row);
+			else otherRows.push(row);
+		}
+		return favoriteRows.concat(otherRows);
+	}, [sortedRows, favoriteSet]);
 
 	const virtualizer = useVirtualizer({
 		count: rows.length,
@@ -267,6 +206,8 @@ export function useTokenSelector({
 	useEffect(() => {
 		if (!open) {
 			hasInitializedRef.current = false;
+			setSearch("");
+			setDeferredSearch("");
 			return;
 		}
 
@@ -285,7 +226,7 @@ export function useTokenSelector({
 	}, [open, rows, value, virtualizer]);
 
 	function handleKeyDown(e: React.KeyboardEvent) {
-		if (rows.length === 0) return;
+		if (e.nativeEvent.isComposing || isPending || rows.length === 0) return;
 
 		switch (e.key) {
 			case "ArrowDown":
@@ -323,14 +264,6 @@ export function useTokenSelector({
 		setDeferredSearch("");
 	}
 
-	function handleOpenChange(next: boolean) {
-		setOpen(next);
-		if (!next) {
-			setSearch("");
-			setDeferredSearch("");
-		}
-	}
-
 	function handleSubcategorySelect(next: string) {
 		setLocalSubcategory(next);
 		if (open && hasInitializedRef.current) {
@@ -339,8 +272,6 @@ export function useTokenSelector({
 	}
 
 	return {
-		open,
-		setOpen: handleOpenChange,
 		scope,
 		exchangeScope,
 		exchangeDex,
@@ -358,7 +289,6 @@ export function useTokenSelector({
 		toggleFavorite: toggleFavoriteMarket,
 		table,
 		rows,
-		virtualizer,
 		virtualItems,
 		totalSize,
 		containerRef: setContainer,

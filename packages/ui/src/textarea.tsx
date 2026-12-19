@@ -85,20 +85,18 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
 					</Field.Label>
 				)}
 				{helperText && <Field.Description className="text-xs text-fg-muted">{helperText}</Field.Description>}
-				<textarea
-					ref={ref}
-					rows={rows}
+				<Field.Control
+					id={props.id}
+					value={props.value}
 					required={required}
-					disabled={disabled}
-					aria-invalid={error ? true : undefined}
 					className={cn(textareaVariants({ size, error }), resizeClass, className)}
-					{...props}
+					render={<textarea ref={ref} rows={rows} {...props} />}
 				/>
 				{error && errorMessage && (
-					<div className="flex items-center gap-1">
+					<Field.Error match className="flex items-center gap-1">
 						<WarningCircleIcon size={16} weight="fill" className="shrink-0 text-icon-error" />
 						<span className="text-xs text-error">{errorMessage}</span>
-					</div>
+					</Field.Error>
 				)}
 			</Field.Root>
 		);

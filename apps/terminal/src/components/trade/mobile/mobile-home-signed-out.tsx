@@ -11,7 +11,7 @@ import type { UnifiedMarketInfo } from "@/lib/hyperliquid/hooks/useMarketsInfo";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useGlobalSettingsActions } from "@/stores/use-global-settings-store";
 import { useMarketActions } from "@/stores/use-market-store";
-import { WalletModal } from "../components/wallet-modal";
+import { WalletModal } from "../components/lazy-modals";
 import { CoinAvatar } from "./list/coin-avatar";
 import { ListGroup } from "./list/list-group";
 import { ListRow } from "./list/list-row";

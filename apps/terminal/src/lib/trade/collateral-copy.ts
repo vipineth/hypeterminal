@@ -21,7 +21,8 @@ export function getShortfallCopy(shortfall: Shortfall): ShortfallCopy {
 				return place.kind === "perp" ? t`${value} in Perps` : t`${value} in Spot`;
 			});
 			return {
-				title: dex === "" ? t`No ${token} in Perps. Move funds to trade.` : t`No ${token} on ${dex}. Move funds to trade.`,
+				title:
+					dex === "" ? t`No ${token} in Perps. Move funds to trade.` : t`No ${token} on ${dex}. Move funds to trade.`,
 				detail: holdings.length > 0 ? t`You have ${holdings.join(" and ")}.` : null,
 				help: dex === "" ? null : t`Builder dexes hold their own funds.`,
 			};

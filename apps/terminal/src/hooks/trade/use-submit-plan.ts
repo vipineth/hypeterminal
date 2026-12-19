@@ -141,6 +141,9 @@ export function useSubmitPlan(): UseSubmitPlanResult {
 		if (plan.errors && plan.errors.length > 0) {
 			return Promise.resolve({ ok: false, status: "notSent", error: plan.errors.join("; ") });
 		}
+		if (plan.orders.length === 0) {
+			return Promise.resolve({ ok: false, status: "notSent", error: t`There are no orders to submit.` });
+		}
 		return send((signer) =>
 			sender.submit(signer, {
 				kind: "order",

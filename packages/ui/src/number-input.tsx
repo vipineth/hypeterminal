@@ -8,7 +8,7 @@ import { cn } from "./utils";
 
 const numberInputVariants = cva(
 	[
-		"flex items-center w-full rounded-8 border",
+		"flex items-center w-full rounded-xs border",
 		"bg-fill-inverse transition-colors duration-150 motion-reduce:transition-none",
 	],
 	{
@@ -140,15 +140,17 @@ const NumberInput = React.forwardRef<HTMLDivElement, NumberInputProps>(
 
 		return (
 			<Field.Root className="group flex flex-col gap-1 w-full" disabled={disabled} invalid={isInvalid} name={name}>
-				{label && (
+				{(label || hint) && (
 					<div className="flex flex-col">
-						<Field.Label className="flex gap-1 items-baseline text-xs font-semibold cursor-default">
-							<span className="text-fg group-data-disabled:text-fg-disabled">{label}</span>
-							{required && <span className="text-fg-muted group-data-disabled:text-fg-disabled">*</span>}
-							{optional && (
-								<span className="text-xs text-fg-muted group-data-disabled:text-fg-disabled">(optional)</span>
-							)}
-						</Field.Label>
+						{label && (
+							<Field.Label className="flex gap-1 items-baseline text-xs font-semibold cursor-default">
+								<span className="text-fg group-data-disabled:text-fg-disabled">{label}</span>
+								{required && <span className="text-fg-muted group-data-disabled:text-fg-disabled">*</span>}
+								{optional && (
+									<span className="text-xs text-fg-muted group-data-disabled:text-fg-disabled">(optional)</span>
+								)}
+							</Field.Label>
+						)}
 						{hint && <Field.Description className="text-xs text-fg-muted">{hint}</Field.Description>}
 					</div>
 				)}

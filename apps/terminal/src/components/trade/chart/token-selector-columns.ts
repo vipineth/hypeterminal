@@ -13,7 +13,7 @@ export type MarketScope = "all" | "perp" | "spot" | "hip3";
 
 export type MarketRow = UnifiedMarketInfo;
 
-const TOKEN_SELECTOR_MOBILE_24H_CHANGE_WIDTH = "w-[7.25rem]";
+const TOKEN_SELECTOR_MOBILE_24H_CHANGE_WIDTH = "w-24";
 const TOKEN_SELECTOR_MOBILE_PRICE_WIDTH = "w-[4.75rem]";
 
 export const tokenSelectorFeatures = tableFeatures({

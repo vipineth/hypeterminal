@@ -83,6 +83,7 @@ export function GlobalSettingsModal() {
 								<span className="text-xs text-fg">{t`Slippage tolerance`}</span>
 								<div className="flex items-center gap-1 shrink-0">
 									<NumberInput
+										aria-label={t`Slippage tolerance`}
 										value={slippageInputValue}
 										onChange={handleSlippageInputChange}
 										onBlur={handleSlippageInputBlur}
@@ -96,6 +97,7 @@ export function GlobalSettingsModal() {
 								</div>
 							</div>
 							<Slider
+								aria-label={t`Slippage tolerance`}
 								value={[slippagePercent]}
 								onValueChange={handleSlippageSliderChange}
 								min={MARKET_ORDER_SLIPPAGE_MIN_PERCENT}
@@ -112,10 +114,16 @@ export function GlobalSettingsModal() {
 
 					<SettingsGroup label={t`Display`}>
 						<SettingRow label={t`Order book in quote asset`}>
-							<Toggle size="xs" checked={showOrderbookInQuote} onCheckedChange={setShowOrderbookInQuote} />
+							<Toggle
+								aria-label={t`Order book in quote asset`}
+								size="xs"
+								checked={showOrderbookInQuote}
+								onCheckedChange={setShowOrderbookInQuote}
+							/>
 						</SettingRow>
 						<SettingRow label={t`Display language`}>
 							<Select
+								aria-label={t`Display language`}
 								value={i18n.locale}
 								onValueChange={handleLanguageChange}
 								options={languageOptions}
@@ -125,6 +133,7 @@ export function GlobalSettingsModal() {
 						</SettingRow>
 						<SettingRow label={t`Number format`}>
 							<Select
+								aria-label={t`Number format`}
 								value={numberFormatLocale}
 								onValueChange={handleNumberFormatChange}
 								options={numberFormatOptions}
@@ -137,6 +146,7 @@ export function GlobalSettingsModal() {
 					<SettingsGroup label={t`Network`}>
 						<SettingRow label={t`Environment`} hint={t`Page reloads when changed`}>
 							<SegmentedControls
+								aria-label={t`Environment`}
 								value={network}
 								onValueChange={(value) => setNetwork(value as "mainnet" | "testnet")}
 								size="xxs"

@@ -1,4 +1,4 @@
-import { type Env, getRpcOrigins } from "./rpc";
+import { type Env, getRpcOrigins } from "./rpc.ts";
 
 function createCspDirectives(env: Env): Record<string, string> {
 	return {

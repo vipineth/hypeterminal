@@ -39,7 +39,6 @@ export const UI_TEXT = {
 		MORE_ARIA: "More options",
 		MORE_MENU_ITEMS: ["API", "Docs", "Support"],
 		DEPOSIT_LABEL: "Deposit",
-		NOTIFICATIONS_ARIA: "Notifications",
 		SETTINGS_ARIA: "Settings",
 	},
 	GLOBAL_SETTINGS: {

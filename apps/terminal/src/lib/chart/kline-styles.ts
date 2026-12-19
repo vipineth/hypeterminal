@@ -53,6 +53,7 @@ export function buildKlineStyles(candleType: CandleType, options: KlineStyleOpti
 	const scaleLineColor = strokeWeakLayerRgba(colors.border, chartScaleLineAlpha);
 	const overlayTextColor = colorToHex(colors.foreground);
 
+	const tooltipOffsetRight = options.yAxisInside ? 56 : 4;
 	const tooltipText = {
 		size: 10,
 		color: textSecondary,
@@ -139,6 +140,7 @@ export function buildKlineStyles(candleType: CandleType, options: KlineStyleOpti
 			tooltip: {
 				showRule: "always",
 				showType: "standard",
+				offsetRight: tooltipOffsetRight,
 				title: { show: false },
 				legend: {
 					...tooltipText,
@@ -188,6 +190,7 @@ export function buildKlineStyles(candleType: CandleType, options: KlineStyleOpti
 			tooltip: {
 				showRule: "always",
 				showType: "standard",
+				offsetRight: tooltipOffsetRight,
 				title: tooltipText,
 				legend: tooltipText,
 			},

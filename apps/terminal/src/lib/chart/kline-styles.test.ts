@@ -10,6 +10,16 @@ function legendValues(priceDecimals: number, candle: KLineData): string[] {
 }
 
 describe("kline candle legend", () => {
+	it("reserves room for an eight-decimal price label only when the axis is inside", () => {
+		const inside = buildKlineStyles("candle_solid", { priceDecimals: 8, yAxisInside: true });
+		const outside = buildKlineStyles("candle_solid", { priceDecimals: 8 });
+
+		expect(inside.candle?.tooltip?.offsetRight).toBeGreaterThanOrEqual(54);
+		expect(inside.indicator?.tooltip?.offsetRight).toBeGreaterThanOrEqual(54);
+		expect(outside.candle?.tooltip?.offsetRight).toBe(4);
+		expect(outside.indicator?.tooltip?.offsetRight).toBe(4);
+	});
+
 	it("shows a spot candle below a millionth at its full price", () => {
 		const bid = { timestamp: 0, open: 0.00000032, high: 0.00000033, low: 0.00000031, close: 0.00000032, volume: 1 };
 

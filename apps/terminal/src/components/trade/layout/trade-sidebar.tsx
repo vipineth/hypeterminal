@@ -1,5 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useSelectedMarketInfo } from "@/lib/hyperliquid";
+import { useSelectedMarketMetadata } from "@/lib/hyperliquid";
 import { useIsTestnet } from "@/stores/use-global-settings-store";
 import { AccountPanel } from "../tradebox/account-panel";
 import { TradePanel } from "../tradebox/trade-panel";
@@ -18,7 +18,7 @@ type SidebarFrame = {
 
 export function TradeSidebar() {
 	const sidebarRef = useRef<HTMLDivElement>(null);
-	const { data: market } = useSelectedMarketInfo();
+	const market = useSelectedMarketMetadata();
 	const isTestnet = useIsTestnet();
 	const formKey = market?.name ?? "default";
 	const stickyTopPx = isTestnet ? appHeaderWithBannerHeightPx : appHeaderHeightPx;

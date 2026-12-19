@@ -57,7 +57,18 @@ export function filterAndSortBars(bars: (Bar | null)[], fromMs: number, toMs: nu
 		.sort((a, b) => a.time - b.time);
 }
 
-export function candlesToKLineData(candles: CandleSnapshotResponse): KLineData[] {
+export function candlesToKLineData(
+	candles: CandleSnapshotResponse,
+	buffered?: ReadonlyMap<number, CandleWsEvent>,
+): KLineData[] {
+	if (buffered?.size) {
+		const byTime = new Map(candles.map((c) => [c.t, c]));
+		for (const event of buffered.values()) {
+			const snapshot = byTime.get(event.t);
+			if (!snapshot || event.n > snapshot.n) byTime.set(event.t, event);
+		}
+		candles = [...byTime.values()];
+	}
 	const result: KLineData[] = [];
 	for (const c of candles) {
 		const bar = candleSnapshotToBar(c);

@@ -68,10 +68,8 @@ const KNOWN_METHODS = new Set<string>([
 ]);
 const warnedUnknownMethods = new Set<string>();
 
-// Subscription keys are stringified JSON arrays. `useSub` passes the same key
-// to multiple helpers per render; cache the parse so we parse each key once.
-// The store calls `forgetParsedKey` from `releaseSubscription` so the cache
-// stays bounded by the number of live subscriptions across long sessions.
+// These lookups cache keys until releaseSubscription. Only call them for
+// mounted subscriptions, since a render alone has no matching cleanup.
 type ParsedKey = { method: string | undefined; params: unknown } | null;
 const parsedKeyCache = new Map<string, ParsedKey>();
 

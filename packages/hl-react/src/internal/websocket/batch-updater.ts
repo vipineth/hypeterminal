@@ -54,10 +54,20 @@ export function createBatchedUpdater<T>(flush: FlushCallback<T>): BatchedUpdater
 	};
 }
 
-export function createThrottledUpdater<T>(callback: (item: T) => void, intervalMs = 16): BatchedUpdater<T> {
+export function createThrottledUpdater<T>(
+	callback: (item: T) => void,
+	intervalMs = 16,
+): BatchedUpdater<T> & { reset: () => void } {
 	let lastItem: T | null = null;
 	let timeoutId: ReturnType<typeof setTimeout> | null = null;
 	let lastCallTime = 0;
+
+	function reset() {
+		if (timeoutId !== null) clearTimeout(timeoutId);
+		timeoutId = null;
+		lastItem = null;
+		lastCallTime = 0;
+	}
 
 	function scheduleUpdate() {
 		if (timeoutId !== null) return;
@@ -98,12 +108,7 @@ export function createThrottledUpdater<T>(callback: (item: T) => void, intervalM
 				lastItem = null;
 			}
 		},
-		destroy: () => {
-			if (timeoutId !== null) {
-				clearTimeout(timeoutId);
-				timeoutId = null;
-			}
-			lastItem = null;
-		},
+		reset,
+		destroy: reset,
 	};
 }

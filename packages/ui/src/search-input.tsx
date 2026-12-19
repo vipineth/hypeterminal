@@ -6,8 +6,8 @@ import { cn } from "./utils";
 
 const searchInputVariants = cva(
 	[
-		"group flex items-center w-full rounded-8 border transition-colors duration-150 motion-reduce:transition-none",
-		"focus-within:border-stroke-focus",
+		"group flex items-center w-full rounded-xs border transition-colors duration-150 motion-reduce:transition-none",
+		"focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-stroke-focus",
 		"data-disabled:border-stroke-disabled data-disabled:cursor-not-allowed",
 	],
 	{
@@ -68,6 +68,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 			errorMessage,
 			required,
 			disabled,
+			readOnly,
 			size: sizeProp,
 			value,
 			defaultValue,
@@ -81,9 +82,14 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 		const size = (sizeProp ?? DEFAULT_SIZE) as SearchInputSize;
 		const reactId = React.useId();
 		const inputId = id ?? reactId;
+		const inputRef = React.useRef<HTMLInputElement>(null);
+		React.useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
+		const helperId = helperText ? `${reactId}-helper` : undefined;
+		const errorId = error && errorMessage ? `${reactId}-error` : undefined;
+		const describedBy = [props["aria-describedby"], helperId, errorId].filter(Boolean).join(" ");
 		const [internalValue, setInternalValue] = React.useState(defaultValue?.toString() ?? "");
 		const currentValue = value !== undefined ? value.toString() : internalValue;
-		const hasValue = currentValue.length > 0;
+		const canClear = currentValue.length > 0 && !disabled && !readOnly && (value === undefined || !!onClear);
 
 		const updateSearchValue = (e: React.ChangeEvent<HTMLInputElement>) => {
 			if (value === undefined) {
@@ -92,12 +98,13 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 			onChange?.(e);
 		};
 
-		const handleClear = () => {
+		function handleClear() {
+			inputRef.current?.focus();
 			if (value === undefined) {
 				setInternalValue("");
 			}
 			onClear?.();
-		};
+		}
 
 		const iconSize = searchIconSizes[size];
 
@@ -109,7 +116,11 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 						{required && <span className="text-error"> *</span>}
 					</label>
 				)}
-				{helperText && <span className="text-xs text-fg-muted">{helperText}</span>}
+				{helperText && (
+					<span id={helperId} className="text-xs text-fg-muted">
+						{helperText}
+					</span>
+				)}
 				<div data-disabled={disabled || undefined} className={cn(searchInputVariants({ size, error }))}>
 					<MagnifyingGlassIcon
 						size={iconSize}
@@ -117,12 +128,13 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 						className="shrink-0 text-icon group-data-disabled:text-icon-disabled"
 					/>
 					<input
-						ref={ref}
+						ref={inputRef}
 						id={inputId}
 						type="search"
 						value={currentValue}
 						onChange={updateSearchValue}
 						disabled={disabled}
+						readOnly={readOnly}
 						required={required}
 						className={cn(
 							"flex-1 min-w-0 bg-transparent outline-none",
@@ -132,21 +144,22 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
 							"disabled:text-fg-disabled disabled:placeholder:text-fg-disabled disabled:cursor-not-allowed",
 						)}
 						{...props}
+						aria-invalid={error || props["aria-invalid"]}
+						aria-describedby={describedBy || undefined}
 					/>
-					{hasValue && !disabled && (
+					{canClear && (
 						<button
 							type="button"
 							onClick={handleClear}
-							tabIndex={-1}
 							aria-label="Clear search"
-							className="relative shrink-0 cursor-pointer text-icon hover:text-fg transition-colors duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-1/2 after:size-11"
+							className="relative shrink-0 cursor-pointer rounded-xs text-icon hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-stroke-focus transition-colors duration-150 motion-reduce:transition-none after:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-translate-1/2 after:size-11"
 						>
 							<XIcon size={iconSize} weight="bold" />
 						</button>
 					)}
 				</div>
-				{error && errorMessage && (
-					<div className="flex items-center gap-1">
+				{errorId && (
+					<div id={errorId} className="flex items-center gap-1">
 						<WarningCircleIcon size={16} weight="fill" className="shrink-0 text-icon-error" />
 						<span className="text-xs text-error">{errorMessage}</span>
 					</div>

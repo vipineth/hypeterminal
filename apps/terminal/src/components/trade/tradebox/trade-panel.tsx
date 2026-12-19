@@ -3,7 +3,7 @@ import { SpinnerGapIcon } from "@phosphor-icons/react";
 import { useTradeTicket } from "@/hooks/trade/use-trade-ticket";
 import { cn } from "@/lib/cn";
 import { useOrderEntryActions } from "@/stores/use-order-entry-store";
-import { WalletModal } from "../components/wallet-modal";
+import { WalletModal } from "../components/lazy-modals";
 import { CollateralNotice } from "./collateral-notice";
 import { FundDexPrompt } from "./fund-dex-prompt";
 import { MarginModeModal } from "./margin-mode-modal";

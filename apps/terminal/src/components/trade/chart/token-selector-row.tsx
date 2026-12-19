@@ -53,14 +53,18 @@ export function TokenSelectorRow({
 	const isSpot = market.kind === "spot";
 	const isHip3 = market.kind === "builderPerp";
 
-	const oiValue = getOiUsd(market.openInterest, market.markPx);
+	const showPerpStats = !mobile && scope !== "spot";
 
 	return (
 		<div
 			data-index={market.name}
 			onClick={() => onSelect(market.name)}
 			onKeyDown={(e) => {
-				if (e.key === "Enter" || e.key === " ") onSelect(market.name);
+				if (e.target !== e.currentTarget) return;
+				if (e.key === "Enter" || e.key === " ") {
+					e.preventDefault();
+					onSelect(market.name);
+				}
 			}}
 			role="option"
 			aria-selected={isSelected}
@@ -99,7 +103,10 @@ export function TokenSelectorRow({
 								e.stopPropagation();
 								onToggleFavorite(market.name);
 							}}
-							className="shrink-0 rounded-4 p-0.5 hover:scale-110 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus"
+							className={cn(
+								"shrink-0 rounded-4 p-0.5 hover:scale-110 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stroke-focus",
+								mobile && "touch-hitbox",
+							)}
 							aria-label={isFav ? t`Remove ${market.pairName} from favorites` : t`Add ${market.pairName} to favorites`}
 							aria-pressed={isFav}
 						>
@@ -128,16 +135,20 @@ export function TokenSelectorRow({
 			<div className={cn("text-right", getMarketTableColumnClass("24h-change", mobile))}>
 				<span className={changeClass}>{changeText}</span>
 			</div>
-			{scope !== "spot" && (
-				<div className={cn("text-right hidden sm:block", getMarketTableColumnClass("oi", mobile))}>
-					<span className="text-xs font-medium tabular-nums">{formatUSD(oiValue)}</span>
+			{showPerpStats && (
+				<div className={cn("text-right", getMarketTableColumnClass("oi", mobile))}>
+					<span className="text-xs font-medium tabular-nums">
+						{formatUSD(getOiUsd(market.openInterest, market.markPx))}
+					</span>
 				</div>
 			)}
-			<div className={cn("text-right hidden sm:block", getMarketTableColumnClass("volume", mobile))}>
-				<span className="text-xs font-medium tabular-nums">{formatUSD(market.dayNtlVlm)}</span>
-			</div>
-			{scope !== "spot" && (
-				<div className={cn("text-right hidden sm:block", getMarketTableColumnClass("funding", mobile))}>
+			{!mobile && (
+				<div className={cn("text-right", getMarketTableColumnClass("volume", mobile))}>
+					<span className="text-xs font-medium tabular-nums">{formatUSD(market.dayNtlVlm)}</span>
+				</div>
+			)}
+			{showPerpStats && (
+				<div className={cn("text-right", getMarketTableColumnClass("funding", mobile))}>
 					<div className="flex items-center justify-end gap-1">
 						{market.funding && <FireIcon className={cn("size-2.5", getValueColorClass(market.funding))} />}
 						<span

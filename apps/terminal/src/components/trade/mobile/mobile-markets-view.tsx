@@ -29,33 +29,7 @@ export function MobileMarketsView() {
 	return (
 		<div className="flex-1 min-h-0 flex flex-col">
 			<div className="flex-1 min-h-0">
-				<TokenSelectorContent
-					selectedMarket={selectedMarket}
-					scope={selector.scope}
-					exchangeScope={selector.exchangeScope}
-					exchangeDex={selector.exchangeDex}
-					subcategory={selector.subcategory}
-					subcategories={selector.subcategories}
-					search={selector.search}
-					setSearch={selector.setSearch}
-					isLoading={selector.isLoading}
-					isFavorite={selector.isFavorite}
-					sorting={selector.sorting}
-					handleSort={selector.handleSort}
-					handleSelect={selector.handleSelect}
-					handleSubcategorySelect={selector.handleSubcategorySelect}
-					handleScopeSelect={selector.handleScopeSelect}
-					toggleFavorite={selector.toggleFavorite}
-					table={selector.table}
-					rows={selector.rows}
-					virtualItems={selector.virtualItems}
-					totalSize={selector.totalSize}
-					containerRef={selector.containerRef}
-					filteredMarkets={selector.filteredMarkets}
-					highlightedIndex={selector.highlightedIndex}
-					headingId={headingId}
-					mobile
-				/>
+				<TokenSelectorContent selectedMarket={selectedMarket} {...selector} headingId={headingId} mobile />
 			</div>
 			<MobileBottomNavSpacer />
 		</div>

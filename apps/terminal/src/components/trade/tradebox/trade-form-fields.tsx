@@ -249,6 +249,7 @@ export function TradeFormFields({
 						</Button>
 					</div>
 					<Slider
+						aria-label={t`Order size percentage`}
 						value={[sliderValue]}
 						onValueChange={(v) => {
 							const val = Array.isArray(v) ? v[0] : v;

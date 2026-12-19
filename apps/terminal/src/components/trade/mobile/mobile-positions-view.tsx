@@ -8,7 +8,7 @@ import type { ActivityFilter } from "@/domain/trade/activity-filter";
 import { cn } from "@/lib/cn";
 import { useSubscription, useUserPositions } from "@/lib/hyperliquid";
 import { useGlobalSettingsActions, usePositionsActiveTab } from "@/stores/use-global-settings-store";
-import { WalletModal } from "../components/wallet-modal";
+import { WalletModal } from "../components/lazy-modals";
 import { MobileBottomNavSpacer } from "./mobile-bottom-nav";
 import { MobileFundingTab } from "./mobile-funding-tab";
 import { MobileHistoryTab } from "./mobile-history-tab";

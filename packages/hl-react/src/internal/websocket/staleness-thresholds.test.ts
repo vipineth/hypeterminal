@@ -35,14 +35,14 @@ describe("staleness thresholds against measured push cadence", () => {
 		vi.useRealTimers();
 	});
 
-	it.each([
-		"allDexsAssetCtxs",
-		"spotAssetCtxs",
-	])("does not mark %s stale when it pushes every 30 s with a 1.5x margin", (method) => {
-		const key = serializeKey(subscriptionKeys.method(method, undefined));
-		const gaps = Array.from({ length: 10 }, () => Math.ceil(MEASURED_MAX_GAP_MS * SAFETY_MARGIN));
-		expect(countStaleEvents(key, gaps)).toBe(0);
-	});
+	it.each(["allDexsAssetCtxs", "spotAssetCtxs"])(
+		"does not mark %s stale when it pushes every 30 s with a 1.5x margin",
+		(method) => {
+			const key = serializeKey(subscriptionKeys.method(method, undefined));
+			const gaps = Array.from({ length: 10 }, () => Math.ceil(MEASURED_MAX_GAP_MS * SAFETY_MARGIN));
+			expect(countStaleEvents(key, gaps)).toBe(0);
+		},
+	);
 
 	it.each([
 		["userFills", { user: QUIET_USER, aggregateByTime: true }],

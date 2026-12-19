@@ -31,6 +31,25 @@ async function expectResumes(chart: CandleStore, onTick: Mock) {
 }
 
 describe("candle store", () => {
+	it("delivers each candle once when returning to a pending stream", async () => {
+		const { chart, onTick } = await mountChart();
+		chart.getState().unsubscribe("SOL:1m", "chart");
+		chart.getState().subscribe("SOL:5m", "SOL", "5m", "chart", onTick);
+		await drain();
+		chart.getState().unsubscribe("SOL:5m", "chart");
+		const resumed = vi.fn();
+		chart.getState().subscribe("SOL:1m", "SOL", "1m", "chart", resumed);
+		await drain();
+		expect(server().awaitingAck).toEqual([candleSub, { ...candleSub, interval: "5m" }]);
+		server().ack();
+		server().pushCandle({ t: 60_000, c: "80" });
+		await drain();
+		server().pushCandle({ t: 120_000, c: "81" });
+		expect(onTick).not.toHaveBeenCalled();
+		expect(resumed.mock.calls.map(([bar]) => bar.close)).toEqual([80, 81]);
+		chart.getState().unsubscribe("SOL:1m", "chart");
+	});
+
 	it("resubscribes and resumes candles after the server refuses a resubscribe", async () => {
 		const { chart, onTick } = await mountChart();
 		server().ack();

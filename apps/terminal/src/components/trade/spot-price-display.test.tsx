@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -83,7 +85,7 @@ const surfaces: [string, () => ReactElement][] = [
 describe("spot prices below a cent", () => {
 	it.each(surfaces)("%s shows BID at its full price", (_, render) => {
 		expect(BID_PX).toBe("0.00000032");
-		expect(renderToString(render())).toContain("0.00000032");
+		expect(renderToString(<I18nProvider i18n={i18n}>{render()}</I18nProvider>)).toContain("0.00000032");
 	});
 });
 

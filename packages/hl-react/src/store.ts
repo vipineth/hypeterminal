@@ -1,5 +1,6 @@
 import type { ISubscription } from "@nktkas/hyperliquid";
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { createThrottledUpdater } from "./internal/websocket/batch-updater";
 import { subscribeNetworkStatus } from "./internal/websocket/network-status";
 import {
 	forgetParsedKey,
@@ -20,9 +21,10 @@ export type HyperliquidStoreState = {
 	setConfig: (config: HyperliquidConfig) => void;
 	acquireSubscription: (
 		key: string,
-		subscribe: (onError: (error: unknown) => void) => Promise<ISubscription>,
+		subscribe: (onError: (error: unknown) => void, onData: (data: unknown) => void) => Promise<ISubscription>,
 		stalenessThresholdMs?: number,
 		pauseWhenHidden?: boolean,
+		throttleMs?: number,
 	) => void;
 	releaseSubscription: (key: string) => void;
 	setSubscriptionData: (key: string, data: unknown) => void;
@@ -33,6 +35,7 @@ export type HyperliquidStore = StoreApi<HyperliquidStoreState>;
 
 type SubscriptionEntry = {
 	status: SubscriptionStatus;
+	rejectedReaders?: number;
 	data?: unknown;
 	error?: unknown;
 	isStale?: boolean;
@@ -46,6 +49,7 @@ export type SubscriptionRuntime = {
 	cooldownTimer?: ReturnType<typeof setTimeout>;
 	reconnectAttempts: number;
 	detachStaleness?: () => void;
+	updater?: ReturnType<typeof createThrottledUpdater>;
 	pauseWhenHidden?: boolean;
 };
 
@@ -97,7 +101,7 @@ function clearCooldownTimer(runtime: SubscriptionRuntime): void {
 export function createHyperliquidStore(initialConfig: HyperliquidConfig): HyperliquidStore {
 	const subscriptionRuntime = new Map<string, SubscriptionRuntime>();
 	const watchdog: StalenessWatchdog = createStalenessWatchdog(WS_RELIABILITY_LIMITS.staleness.checkIntervalMs);
-	const visibilityBuffer = new Map<string, unknown>();
+	const visibilityBuffer = new Map<string, { data: unknown; isStale: boolean }>();
 	let singletonsAttached = false;
 	let detachVisibility: (() => void) | undefined;
 	let detachNetwork: (() => void) | undefined;
@@ -111,19 +115,20 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 		return !isUserStreamKey(key);
 	}
 
-	function flushVisibilityBuffer(store: StoreApi<HyperliquidStoreState>) {
-		if (visibilityBuffer.size === 0) return;
-		for (const [key, data] of visibilityBuffer) {
-			store.setState((state) => {
-				const current = state.subscriptions[key];
-				if (!current) return state;
-				return setSubscriptionEntry(state, key, { ...current, data, status: "active", error: undefined });
-			});
-		}
-		visibilityBuffer.clear();
+	function flushBufferedKey(key: string) {
+		const buffered = visibilityBuffer.get(key);
+		if (!buffered) return;
+		visibilityBuffer.delete(key);
+		store.setState((state) => {
+			const current = state.subscriptions[key];
+			if (!current) return state;
+			return setSubscriptionEntry(state, key, { ...current, ...buffered, status: "active", error: undefined });
+		});
 	}
 
 	function markAllStale(store: StoreApi<HyperliquidStoreState>) {
+		for (const runtime of subscriptionRuntime.values()) runtime.updater?.reset();
+		for (const buffered of visibilityBuffer.values()) buffered.isStale = true;
 		store.setState((state) => {
 			const subscriptions: SubscriptionMap = {};
 			for (const [key, entry] of Object.entries(state.subscriptions)) {
@@ -140,12 +145,13 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 		if (!triggerReconnect) return;
 		singletonsAttached = true;
 
+		wasHidden = getVisibilityState() === "hidden";
 		detachVisibility = subscribeVisibility((state) => {
 			if (state === "hidden") {
 				wasHidden = true;
 			} else if (wasHidden) {
 				wasHidden = false;
-				flushVisibilityBuffer(store);
+				for (const key of visibilityBuffer.keys()) flushBufferedKey(key);
 				triggerReconnect();
 			}
 		});
@@ -180,7 +186,7 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 		wsError: undefined,
 		subscriptions: {},
 		setConfig: (config) => set({ config }),
-		acquireSubscription: (key, subscribe, stalenessThresholdMs?, pauseWhenHidden?) => {
+		acquireSubscription: (key, subscribe, stalenessThresholdMs?, pauseWhenHidden?, throttleMs?) => {
 			// `store` below is a deferred (TDZ-safe) reference: zustand calls
 			// this factory synchronously but acquireSubscription only runs after
 			// createStore returns, so `store` is already assigned by then.
@@ -194,23 +200,31 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 
 			let runtime = subscriptionRuntime.get(key);
 			if (!runtime) {
+				const rejectedReaders = get().subscriptions[key]?.rejectedReaders ?? 0;
 				if (subscriptionRuntime.size >= WS_RELIABILITY_LIMITS.subscriptions.maxTrackedKeys) {
 					set((state) => {
 						const entry: SubscriptionEntry = {
 							status: "error",
+							rejectedReaders: rejectedReaders + 1,
 							error: new Error("Subscription limit reached"),
 						};
 						return setSubscriptionEntry(state, key, entry);
 					});
 					return;
 				}
-				runtime = { refCount: 0, reconnectAttempts: 0, pauseWhenHidden };
+				const updater = throttleMs
+					? createThrottledUpdater((data) => get().setSubscriptionData(key, data), throttleMs)
+					: undefined;
+				runtime = { refCount: rejectedReaders, reconnectAttempts: 0, pauseWhenHidden, updater };
 				subscriptionRuntime.set(key, runtime);
 
 				const threshold = stalenessThresholdMs ?? getStalenessThresholdForKey(key);
 				watchdog.register(key, threshold);
 				runtime.detachStaleness = watchdog.subscribe(key, (stale) => {
 					if (!stale) return;
+					updater?.reset();
+					const buffered = visibilityBuffer.get(key);
+					if (buffered) buffered.isStale = true;
 					set((state) => {
 						const current = state.subscriptions[key];
 						if (!current || current.isStale) return state;
@@ -220,15 +234,7 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 				});
 			} else if (pauseWhenHidden === false) {
 				runtime.pauseWhenHidden = false;
-				if (visibilityBuffer.has(key)) {
-					const buffered = visibilityBuffer.get(key);
-					visibilityBuffer.delete(key);
-					set((state) => {
-						const current = state.subscriptions[key];
-						if (!current) return state;
-						return setSubscriptionEntry(state, key, { ...current, data: buffered });
-					});
-				}
+				flushBufferedKey(key);
 			}
 			runtime.refCount += 1;
 			clearReconnectTimer(runtime);
@@ -323,16 +329,7 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 			};
 
 			const failSubscription = (error: unknown) => {
-				set((state) => {
-					const current = state.subscriptions[key];
-					if (!current) return state;
-					const nextEntry: SubscriptionEntry = {
-						...current,
-						status: "error",
-						error,
-					};
-					return setSubscriptionEntry(state, key, nextEntry);
-				});
+				get().setSubscriptionError(key, error);
 				scheduleReconnect();
 			};
 
@@ -343,20 +340,22 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 				const attempt: { failure?: { error: unknown }; subscription?: ISubscription } = {};
 				const onError = (error: unknown) => {
 					attempt.failure = { error };
-					const runtime = subscriptionRuntime.get(key);
-					if (!runtime || !attempt.subscription || runtime.subscription !== attempt.subscription) return;
+					if (subscriptionRuntime.get(key) !== runtime) return;
+					if (!attempt.subscription || runtime.subscription !== attempt.subscription) return;
 					runtime.subscription = undefined;
 					failSubscription(error);
 				};
 
-				runtime.promise = subscribe(onError)
+				const onData = (data: unknown) => {
+					if (attempt.failure || subscriptionRuntime.get(key) !== runtime) return;
+					if (runtime.updater) runtime.updater.add(data);
+					else get().setSubscriptionData(key, data);
+				};
+
+				runtime.promise = subscribe(onError, onData)
 					.then((subscription) => {
 						attempt.subscription = subscription;
-						const runtime = subscriptionRuntime.get(key);
-						if (!runtime) {
-							void subscription.unsubscribe().catch(() => {});
-							return subscription;
-						}
+						if (subscriptionRuntime.get(key) !== runtime) return subscription;
 
 						runtime.promise = undefined;
 
@@ -390,11 +389,9 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 						return subscription;
 					})
 					.catch((error) => {
-						const runtime = subscriptionRuntime.get(key);
-						if (!runtime) {
-							return undefined;
-						}
+						if (subscriptionRuntime.get(key) !== runtime) return undefined;
 
+						attempt.failure = { error };
 						runtime.promise = undefined;
 						runtime.subscription = undefined;
 						failSubscription(error);
@@ -406,19 +403,22 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 		},
 		releaseSubscription: (key) => {
 			const runtime = subscriptionRuntime.get(key);
-			if (!runtime) {
-				return;
+			if (runtime) {
+				runtime.refCount -= 1;
+				if (runtime.refCount > 0) return;
+				clearReconnectTimer(runtime);
+				clearCooldownTimer(runtime);
+				runtime.updater?.destroy();
+				runtime.detachStaleness?.();
+				watchdog.unregister(key);
+			} else {
+				const entry = get().subscriptions[key];
+				if (!entry?.rejectedReaders) return;
+				if (entry.rejectedReaders > 1) {
+					set(setSubscriptionEntry(get(), key, { ...entry, rejectedReaders: entry.rejectedReaders - 1 }));
+					return;
+				}
 			}
-
-			runtime.refCount = Math.max(0, runtime.refCount - 1);
-			if (runtime.refCount > 0) {
-				return;
-			}
-
-			clearReconnectTimer(runtime);
-			clearCooldownTimer(runtime);
-			runtime.detachStaleness?.();
-			watchdog.unregister(key);
 
 			set((state) => {
 				if (!state.subscriptions[key]) return state;
@@ -434,6 +434,7 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 				detachSingletons();
 			}
 
+			if (!runtime) return;
 			const subscription = runtime.subscription;
 			const pending = runtime.promise;
 			runtime.subscription = undefined;
@@ -453,7 +454,7 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 		setSubscriptionData: (key, data) => {
 			watchdog.markFresh(key);
 			if (getVisibilityState() === "hidden" && shouldPauseKey(key)) {
-				visibilityBuffer.set(key, data);
+				visibilityBuffer.set(key, { data, isStale: false });
 				return;
 			}
 			set((state) => {
@@ -478,10 +479,12 @@ export function createHyperliquidStore(initialConfig: HyperliquidConfig): Hyperl
 			});
 		},
 		setSubscriptionError: (key, error) => {
+			subscriptionRuntime.get(key)?.updater?.reset();
+			visibilityBuffer.delete(key);
 			set((state) => {
 				const current = state.subscriptions[key];
 				if (!current) return state;
-				const nextEntry: SubscriptionEntry = { ...current, error, status: "error" };
+				const nextEntry: SubscriptionEntry = { ...current, error, status: "error", isStale: true };
 				return setSubscriptionEntry(state, key, nextEntry);
 			});
 		},

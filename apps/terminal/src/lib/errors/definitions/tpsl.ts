@@ -1,7 +1,12 @@
 import { t } from "@lingui/core/macro";
 import type { TpSl } from "@/domain/trade/orders";
 import { isPositive } from "@/lib/trade/numbers";
-import { checkTrigger, type EntryTriggerReference, getEntryTriggerReference, type TriggerVerdict } from "@/lib/trade/tpsl";
+import {
+	checkTrigger,
+	type EntryTriggerReference,
+	getEntryTriggerReference,
+	type TriggerVerdict,
+} from "@/lib/trade/tpsl";
 import type { Side } from "@/lib/trade/types";
 import { createValidator, type Validator } from "../types";
 
@@ -48,7 +53,13 @@ function checkEntryTrigger(ctx: TpSlContext, tpsl: TpSl): TriggerCopy | null {
 		markPx: ctx.liveMarkPx,
 		szDecimals: ctx.szDecimals,
 	});
-	const verdict = checkTrigger({ triggerPx, referencePx: reference.px, side: ctx.side, tpsl, szDecimals: ctx.szDecimals });
+	const verdict = checkTrigger({
+		triggerPx,
+		referencePx: reference.px,
+		side: ctx.side,
+		tpsl,
+		szDecimals: ctx.szDecimals,
+	});
 	return { verdict, tpsl, side: ctx.side, source: reference.source };
 }
 

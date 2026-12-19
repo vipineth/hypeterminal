@@ -1,5 +1,5 @@
 import type { OrderStatusResponse } from "@nktkas/hyperliquid";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PlanLeg } from "@/domain/trade/order-intent";
 import {
 	describeInspection,
@@ -140,8 +140,16 @@ describe("interpretOrderStatuses", () => {
 		});
 	});
 
-	it("fails an empty response instead of reporting silent success", () => {
-		expect(interpretOrderStatuses([], ORDER)).toEqual({ ok: false, status: "failed", error: NO_EXCHANGE_RESPONSE });
+	it("keeps an empty or unreadable acknowledgement unconfirmed", () => {
+		expect(interpretOrderStatuses([], ORDER)).toEqual({ ok: false, status: "unknown", error: NO_EXCHANGE_RESPONSE });
+		for (const status of [
+			"unexpected",
+			{ resting: null },
+			{ filled: { ...FILLED.filled, totalSz: "bad" } },
+			{ filled: { ...FILLED.filled, totalSz: "0.000" } },
+		]) {
+			expect(interpretOrderStatuses([status], ORDER)).toMatchObject({ ok: false, status: "unknown" });
+		}
 	});
 });
 
@@ -296,6 +304,11 @@ describe("reportSettlement", () => {
 		expect(reportSettlement({ kind: "answered", request: request("twap"), response: running })).toEqual({
 			ok: true,
 			outcome: "twapStarted",
+		});
+		const malformed = { type: "twapOrder", data: { status: { running: null } } };
+		expect(reportSettlement({ kind: "answered", request: request("twap"), response: malformed })).toMatchObject({
+			ok: false,
+			status: "unknown",
 		});
 		expect(reportSettlement({ kind: "answered", request: request("twap"), response: refused })).toEqual({
 			ok: false,
@@ -460,8 +473,11 @@ describe("reportSubmit", () => {
 });
 
 describe("describeInspection", () => {
-	it("says until when, in device time, an unconfirmed order can still execute", () => {
-		const until = new Date(Date.now() + 24_000).toLocaleTimeString();
+	it("says until when, in device time, an unconfirmed order can still execute", ({ onTestFinished }) => {
+		const now = Date.UTC(2026, 0, 1, 12, 34, 50);
+		const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+		onTestFinished(() => clock.mockRestore());
+		const until = new Date(now + 24_000).toLocaleTimeString();
 		const text = describeInspection({
 			kind: "inspected",
 			request: request("order"),

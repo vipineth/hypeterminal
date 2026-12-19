@@ -64,6 +64,7 @@ const AlertGlobal = React.forwardRef<HTMLDivElement, AlertGlobalProps>(
 				</div>
 				{onClose && (
 					<button
+						type="button"
 						onClick={onClose}
 						className={cn(
 							"relative shrink-0 size-6 flex items-center justify-center cursor-pointer m-3",

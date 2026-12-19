@@ -163,6 +163,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
 					{...props}
 				>
 					<button
+						type="button"
 						onClick={() => handlePageChange(currentPage - 1)}
 						disabled={isFirstPage}
 						data-disabled={isFirstPage ? "" : undefined}
@@ -175,6 +176,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
 						{currentPage} of {totalPages}
 					</span>
 					<button
+						type="button"
 						onClick={() => handlePageChange(currentPage + 1)}
 						disabled={isLastPage}
 						data-disabled={isLastPage ? "" : undefined}
@@ -196,6 +198,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
 			<nav ref={ref} aria-label="Pagination" className={cn("flex items-center justify-between", className)} {...props}>
 				<div className="flex items-center gap-2">
 					<button
+						type="button"
 						onClick={() => handlePageChange(currentPage - 1)}
 						disabled={isFirstPage}
 						data-disabled={isFirstPage ? "" : undefined}
@@ -224,6 +227,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
 						const pageNumber = page.value;
 						return (
 							<button
+								type="button"
 								key={page.key}
 								onClick={() => handlePageChange(pageNumber)}
 								aria-label={`Page ${pageNumber}`}
@@ -236,6 +240,7 @@ const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
 					})}
 
 					<button
+						type="button"
 						onClick={() => handlePageChange(currentPage + 1)}
 						disabled={isLastPage}
 						data-disabled={isLastPage ? "" : undefined}

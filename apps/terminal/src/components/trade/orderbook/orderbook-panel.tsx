@@ -1,23 +1,30 @@
 import { Dropdown, Tabs, TabsContent, TabsList, TabsTrigger } from "@hypeterminal/ui";
 import { t } from "@lingui/core/macro";
 import { BookBookmarkIcon, ListDashesIcon } from "@phosphor-icons/react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { getBaseQuoteFromPairName, getPercent } from "@/domain/market";
 import { formatNumber } from "@/lib/format";
 import { useSelectedMarketInfo, useSubscription } from "@/lib/hyperliquid";
 import { toNumber } from "@/lib/trade/numbers";
 import { getMaxTotal, getPriceGroupingKey, getPriceGroupingOptions, processLevels } from "@/lib/trade/orderbook";
 import { useGlobalSettings, useGlobalSettingsActions } from "@/stores/use-global-settings-store";
+import { useSelectedMarket } from "@/stores/use-market-store";
 import { OrderbookRow } from "./orderbook-row";
 import { TradesPanel } from "./trades-panel";
+import { useMarketFormatters } from "./use-market-formatters";
 import { useOrderbookRows } from "./use-orderbook-rows";
 
 export function OrderbookPanel() {
+	const [tab, setTab] = useState("book");
+	const market = useSelectedMarket();
+	return <MarketOrderbook key={market} tab={tab} setTab={setTab} />;
+}
+
+function MarketOrderbook({ tab, setTab }: { tab: string; setTab: (tab: string) => void }) {
 	const [selectedOptionKey, setSelectedOptionKey] = useState<string | null>(null);
-	const { showOrderbookInQuote } = useGlobalSettings();
+	const { showOrderbookInQuote, numberFormatLocale } = useGlobalSettings();
 	const { setShowOrderbookInQuote } = useGlobalSettingsActions();
 	const [visibleRows, orderbookContainerRef] = useOrderbookRows();
-	const [tab, setTab] = useState("book");
 
 	const { data: selectedMarket } = useSelectedMarketInfo();
 	const markPx = toNumber(selectedMarket?.markPx);
@@ -35,11 +42,16 @@ export function OrderbookPanel() {
 		[selectedMarket?.name, selectedOption?.mantissa, selectedOption?.nSigFigs],
 	);
 
-	const { data: orderbook, status: orderbookStatus } = useSubscription("l2Book", subscriptionParams, {
-		enabled: !!selectedMarket?.name,
+	const {
+		data: orderbook,
+		status: orderbookStatus,
+		isStale,
+	} = useSubscription("l2Book", subscriptionParams, {
+		enabled: tab === "book" && !!selectedMarket?.name,
 	});
 
-	const deferredOrderbook = useDeferredValue(orderbook);
+	const liveBook = isStale || orderbookStatus === "error" ? undefined : orderbook;
+	const levels = liveBook?.levels;
 
 	const { baseToken, quoteToken } = useMemo(() => {
 		if (!selectedMarket) return { baseToken: "", quoteToken: "" };
@@ -47,12 +59,12 @@ export function OrderbookPanel() {
 	}, [selectedMarket]);
 
 	const bids = useMemo(
-		() => processLevels(deferredOrderbook?.levels[0], visibleRows),
-		[deferredOrderbook?.levels, visibleRows],
+		() => processLevels(levels?.[0], visibleRows, showOrderbookInQuote),
+		[levels, visibleRows, showOrderbookInQuote],
 	);
 	const asks = useMemo(
-		() => processLevels(deferredOrderbook?.levels[1], visibleRows),
-		[deferredOrderbook?.levels, visibleRows],
+		() => processLevels(levels?.[1], visibleRows, showOrderbookInQuote),
+		[levels, visibleRows, showOrderbookInQuote],
 	);
 	const asksReversed = useMemo(() => {
 		const reversed = new Array(asks.length);
@@ -62,16 +74,17 @@ export function OrderbookPanel() {
 		return reversed;
 	}, [asks]);
 	const maxTotal = useMemo(() => getMaxTotal(bids, asks), [asks, bids]);
-	const spread = deferredOrderbook?.spread;
+	const spread = liveBook?.spread;
 	const spreadPct = getPercent(spread, selectedMarket?.markPx);
 
 	const szDecimals = selectedMarket?.szDecimals ?? 4;
 	const priceDecimals = selectedOption?.decimals ?? selectedMarket?.priceDecimals ?? 2;
+	const format = useMarketFormatters(numberFormatLocale, priceDecimals, showOrderbookInQuote ? 2 : szDecimals, true);
 
 	const displayAsset = showOrderbookInQuote ? quoteToken : baseToken;
 	const toggleAssetDisplay = () => setShowOrderbookInQuote(!showOrderbookInQuote);
 
-	const hasData = orderbookStatus !== "error";
+	const hasData = !!liveBook;
 
 	const dropdownItems = priceGroupingOptions.map((option) => ({
 		label: option.label,
@@ -138,15 +151,7 @@ export function OrderbookPanel() {
 					<div className="flex-1 min-h-0 flex flex-col justify-end">
 						{hasData && asks.length > 0 ? (
 							asksReversed.map((level) => (
-								<OrderbookRow
-									key={`ask-${level.price}`}
-									level={level}
-									side="ask"
-									maxTotal={maxTotal}
-									priceDecimals={priceDecimals}
-									showInQuote={showOrderbookInQuote}
-									szDecimals={szDecimals}
-								/>
+								<OrderbookRow key={`ask-${level.price}`} level={level} side="ask" maxTotal={maxTotal} format={format} />
 							))
 						) : (
 							<div className="flex items-center justify-center px-2 py-6 text-xs text-fg">
@@ -168,22 +173,14 @@ export function OrderbookPanel() {
 					<div className="flex-1 min-h-0 flex flex-col">
 						{hasData &&
 							bids.map((level) => (
-								<OrderbookRow
-									key={`bid-${level.price}`}
-									level={level}
-									side="bid"
-									maxTotal={maxTotal}
-									priceDecimals={priceDecimals}
-									showInQuote={showOrderbookInQuote}
-									szDecimals={szDecimals}
-								/>
+								<OrderbookRow key={`bid-${level.price}`} level={level} side="bid" maxTotal={maxTotal} format={format} />
 							))}
 					</div>
 				</div>
 			</TabsContent>
 
 			<TabsContent value="trades" className="flex-1 min-h-0 mt-0 pt-0 flex flex-col">
-				<TradesPanel key={selectedMarket?.name} />
+				<TradesPanel />
 			</TabsContent>
 		</Tabs>
 	);

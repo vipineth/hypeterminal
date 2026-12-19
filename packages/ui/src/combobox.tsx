@@ -1,5 +1,6 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
-import { CaretDownIcon, CheckIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { Field } from "@base-ui/react/field";
+import { CaretDownIcon, CheckIcon, MagnifyingGlassIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 import { DEFAULT_SIZE } from "./config";
@@ -39,6 +40,7 @@ const comboboxVariants = cva(
 
 interface ComboboxProps extends Omit<VariantProps<typeof comboboxVariants>, "size" | "type"> {
 	label?: string;
+	"aria-label"?: string;
 	helperText?: string;
 	placeholder?: string;
 	options: string[];
@@ -54,14 +56,18 @@ interface ComboboxProps extends Omit<VariantProps<typeof comboboxVariants>, "siz
 	onValueChange?: (value: string | string[] | null) => void;
 }
 
-const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
+type ComboboxFieldProps = ComboboxProps & { appearance: "combobox" | "autocomplete" };
+
+const ComboboxField = React.forwardRef<HTMLDivElement, ComboboxFieldProps>(
 	(
 		{
+			appearance,
 			className,
 			size: sizeProp,
 			label,
+			"aria-label": ariaLabel,
 			helperText,
-			placeholder = "Select an option",
+			placeholder = appearance === "autocomplete" ? "Start typing to search" : "Select an option",
 			options,
 			multiple = false,
 			error,
@@ -84,7 +90,8 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
 			multiple && Array.isArray(defaultValue) ? defaultValue : [],
 		);
 
-		const multiValue = multiple && value !== undefined ? (value as string[]) : internalMultiValue;
+		const multiValue = value === undefined ? internalMultiValue : Array.isArray(value) ? value : [];
+		const hasChips = multiple && multiValue.length > 0;
 
 		const filteredOptions = query ? options.filter((opt) => filter.contains(opt, query)) : options;
 
@@ -97,6 +104,7 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
 
 		const comboboxProps = {
 			disabled,
+			required,
 			openOnInputClick: true,
 			onInputValueChange: (val: string) => setQuery(val),
 			onOpenChange: (open: boolean) => {
@@ -114,7 +122,14 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
 					}),
 				)}
 			>
-				{multiple && multiValue.length > 0 && (
+				{appearance === "autocomplete" && (
+					<MagnifyingGlassIcon
+						size={size === "sm" ? 16 : 20}
+						weight="bold"
+						className="shrink-0 text-icon group-data-disabled:text-icon-disabled"
+					/>
+				)}
+				{hasChips && (
 					<BaseCombobox.Chips className="contents">
 						{multiValue.map((val) => (
 							<BaseCombobox.Chip
@@ -122,7 +137,10 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
 								className="inline-flex items-center gap-1 rounded-4 bg-brand-soft px-2 py-0.5 text-xs text-fg"
 							>
 								{val}
-								<BaseCombobox.ChipRemove className="shrink-0 cursor-pointer text-icon hover:text-fg">
+								<BaseCombobox.ChipRemove
+									aria-label={`Remove ${val}`}
+									className="shrink-0 cursor-pointer text-icon hover:text-fg"
+								>
 									<XIcon size={12} weight="bold" />
 								</BaseCombobox.ChipRemove>
 							</BaseCombobox.Chip>
@@ -131,7 +149,8 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
 				)}
 				<BaseCombobox.Input
 					id={inputId}
-					placeholder={multiple && multiValue.length > 0 ? "" : placeholder}
+					aria-label={ariaLabel}
+					placeholder={hasChips ? "" : placeholder}
 					className={cn(
 						"flex-1 min-w-0 bg-transparent outline-none",
 						size === "lg" ? "text-sm" : "text-xs",
@@ -140,11 +159,12 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
 						"data-disabled:text-fg-disabled data-disabled:placeholder:text-fg-disabled",
 					)}
 				/>
-				{multiple && multiValue.length > 0 ? (
-					<BaseCombobox.Clear className="shrink-0 cursor-pointer text-icon hover:text-fg">
+				{hasChips && (
+					<BaseCombobox.Clear aria-label="Clear selection" className="shrink-0 cursor-pointer text-icon hover:text-fg">
 						<XIcon size={16} weight="bold" />
 					</BaseCombobox.Clear>
-				) : (
+				)}
+				{appearance === "combobox" && !hasChips && (
 					<CaretDownIcon
 						size={16}
 						weight="bold"
@@ -191,36 +211,37 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
 		);
 
 		return (
-			<div className={cn("flex flex-col gap-1", className)} ref={ref}>
+			<Field.Root
+				className={cn("flex flex-col gap-1", className)}
+				invalid={error === true}
+				disabled={disabled}
+				ref={ref}
+			>
 				{label && (
 					<label htmlFor={inputId} className="text-xs font-semibold text-fg">
 						{label}
 						{required && <span className="text-error"> *</span>}
 					</label>
 				)}
-				{helperText && <span className="text-xs text-fg-muted">{helperText}</span>}
+				{helperText && <Field.Description className="text-xs text-fg-muted">{helperText}</Field.Description>}
 
 				{multiple ? (
-					<BaseCombobox.Root
+					<BaseCombobox.Root<string, true>
 						multiple
 						{...comboboxProps}
-						value={value !== undefined ? (value as string[]) : undefined}
+						value={value !== undefined ? multiValue : undefined}
 						defaultValue={Array.isArray(defaultValue) ? defaultValue : undefined}
-						onValueChange={
-							handleValueChange as (value: string[], details: BaseCombobox.Root.ChangeEventDetails) => void
-						}
+						onValueChange={handleValueChange}
 					>
 						{renderInputGroup}
 						{renderPopup}
 					</BaseCombobox.Root>
 				) : (
-					<BaseCombobox.Root
+					<BaseCombobox.Root<string>
 						{...comboboxProps}
 						value={value !== undefined ? (value as string | null) : undefined}
 						defaultValue={defaultValue !== undefined && !Array.isArray(defaultValue) ? defaultValue : undefined}
-						onValueChange={
-							handleValueChange as (value: string | null, details: BaseCombobox.Root.ChangeEventDetails) => void
-						}
+						onValueChange={handleValueChange}
 					>
 						{renderInputGroup}
 						{renderPopup}
@@ -228,17 +249,23 @@ const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
 				)}
 
 				{error && errorMessage && (
-					<div className="flex items-center gap-1">
+					<Field.Error match className="flex items-center gap-1">
 						<WarningCircleIcon size={16} weight="fill" className="shrink-0 text-icon-error" />
 						<span className="text-xs text-error">{errorMessage}</span>
-					</div>
+					</Field.Error>
 				)}
-			</div>
+			</Field.Root>
 		);
 	},
 );
 
+ComboboxField.displayName = "ComboboxField";
+
+const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>((props, ref) => (
+	<ComboboxField {...props} ref={ref} appearance="combobox" />
+));
+
 Combobox.displayName = "Combobox";
 
 export type { ComboboxProps };
-export { Combobox, comboboxVariants };
+export { Combobox, ComboboxField, comboboxVariants };

@@ -26,31 +26,7 @@ export function TokenSelectorPopup({
 	headingId,
 	contentId,
 }: TokenSelectorPopupProps) {
-	const {
-		scope,
-		exchangeScope,
-		exchangeDex,
-		subcategory,
-		subcategories,
-		search,
-		setSearch,
-		isLoading,
-		isFavorite,
-		sorting,
-		handleSort,
-		handleSelect,
-		handleSubcategorySelect,
-		handleScopeSelect,
-		toggleFavorite,
-		table,
-		rows,
-		virtualItems,
-		totalSize,
-		containerRef,
-		filteredMarkets,
-		highlightedIndex,
-		handleKeyDown,
-	} = useTokenSelector({
+	const selector = useTokenSelector({
 		value: selectedMarket?.name ?? "",
 		onValueChange,
 		open,
@@ -58,33 +34,7 @@ export function TokenSelectorPopup({
 	});
 
 	const content = (
-		<TokenSelectorContent
-			selectedMarket={selectedMarket}
-			scope={scope}
-			exchangeScope={exchangeScope}
-			exchangeDex={exchangeDex}
-			subcategory={subcategory}
-			subcategories={subcategories}
-			search={search}
-			setSearch={setSearch}
-			isLoading={isLoading}
-			isFavorite={isFavorite}
-			sorting={sorting}
-			handleSort={handleSort}
-			handleSelect={handleSelect}
-			handleSubcategorySelect={handleSubcategorySelect}
-			handleScopeSelect={handleScopeSelect}
-			toggleFavorite={toggleFavorite}
-			table={table}
-			rows={rows}
-			virtualItems={virtualItems}
-			totalSize={totalSize}
-			containerRef={containerRef}
-			filteredMarkets={filteredMarkets}
-			highlightedIndex={highlightedIndex}
-			headingId={headingId}
-			mobile={mobile}
-		/>
+		<TokenSelectorContent selectedMarket={selectedMarket} {...selector} headingId={headingId} mobile={mobile} />
 	);
 
 	if (mobile) {
@@ -105,7 +55,6 @@ export function TokenSelectorPopup({
 			collisionPadding={8}
 			collisionAvoidance={{ fallbackAxisSide: "none" }}
 			aria-labelledby={headingId}
-			onKeyDown={handleKeyDown}
 			keepMounted
 		>
 			{content}

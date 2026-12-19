@@ -12,10 +12,8 @@ function createManualChunks(id: string) {
     if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react'
     if (id.includes('@base-ui')) return 'vendor-base-ui'
     if (id.includes('@phosphor-icons/react')) return 'vendor-icons'
-    if (id.includes('@radix-ui')) return 'vendor-radix'
     if (id.includes('@tanstack/react-router') || id.includes('@tanstack/router-core') || id.includes('@tanstack/history')) return 'vendor-router'
     if (id.includes('@tanstack/react-query') || id.includes('@tanstack/react-table') || id.includes('@tanstack/react-virtual')) return 'vendor-tanstack'
-    if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts'
     if (id.includes('viem') || id.includes('wagmi') || id.includes('@wagmi')) return 'vendor-web3'
     if (id.includes('klinecharts')) return 'vendor-klinecharts'
   }
@@ -33,7 +31,7 @@ const config = defineConfig(({ mode }) => {
       tsconfigPaths: true,
     },
     optimizeDeps: {
-      include: ['@lifi/sdk', '@lifi/sdk-provider-ethereum', '@tanstack/react-table', '@tanstack/react-virtual'],
+      include: ['@base-ui/react/autocomplete', '@lifi/sdk', '@lifi/sdk-provider-ethereum', '@tanstack/react-table', '@tanstack/react-virtual'],
     },
     environments: {
       client: {

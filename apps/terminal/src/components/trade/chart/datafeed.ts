@@ -161,6 +161,8 @@ export function createDatafeed(getMarket: (coin: string) => Market | undefined):
 					return;
 				}
 
+				const key = cacheKey(symbolInfo, resolution);
+				const beforeRequest = store.getState().getLastBar(key);
 				const candles = await getInfoClient().candleSnapshot({
 					coin,
 					interval,
@@ -175,9 +177,11 @@ export function createDatafeed(getMarket: (coin: string) => Market | undefined):
 					return;
 				}
 
-				const key = cacheKey(symbolInfo, resolution);
 				const lastBar = bars[bars.length - 1];
-				store.getState().setLastBar(key, lastBar);
+				const current = store.getState().getLastBar(key);
+				if (!current || lastBar.time > current.time || (lastBar.time === current.time && current === beforeRequest)) {
+					store.getState().setLastBar(key, lastBar);
+				}
 
 				onResult(bars, { noData: false });
 			})().catch((error) => {

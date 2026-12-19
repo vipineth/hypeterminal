@@ -1,5 +1,4 @@
 import type { ISubscription, SubscriptionClient } from "@nktkas/hyperliquid";
-import { useRef } from "react";
 import { RingBuffer } from "../internal/circular-buffer/ring-buffer";
 import { useHyperliquid } from "../provider";
 import { serializeKey, subscriptionKeys } from "../query/keys";
@@ -20,12 +19,6 @@ export function useSubscription<M extends SubMethod>(
 	const mergedOptions = defaultThrottle ? { throttleMs: defaultThrottle, ...options } : options;
 
 	const accConfig = getAccumulateConfig(method);
-	const bufferRef = useRef<RingBuffer<unknown> | null>(null);
-	const prevMethodRef = useRef(method);
-	if (accConfig && (!bufferRef.current || prevMethodRef.current !== method)) {
-		bufferRef.current = new RingBuffer(accConfig.buffer);
-		prevMethodRef.current = method;
-	}
 
 	return useSub(
 		key,
@@ -33,9 +26,8 @@ export function useSubscription<M extends SubMethod>(
 			const fn = (subscription as SubscriptionClient)[method] as (...args: unknown[]) => Promise<ISubscription>;
 
 			if (accConfig) {
+				const buffer = new RingBuffer(accConfig.buffer);
 				const wrappedListener = (event: SubEvent<M>) => {
-					const buffer = bufferRef.current;
-					if (!buffer) return;
 					if (accConfig.isSnapshot(event)) {
 						buffer.clear();
 					}

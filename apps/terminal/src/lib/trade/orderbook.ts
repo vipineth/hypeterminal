@@ -17,16 +17,19 @@ export type L2BookPriceGroupOption = {
 
 export type L2BookPriceGroupSelection = Pick<L2BookPriceGroupOption, "nSigFigs" | "mantissa">;
 
-export function processLevels(raw: RawBookLevel[] | undefined, limit?: number): BookLevel[] {
+export function processLevels(raw: RawBookLevel[] | undefined, limit?: number, inQuote = false): BookLevel[] {
 	if (!raw?.length) return [];
-	const levels = limit ? raw.slice(0, limit) : raw;
+	const levels: BookLevel[] = [];
+	const count = Math.min(raw.length, limit ?? raw.length);
 	let total = 0;
-	return levels.map(({ px, sz }) => {
+	for (let i = 0; i < count; i++) {
+		const { px, sz } = raw[i];
 		const price = Number(px);
-		const size = Number(sz);
+		const size = inQuote ? Number(sz) * price : Number(sz);
 		total += size;
-		return { price, size, total };
-	});
+		levels.push({ price, size, total });
+	}
+	return levels;
 }
 
 export function getSpreadInfo(bids: BookLevel[], asks: BookLevel[]) {

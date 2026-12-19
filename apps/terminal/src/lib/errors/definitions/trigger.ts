@@ -30,7 +30,8 @@ function checkTriggerOrder(ctx: TriggerContext): TriggerVerdict | null {
 
 function getTriggerOrderMessage(ctx: TriggerContext): string {
 	if (checkTriggerOrder(ctx) === "invalid") return t`Enter a valid trigger price`;
-	if (ctx.stopOrder) return ctx.side === "buy" ? t`Stop trigger must be above mark` : t`Stop trigger must be below mark`;
+	if (ctx.stopOrder)
+		return ctx.side === "buy" ? t`Stop trigger must be above mark` : t`Stop trigger must be below mark`;
 	return ctx.side === "buy" ? t`Take profit trigger must be below mark` : t`Take profit trigger must be above mark`;
 }
 

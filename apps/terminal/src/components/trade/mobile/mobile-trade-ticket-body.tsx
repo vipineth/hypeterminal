@@ -23,7 +23,7 @@ import {
 	usesTriggerPrice,
 } from "@/lib/trade/order-types";
 import { useLimitPrice, useOrderEntryActions, useTpSlEnabled, useTriggerPrice } from "@/stores/use-order-entry-store";
-import { WalletModal } from "../components/wallet-modal";
+import { WalletModal } from "../components/lazy-modals";
 import { CollateralNotice } from "../tradebox/collateral-notice";
 import { FundDexPrompt } from "../tradebox/fund-dex-prompt";
 import { MarginModeModal } from "../tradebox/margin-mode-modal";

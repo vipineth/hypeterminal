@@ -1170,6 +1170,19 @@ describe("order sender holding a market after a partial result", () => {
 		expect(venue.state.placedLegs).toBe(1);
 	});
 
+	it("holds a scale order with an unreadable leg instead of reporting a full fill", async () => {
+		const { sender } = openTab(venue, storage, locks);
+		venue.state.legOutcome = (_, index) => (index === 1 ? { status: null, lookup: "filled" } : undefined);
+		const first = await sender.submit(signerFor(venue), scale(["90", "91"]));
+		expect(reportSubmit(first)).toEqual({
+			ok: false,
+			status: "unknown",
+			error: "1 of 2 legs placed. Leg 2 at 91 not confirmed. It will not be sent again. Check open orders.",
+		});
+		expect(await sender.submit(signerFor(venue), scale(["90", "92"]))).toMatchObject({ kind: "held" });
+		expect(venue.orderRequests()).toHaveLength(1);
+	});
+
 	it("keeps holding past the window when the exchange answered fewer legs than it was sent", async () => {
 		const { sender } = openTab(venue, storage, locks);
 		answerOnlyFirstLeg(venue);
@@ -1179,7 +1192,7 @@ describe("order sender holding a market after a partial result", () => {
 		expect(reportSubmit(first)).toEqual({
 			ok: false,
 			status: "unknown",
-			error: "1 of 2 legs placed. Leg 2 at 91 not found on the exchange. It will not be sent again. Check open orders.",
+			error: "1 of 2 legs placed. Leg 2 at 91 not confirmed. It will not be sent again. Check open orders.",
 		});
 		vi.setSystemTime(Date.now() + PARTIAL_HOLD_MS + 1000);
 		expect(await sender.submit(signerFor(venue), scale(["90", "92"]))).toMatchObject({ kind: "held" });
