@@ -1,6 +1,6 @@
 # HypeTerminal desktop
 
-Native Hyperliquid trading terminal in Rust and GPUI Kit. See the [desktop plan](../../docs/plans/desktop-gpui.md).
+Native Hyperliquid trading terminal in Rust and GPUI Kit. [Build and test](#develop) · [Package for macOS](#package-for-macos)
 
 Press ⌘K on Mac or Ctrl K on other platforms to search across markets. Use the arrow keys and Enter to select a result, or Escape to close. Click the current pair to see the full table, favorites and filters for the active section. The corner arrows expand and restore panels.
 
@@ -14,35 +14,57 @@ Anyone with the link can trade on your account until the key expires. Keep it pr
 
 ## Develop
 
+On macOS, install rustup and Xcode with the Metal toolchain. Run these commands from the repository root. The desktop folder selects the pinned Rust toolchain.
+
 ```sh
-cargo run -p ht-desktop          # debug build of the app
-scripts/verify.sh                # the gate: fmt, clippy, tests, build
-scripts/drive.sh shell layout    # disconnected smoke check, including native window resizing
-scripts/verify.sh --ui           # also drive the real app through every scenario
-scripts/verify.sh --bundle       # also build, check and launch the macOS bundle
-scripts/verify.sh --all          # includes live testnet orders, the UI suite and the macOS bundle
+cd apps/desktop
+cargo check --locked -p ht-desktop
+HT_PROFILE=verify cargo run --locked -p ht-desktop
 ```
 
-The full UI suite includes order placement on testnet. To review the interface without sending orders, name individual scenarios as above. `layout` checks the picker, Spot navigation, chart zoom, compact limit ticket and panel dimensions at 960 and 1440 pixels. It saves screenshots in `target/verify`.
+`HT_PROFILE=verify` uses temporary settings and keeps keys in memory. Leave `HT_DATA_DIR` unset for a fresh profile. Quit the app before running the checks below from `apps/desktop`.
+
+| Task | Command | Expected result |
+|---|---|---|
+| Check one crate | `cargo test --locked -p ht-core` | Tests for the selected crate pass. Substitute `ht-hl` or `ht-desktop` as needed. |
+| Check the workspace | `scripts/verify.sh` | Formatting, Clippy, tests and the driver build finish with `verify: PASS`. |
+| Check the Mac UI without placing orders | `scripts/drive.sh shell layout connect` | Three scenarios pass. Inspect `target/verify` for the workspace, 960 and 1440 pixel layouts and wallet dialog. |
+| Check parity with the web app | `scripts/verify.sh --vectors` | The TypeScript generators reproduce the tracked files in `fixtures/vectors`. |
+
+The theme comes from `packages/ui/src/globals.css` and `apps/terminal/src/styles.css`. Cargo reads these files directly.
+
+Only fixture regeneration needs the web dependencies. Run `pnpm install --frozen-lockfile` at the repository root first. The generators use the web code in the same checkout and rewrite fixtures. Review local changes before regenerating them.
+
+### Disk use
+
+Development and test builds keep line numbers for workspace code, omit dependency debug symbols and disable incremental compilation. Reuse compiled dependencies between edits. Build both Mac architectures only when packaging.
+
+```sh
+du -sh target
+scripts/clean.sh --dry-run
+scripts/clean.sh
+```
+
+When you need space, wait for builds to finish and review the dry run before cleaning. The script clears local debug and release files for the host and both Mac architectures. It preserves `target/bundle` and `target/verify`. Save builds outside `target` before a full `cargo clean` or automatic cache cleanup.
+
+### Testnet orders
+
+**These commands place and cancel orders on testnet.** `scripts/verify.sh --live` runs network tests. `scripts/verify.sh --ui` and `scripts/drive.sh` without arguments run every UI scenario. `scripts/verify.sh --all` also regenerates fixtures and tests the Mac bundle.
 
 Use a dedicated testnet account for `--live`, `--ui` and `--all`. The suite reads `HL_TESTNET_PRINCIPAL_ADDRESS`, `HL_TESTNET_AGENT_ADDRESS` and `HL_TESTNET_AGENT_KEY` from `HT_TESTNET_ENV_FILE` or the main checkout’s `apps/terminal/.env.local`. Keep the account free of other orders and BTC positions during the run. The live tests read public mainnet data and send orders only on testnet.
 
 ## Package for macOS
 
-```sh
-scripts/bundle.sh          # target/bundle/HypeTerminal.app
-scripts/bundle.sh --dmg    # also target/bundle/HypeTerminal-<version>.dmg
-```
-
-The script builds a release binary for `aarch64-apple-darwin` and `x86_64-apple-darwin` and joins them with `lipo`. It renders the icon from `apps/terminal/public/icon.svg` on the PWA `background_color`, writes `Info.plist`, and signs the bundle. With no identity it signs ad hoc, and the app then runs only on the Mac that built it.
-
-The bundle id, display name, category, minimum macOS and icon source live in `[package.metadata.bundle]` in `crates/ht-desktop/Cargo.toml`. The version is the workspace version. The minimum macOS is 12.0 because GPUI compiles its Metal shaders with `-mmacosx-version-min=12.0`. The script exports `MACOSX_DEPLOYMENT_TARGET` from that field, so the binary and the plist agree.
-
-One-time setup for the Intel slice:
+From `apps/desktop`, install both Rust targets once. Choose the build command that matches the deliverable.
 
 ```sh
-rustup target add x86_64-apple-darwin
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+scripts/bundle.sh           # target/bundle/HypeTerminal.app
+scripts/bundle.sh --dmg     # also target/bundle/HypeTerminal-<version>.dmg
+scripts/verify.sh --bundle  # run workspace checks, package, verify and launch
 ```
+
+The bundle targets macOS 12 or later on Apple silicon and Intel. The default ad hoc signature is for local testing. Gatekeeper may block it on another Mac.
 
 ### Sign and notarize for distribution
 

@@ -8,6 +8,7 @@ An open-source trading terminal for [Hyperliquid](https://hyperliquid.xyz): perp
 
 ```
 apps/terminal      trading app (TanStack Start + Vite + SSR, React 19)
+apps/desktop       native Mac trading app (Rust + GPUI Kit)
 apps/website       marketing site (Astro)
 packages/hl-react  @hypeterminal/hl-react: React bindings for Hyperliquid (transports, useInfo / useSub / useExchange, agent wallets)
 packages/ui        @hypeterminal/ui: design system (Base UI + Tailwind v4 + CVA)
@@ -17,6 +18,10 @@ packages/ui        @hypeterminal/ui: design system (Base UI + Tailwind v4 + CVA)
 `hl-react` and `ui` ship source (`"main": "./src/index.ts"`), so there is no package build step.
 
 ## Quick start
+
+For the Mac app, follow the [desktop build and test guide](apps/desktop/README.md#develop).
+
+### Web apps
 
 Node 22.19+ and pnpm.
 

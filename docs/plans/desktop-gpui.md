@@ -1,8 +1,6 @@
 # HypeTerminal desktop (GPUI Kit)
 
-Goal: a native desktop trading terminal for Hyperliquid, built with Rust and GPUI Kit, that lives in this monorepo next to the web app and shares everything it can with it.
-
-Branch `feat/desktop-app`, worktree `../hypeterminal-desktop`. Every module lands as its own commit and must pass `apps/desktop/scripts/verify.sh` first. Decision trail: `docs/plans/desktop-gpui-trail.tsv`.
+This document records the original desktop plan and [implementation history](desktop-gpui-trail.tsv). The app is on `main`. Use the [desktop guide](../../apps/desktop/README.md#develop) for current build, test and packaging commands.
 
 ## Stack
 
@@ -44,23 +42,6 @@ Rust cannot import TS, so we share sources of truth and generated artifacts, nev
 | Signing | `@nktkas/hyperliquid` signing | Vectors: fixed throwaway key, fixed actions, expected hash and signature. |
 | WS policy | `packages/hl-react/src/internal/websocket/reliability.ts` | Constants mirrored; vectors pin them. |
 | Copy | `apps/terminal/src/locales/*/messages.po` | Later module. English strings first. |
-
-## Verification layer
-
-`apps/desktop/scripts/verify.sh [--live] [--ui] [--vectors]`. Exit code is the verdict.
-
-| Tier | Flag | What it proves |
-|---|---|---|
-| Static | default | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo build` |
-| Unit and parity | default | `cargo test --workspace`, including golden vectors from the TS code |
-| Vector drift | `--vectors` | Regenerates vectors from the TS code and fails on `git diff` |
-| Live | `--live` | Read-only mainnet info and WS smoke (`#[ignore]` tests run with `--ignored`). Order placement is testnet only, hard-coded. |
-| UI | `--ui` | GPUI headless tests that render panels and assert state, plus a real launch with a window screenshot saved to `apps/desktop/target/verify/` |
-
-Rules
-- A module is done only when `verify.sh` passes at that commit. Live and UI tiers are run for modules that touch the network or the screen.
-- Order-placing code refuses mainnet unless a runtime flag the tests never set is passed.
-- No keys in the repo. Testnet keys come from `apps/terminal/.env.local` in the main checkout.
 
 ## Modules, in order
 
