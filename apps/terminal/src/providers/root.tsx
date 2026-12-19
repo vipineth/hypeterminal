@@ -12,7 +12,7 @@ import { DEFAULT_BUILDER_CONFIG } from "@/config/hyperliquid";
 import { RQ_CACHE_MAX_AGE_MS } from "@/config/time";
 import { config } from "@/config/wagmi";
 import { MarketsProvider } from "@/lib/hyperliquid/markets";
-import { getNetwork } from "@/lib/network";
+import { getNetwork, networkStorageKey } from "@/lib/network";
 import { trackCollateralReceipts } from "@/stores/use-collateral-generation-store";
 import "@/lib/i18n";
 
@@ -23,7 +23,14 @@ const isServer = typeof document === "undefined";
 
 if (!isServer) {
 	try {
-		localStorage.removeItem(STORAGE_KEYS.LEGACY_METADATA);
+		for (const key of [
+			STORAGE_KEYS.LEGACY_METADATA,
+			STORAGE_KEYS.RQ_CACHE,
+			STORAGE_KEYS.MARKETS_STATS,
+			STORAGE_KEYS.LAST_MARK,
+		]) {
+			localStorage.removeItem(key);
+		}
 	} catch {}
 }
 
@@ -31,7 +38,7 @@ const persister = isServer
 	? null
 	: createSyncStoragePersister({
 			storage: window.localStorage,
-			key: STORAGE_KEYS.RQ_CACHE,
+			key: networkStorageKey(STORAGE_KEYS.RQ_CACHE, network),
 			throttleTime: 1000,
 		});
 

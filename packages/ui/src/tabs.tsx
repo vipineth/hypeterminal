@@ -69,7 +69,7 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
 				{!hideIndicator &&
 					(variant === "underline" ? (
 						<Tabs.Indicator
-							className="absolute -bottom-px h-0.5 bg-brand transition-[left,width] duration-200 ease-in-out motion-reduce:transition-none"
+							className="absolute -bottom-px h-0.5 bg-brand transition-[left,width] duration-200 ease-snappy motion-reduce:transition-none"
 							style={{
 								left: "var(--active-tab-left)",
 								width: "var(--active-tab-width)",
@@ -77,7 +77,7 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
 						/>
 					) : (
 						<Tabs.Indicator
-							className="absolute inset-y-0 rounded-8 bg-overlay border border-stroke-strong shadow-raised transition-[left,width] duration-200 ease-in-out motion-reduce:transition-none"
+							className="absolute inset-y-0 rounded-8 bg-overlay border border-stroke-strong shadow-raised transition-[left,width] duration-200 ease-snappy motion-reduce:transition-none"
 							style={{
 								left: "var(--active-tab-left)",
 								width: "var(--active-tab-width)",

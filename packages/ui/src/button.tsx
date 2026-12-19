@@ -40,25 +40,25 @@ const buttonVariants = cva(
 				variant: "filled",
 				intent: "brand",
 				className:
-					"bg-brand text-fg-inverse hover:opacity-90 active:opacity-80 data-disabled:text-fg-disabled data-disabled:bg-fill-disabled",
+					"bg-brand text-fg-inverse hover:opacity-90 active:opacity-80 data-disabled:text-fg-muted data-disabled:bg-fill-disabled",
 			},
 			{
 				variant: "filled",
 				intent: "neutral",
 				className:
-					"bg-fill text-fg-inverse hover:opacity-90 active:opacity-80 data-disabled:text-fg-disabled data-disabled:bg-fill-disabled",
+					"bg-fill text-fg-inverse hover:opacity-90 active:opacity-80 data-disabled:text-fg-muted data-disabled:bg-fill-disabled",
 			},
 			{
 				variant: "filled",
 				intent: "error",
 				className:
-					"bg-error text-fg-inverse hover:opacity-90 active:opacity-80 data-disabled:text-fg-disabled data-disabled:bg-fill-disabled",
+					"bg-error text-fg-inverse hover:opacity-90 active:opacity-80 data-disabled:text-fg-muted data-disabled:bg-fill-disabled",
 			},
 			{
 				variant: "filled",
 				intent: "inverse",
 				className:
-					"bg-fill-inverse text-fg hover:opacity-90 active:opacity-80 data-disabled:text-fg-disabled data-disabled:bg-fill-disabled",
+					"bg-fill-inverse text-fg hover:opacity-90 active:opacity-80 data-disabled:text-fg-muted data-disabled:bg-fill-disabled",
 			},
 
 			{

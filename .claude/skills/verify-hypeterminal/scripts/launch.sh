@@ -12,9 +12,9 @@ if lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
 	echo "port $PORT is taken by a process we did not start; pick another port" >&2; exit 1
 fi
 [ -d "$ROOT/node_modules" ] || (cd "$ROOT" && pnpm install)
-(cd "$ROOT/apps/terminal" && pnpm exec lingui compile >/dev/null 2>&1 || true)
+(cd "$ROOT/apps/terminal" && ./node_modules/.bin/lingui compile >/dev/null 2>&1 || true)
 cd "$ROOT/apps/terminal"
-nohup pnpm exec vite dev --port "$PORT" --strictPort > "$STATE/server-$PORT.log" 2>&1 &
+nohup ./node_modules/.bin/vite dev --port "$PORT" --strictPort > "$STATE/server-$PORT.log" 2>&1 &
 echo $! > "$STATE/server-$PORT.pid"
 for _ in $(seq 1 90); do
 	if curl -sf -o /dev/null "http://localhost:$PORT/perp"; then

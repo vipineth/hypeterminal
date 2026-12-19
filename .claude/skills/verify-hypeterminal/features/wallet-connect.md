@@ -24,7 +24,7 @@ Preconditions: a dev server (mock connectors are absent from production builds) 
 
 ## Gotchas
 
-- The mock connector cannot sign. `Enable Trading`, order submit, deposit and withdraw fail or prompt for a real wallet. Report those paths as unverified.
+- The mock connector cannot sign. Test signed paths with the testnet principal per [signed-trading.md](signed-trading.md).
 - The address is truncated in the nav (`0xdfc2...f303`). Assert on the tabs and sidebar, not the full address.
-- The connection persists in the browser session. Run `scripts/cleanup.sh` or `ab close` before a recipe that needs a disconnected start.
+- The connection persists in the Carry Calibration Chrome. For a disconnected start, use `Account and wallet` then `Disconnect`, and reconnect the principal afterwards per [signed-trading.md](signed-trading.md).
 - HLP position counts change over time. A `Positions (0)` reading is valid. `Balances (1)` or more is the stable assertion.

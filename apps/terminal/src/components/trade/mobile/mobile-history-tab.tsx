@@ -1,25 +1,83 @@
+import { Button } from "@hypeterminal/ui";
 import { t } from "@lingui/core/macro";
-import { ArrowSquareOutIcon, ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon } from "@phosphor-icons/react";
+import Big from "big.js";
 import { Skeleton } from "boneyard-js/react";
+import { type ReactNode, useState } from "react";
 import { useConnection } from "wagmi";
-import { FALLBACK_VALUE_PLACEHOLDER } from "@/config/app";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { type ActivityFilter, matchesActivityFilter } from "@/domain/trade/activity-filter";
+import { groupFillsByDay, isRealizingFill } from "@/domain/trade/fill-days";
+import { getValueTone } from "@/domain/trade/position-view";
 import { cn } from "@/lib/cn";
-import { getExplorerTxUrl } from "@/lib/explorer";
-import { formatDateTimeShort, formatNumber, formatPrice, formatToken, formatUSD } from "@/lib/format";
+import { formatTime, formatUSD } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
-import { toNumber } from "@/lib/trade/numbers";
-import { getValueColorClass } from "@/lib/ui/value-color";
+import {
+	formatFee,
+	formatSizeAtPrice,
+	getActivityRowName,
+	getActivityVenueLabel,
+	getDayLabel,
+	getOrderPositionSide,
+	joinRowParts,
+} from "@/lib/trade/activity-rows";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useMarketActions } from "@/stores/use-market-store";
-import { AssetBadge } from "../components/asset-badge";
-import { MetricCell } from "./metric-cell";
+import { ActivityEmptyState } from "./list/activity-empty-state";
+import { ActivityFilterBar } from "./list/activity-filter-bar";
+import { CoinAvatar } from "./list/coin-avatar";
+import { ListGroup } from "./list/list-group";
+import { ListRow } from "./list/list-row";
+import { MobileOrdersHistoryTab } from "./mobile-orders-history-tab";
+
+type HistoryView = "fills" | "orders";
+
+const TONE_CLASSES = { up: "text-market-up", down: "text-market-down" };
 
 interface Props {
+	filter?: ActivityFilter;
+	onFilterChange?: (next: ActivityFilter) => void;
 	className?: string;
 }
 
-export function MobileHistoryTab({ className }: Props) {
+export function MobileHistoryTab({ filter = "all", onFilterChange, className }: Props) {
+	const [view, setView] = useState<HistoryView>("fills");
+
+	const viewToggle = (
+		<Button
+			variant="ghost"
+			intent="neutral"
+			size="xs"
+			className="-mr-2"
+			iconRight={<CaretUpDownIcon className="size-3 text-fg-muted" />}
+			onClick={() => setView(view === "fills" ? "orders" : "fills")}
+		>
+			<span className="text-fg-muted">{view === "fills" ? t`Fills` : t`Order history`}</span>
+		</Button>
+	);
+
+	if (view === "orders") {
+		return (
+			<MobileOrdersHistoryTab
+				filter={filter}
+				onFilterChange={onFilterChange}
+				filterTrailing={viewToggle}
+				className={className}
+			/>
+		);
+	}
+
+	return <FillsHistory filter={filter} onFilterChange={onFilterChange} trailing={viewToggle} className={className} />;
+}
+
+interface FillsHistoryProps {
+	filter: ActivityFilter;
+	onFilterChange?: (next: ActivityFilter) => void;
+	trailing: ReactNode;
+	className?: string;
+}
+
+function FillsHistory({ filter, onFilterChange, trailing, className }: FillsHistoryProps) {
 	const { address, isConnected } = useConnection();
 	const { scope } = useExchangeScope();
 	const { setSelectedMarket } = useMarketActions();
@@ -34,104 +92,93 @@ export function MobileHistoryTab({ className }: Props) {
 		{ enabled: isConnected && !!address },
 	);
 
-	const fills = fillsEvent?.fills?.slice(0, MAX_HISTORY_ROWS).sort((a, b) => b.time - a.time) ?? [];
-	const headerCount = isConnected ? `${fills.length}` : FALLBACK_VALUE_PLACEHOLDER;
+	const fills =
+		fillsEvent?.fills
+			?.slice()
+			.sort((a, b) => b.time - a.time)
+			.slice(0, MAX_HISTORY_ROWS)
+			.filter((fill) => matchesActivityFilter(markets.getMarket(fill.coin), filter)) ?? [];
+	const days = groupFillsByDay(fills, (fill) => isRealizingFill(fill, markets.getMarket(fill.coin)?.kind));
 
 	if (!isConnected) {
 		return (
-			<div className="flex-1 flex items-center justify-center p-6 text-sm text-fg-muted">
-				{t`Connect your wallet to view trade history.`}
-			</div>
+			<p className="px-4 py-10 text-center text-xs text-fg-muted">{t`Connect your wallet to view trade history.`}</p>
 		);
 	}
 
 	if (status === "error") {
 		return (
-			<div className="flex-1 flex items-center justify-center p-6 text-sm text-error">
-				<span>{t`Failed to load trade history.`}</span>
-				{error instanceof Error && <span className="mt-1 text-xs text-fg-muted">{error.message}</span>}
+			<div className={cn("flex-1 min-h-0 flex flex-col", className)}>
+				{onFilterChange && <ActivityFilterBar value={filter} onChange={onFilterChange} trailing={trailing} />}
+				<div className="flex flex-col items-center gap-1 px-4 py-10 text-center text-xs">
+					<span className="text-error">{t`Failed to load trade history.`}</span>
+					{error instanceof Error && <span className="text-fg-muted">{error.message}</span>}
+				</div>
 			</div>
 		);
 	}
 
-	if (status === "active" && fills.length === 0) {
-		return (
-			<div className="flex-1 flex items-center justify-center p-6 text-sm text-fg-muted">{t`No fills found.`}</div>
-		);
-	}
+	const isLoading = status === "subscribing" || status === "idle";
 
 	return (
-		<Skeleton name="history-tab" loading={status === "subscribing" || status === "idle"}>
+		<Skeleton name="history-tab" loading={isLoading}>
 			<div className={cn("flex-1 min-h-0 flex flex-col", className)}>
-				<div className="px-3 py-2 flex items-center gap-2 text-xs uppercase tracking-wider text-fg-muted">
-					<ClockCounterClockwiseIcon className="size-3" />
-					{t`Trade History`}
-					<span className="font-semibold text-brand ml-auto tabular-nums">{headerCount}</span>
-				</div>
-				<div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-2">
-					{fills.map((fill) => {
-						const market = markets.getMarket(fill.coin);
-						const fee = toNumber(fill.fee);
-						const closedPnl = toNumber(fill.closedPnl);
-						const showPnl = closedPnl !== null && closedPnl !== 0;
-						const isLiquidation = !!fill.liquidation;
-						const isBuy = fill.side === "B";
-						const explorerUrl = getExplorerTxUrl(fill.hash);
+				{onFilterChange && <ActivityFilterBar value={filter} onChange={onFilterChange} trailing={trailing} />}
+				<div className="flex-1 min-h-0 overflow-y-auto pb-4">
+					{!isLoading && days.length === 0 && (
+						<ActivityEmptyState
+							message={t`No fills found.`}
+							filteredMessage={(venue) => t`No fills on ${venue}`}
+							filter={filter}
+							onFilterChange={onFilterChange}
+						/>
+					)}
+					{days.map((day) => {
+						const realizedTone = getValueTone(day.realizedPnl);
+						const realized = formatUSD(day.realizedPnl, { signDisplay: "exceptZero", compact: false });
 
 						return (
-							<div
-								key={`${fill.hash}-${fill.tid}`}
-								className="rounded-xs border border-stroke-weak bg-surface overflow-hidden"
+							<ListGroup
+								key={day.key}
+								label={getDayLabel(day.daysAgo, day.time)}
+								labelTrailing={
+									realizedTone && (
+										<span className={cn("tabular-nums", TONE_CLASSES[realizedTone])}>{t`${realized} realized`}</span>
+									)
+								}
 							>
-								<div className="flex items-center justify-between px-3 py-1.5 border-b border-stroke-weak">
-									<div className="flex items-center gap-2">
-										<AssetBadge
-											coin={fill.coin}
-											side={isBuy ? "buy" : "sell"}
+								{day.fills.map((fill) => {
+									const market = markets.getMarket(fill.coin);
+									const name = getActivityRowName(fill.coin, market);
+									const showsPnl = isRealizingFill(fill, market?.kind);
+									const notional = Big(fill.px).times(fill.sz).toString();
+									const fee = formatFee(fill.fee, fill.feeToken);
+									const sizeAndPrice = formatSizeAtPrice(fill.sz, fill.px, market);
+
+									return (
+										<ListRow
+											key={`${fill.hash}-${fill.tid}`}
+											leading={<CoinAvatar coin={fill.coin} side={getOrderPositionSide(fill.side)} />}
+											title={name}
+											titleMeta={fill.liquidation ? t`Liquidated` : fill.dir}
+											subtitle={joinRowParts([
+												getActivityVenueLabel(market, true),
+												sizeAndPrice,
+												formatTime(fill.time, { hour: "2-digit", minute: "2-digit", hour12: false }),
+											])}
+											value={
+												showsPnl
+													? formatUSD(fill.closedPnl, { signDisplay: "exceptZero", compact: false })
+													: formatUSD(notional, { compact: false })
+											}
+											valueTone={showsPnl ? getValueTone(fill.closedPnl) : undefined}
+											valueSub={t`Fee ${fee}`}
 											onClick={() => setSelectedMarket(scope, fill.coin)}
-											nameClassName="text-sm"
+											aria-label={t`Switch to ${name} market`}
 										/>
-										<span
-											className={cn(
-												"text-2xs font-medium uppercase",
-												isLiquidation ? "text-error" : isBuy ? "text-success" : "text-error",
-											)}
-										>
-											{isLiquidation ? t`Liquidated` : fill.dir}
-										</span>
-									</div>
-									{showPnl && (
-										<div className={cn("text-xs font-medium tabular-nums", getValueColorClass(closedPnl))}>
-											{formatUSD(closedPnl, { signDisplay: "exceptZero" })}
-										</div>
-									)}
-								</div>
-
-								<div className="grid grid-cols-3 divide-x divide-stroke-weak">
-									<MetricCell label={t`Price`} value={formatPrice(fill.px, { decimals: market?.priceDecimals })} />
-									<MetricCell label={t`Size`} value={formatNumber(fill.sz, market?.szDecimals)} />
-									<MetricCell
-										label={t`Fee`}
-										value={formatToken(fill.fee, { symbol: fill.feeToken })}
-										valueClass={fee !== null ? getValueColorClass(fee) : undefined}
-									/>
-								</div>
-
-								<div className="flex items-center justify-between px-3 py-1.5">
-									<span className="text-xs text-fg-muted tabular-nums">{formatDateTimeShort(fill.time)}</span>
-									{explorerUrl && (
-										<a
-											href={explorerUrl}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="flex items-center gap-1 text-xs text-fg-muted hover:text-fg active:text-fg touch-manipulation"
-										>
-											{t`Explorer`}
-											<ArrowSquareOutIcon className="size-3" aria-hidden="true" />
-										</a>
-									)}
-								</div>
-							</div>
+									);
+								})}
+							</ListGroup>
 						);
 					})}
 				</div>

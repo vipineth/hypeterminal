@@ -1,49 +1,29 @@
-import { Badge, Button } from "@hypeterminal/ui";
+import { Button } from "@hypeterminal/ui";
 import { t } from "@lingui/core/macro";
-import { ListIcon, ListNumbersIcon, XIcon } from "@phosphor-icons/react";
 import { Skeleton } from "boneyard-js/react";
-import { useState } from "react";
 import { useConnection } from "wagmi";
-import { Spinner } from "@/components/ui/spinner";
-import { FALLBACK_VALUE_PLACEHOLDER, HL_ALL_DEXS } from "@/config/app";
+import { HL_ALL_DEXS } from "@/config/app";
+import { type ActivityFilter, matchesActivityFilter } from "@/domain/trade/activity-filter";
+import { useCancelOrders } from "@/hooks/trade/use-cancel-orders";
 import { cn } from "@/lib/cn";
-import { formatDateTime, formatPrice, formatToken } from "@/lib/format";
-import { useExchange, useMarkets, useSubscription } from "@/lib/hyperliquid";
-import type { MarketKind } from "@/lib/hyperliquid/markets";
-import {
-	getOrderTypeConfig,
-	getSideLabel,
-	isClosePositionOrder,
-	isMarketTriggerOrder,
-	type OpenOrder,
-} from "@/lib/trade/open-orders";
-import type { Side } from "@/lib/trade/types";
-import { useExchangeScope } from "@/providers/exchange-scope";
-import { useGlobalSettingsActions } from "@/stores/use-global-settings-store";
-import { useMarketActions } from "@/stores/use-market-store";
-import { useOrderEntryActions } from "@/stores/use-order-entry-store";
-import { AssetBadge } from "../components/asset-badge";
-import { MetricCell } from "./metric-cell";
+import { formatUSD } from "@/lib/format";
+import { useMarkets, useSubscription } from "@/lib/hyperliquid";
+import { getOrdersNotional } from "@/lib/trade/activity-rows";
+import { ActivityEmptyState } from "./list/activity-empty-state";
+import { ActivityFilterBar } from "./list/activity-filter-bar";
+import { ListGroup } from "./list/list-group";
+import { OpenOrderRow } from "./open-order-row";
 
 interface Props {
+	filter?: ActivityFilter;
+	onFilterChange?: (next: ActivityFilter) => void;
 	className?: string;
 }
 
-type CancelScope = "row" | "all";
-
-export function MobileOrdersTab({ className }: Props) {
+export function MobileOrdersTab({ filter = "all", onFilterChange, className }: Props) {
 	const { address, isConnected } = useConnection();
-	const { scope } = useExchangeScope();
-	const { setSelectedMarket } = useMarketActions();
-	const { setMobileMarketOpen } = useGlobalSettingsActions();
-	const { setSide } = useOrderEntryActions();
 	const markets = useMarkets();
-
-	function handleSelectMarket(name: string, side: Side) {
-		setSelectedMarket(scope, name);
-		setSide(side);
-		setMobileMarketOpen(true);
-	}
+	const { cancel, cancelAll, cancellingOids, isCancellingAll, error: cancelError } = useCancelOrders();
 
 	const {
 		data: openOrdersEvent,
@@ -55,217 +35,90 @@ export function MobileOrdersTab({ className }: Props) {
 		{ enabled: isConnected && !!address },
 	);
 
-	const { mutate: cancelOrders, error: cancelError, reset: resetCancelError } = useExchange("cancel");
-
-	const [cancellingOids, setCancellingOids] = useState<Set<number>>(() => new Set());
-	const [pendingScopes, setPendingScopes] = useState<Set<CancelScope>>(() => new Set());
-
 	const openOrders = openOrdersEvent?.orders ?? [];
 
-	function handleCancel(ordersToCancel: OpenOrder[], nextScope: CancelScope) {
-		if (ordersToCancel.length === 0) return;
-
-		const fresh = ordersToCancel.filter((order) => !cancellingOids.has(order.oid));
-		if (fresh.length === 0) return;
-
-		const cancels = fresh.reduce<{ a: number; o: number }[]>((acc, order) => {
-			const assetId = markets.getMarket(order.coin)?.assetId;
-			if (typeof assetId !== "number") return acc;
-			acc.push({ a: assetId, o: order.oid });
-			return acc;
-		}, []);
-
-		if (cancels.length === 0) return;
-
-		const oids = fresh.map((order) => order.oid);
-		setCancellingOids((prev) => {
-			const next = new Set(prev);
-			for (const oid of oids) next.add(oid);
-			return next;
-		});
-		setPendingScopes((prev) => {
-			const next = new Set(prev);
-			next.add(nextScope);
-			return next;
-		});
-		resetCancelError();
-		cancelOrders(
-			{ cancels },
-			{
-				onSettled: () => {
-					setCancellingOids((prev) => {
-						const next = new Set(prev);
-						for (const oid of oids) next.delete(oid);
-						return next;
-					});
-					setPendingScopes((prev) => {
-						const next = new Set(prev);
-						next.delete(nextScope);
-						return next;
-					});
-				},
-			},
-		);
-	}
-
-	function handleCancelRow(ordersToCancel: OpenOrder[]) {
-		handleCancel(ordersToCancel, "row");
-	}
-
-	function handleCancelAll() {
-		handleCancel(openOrders, "all");
-	}
-
-	const headerCount = isConnected ? openOrders.length : FALLBACK_VALUE_PLACEHOLDER;
+	const visibleOrders = openOrders.filter(
+		(order) => !order.isPositionTpsl && matchesActivityFilter(markets.getMarket(order.coin), filter),
+	);
+	const hasHiddenTpSl = openOrders.some((order) => order.isPositionTpsl);
 	const actionError = cancelError?.message;
 
 	if (!isConnected) {
 		return (
-			<div className="flex-1 flex items-center justify-center p-6 text-sm text-fg-muted">
-				{t`Connect your wallet to view open orders.`}
-			</div>
+			<p className="px-4 py-10 text-center text-xs text-fg-muted">{t`Connect your wallet to view open orders.`}</p>
 		);
 	}
 
 	if (status === "error") {
 		return (
-			<div className="flex-1 flex items-center justify-center p-6 text-sm text-error">
-				<span>{t`Failed to load open orders.`}</span>
-				{error instanceof Error && <span className="mt-1 text-xs text-fg-muted">{error.message}</span>}
+			<div className="flex flex-col items-center gap-1 px-4 py-10 text-center text-xs">
+				<span className="text-error">{t`Failed to load open orders.`}</span>
+				{error instanceof Error && <span className="text-fg-muted">{error.message}</span>}
 			</div>
 		);
 	}
 
-	if (status === "active" && openOrders.length === 0) {
-		return (
-			<div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
-				<div className="size-12 rounded-full flex items-center justify-center bg-surface">
-					<ListIcon className="size-6 text-fg-muted" />
-				</div>
-				<p className="text-sm text-fg-muted">{t`No open orders.`}</p>
-			</div>
-		);
-	}
+	const notional = formatUSD(getOrdersNotional(visibleOrders), { compact: false });
+	const visibleCount = visibleOrders.length;
+
+	const isLoading = status === "subscribing" || status === "idle";
 
 	return (
-		<Skeleton name="orders-tab" loading={status === "subscribing" || status === "idle"}>
+		<Skeleton name="orders-tab" loading={isLoading}>
 			<div className={cn("flex-1 min-h-0 flex flex-col", className)}>
-				<div className="px-3 py-2 flex items-center gap-2 text-xs uppercase text-fg-muted">
-					<ListNumbersIcon className="size-3" />
-					{t`Open Orders`}
-					<span className="font-semibold text-brand tabular-nums">{headerCount}</span>
-					<Button
-						variant="ghost"
-						intent="error"
-						size="sm"
-						className="ml-auto touch-target"
-						onClick={handleCancelAll}
-						disabled={pendingScopes.has("all") || openOrders.length === 0}
-					>
-						{pendingScopes.has("all") ? t`Canceling...` : t`Cancel All`}
-					</Button>
-				</div>
-				{actionError && <div className="px-3 pb-1 text-xs text-error">{actionError}</div>}
-				<div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-2">
-					{openOrders.map((order) => (
-						<MobileOrderCard
-							key={order.oid}
-							order={order}
-							szDecimals={markets.getMarket(order.coin)?.szDecimals}
-							priceDecimals={markets.getMarket(order.coin)?.priceDecimals}
-							kind={markets.getMarket(order.coin)?.kind}
-							isCancelling={cancellingOids.has(order.oid)}
-							onCancel={handleCancelRow}
-							onSelectMarket={handleSelectMarket}
-						/>
-					))}
+				{visibleCount > 0 && (
+					<p className="px-4 pt-2.5 text-2xs text-fg-muted tabular-nums">{t`${visibleCount} open · ${notional} notional`}</p>
+				)}
+				{onFilterChange && (
+					<ActivityFilterBar
+						value={filter}
+						onChange={onFilterChange}
+						trailing={
+							visibleCount > 0 && (
+								<Button
+									variant="link"
+									intent="error"
+									size="xs"
+									className="px-0"
+									onClick={() => cancelAll(visibleOrders)}
+									disabled={isCancellingAll}
+								>
+									{isCancellingAll ? t`Canceling...` : t`Cancel all`}
+								</Button>
+							)
+						}
+					/>
+				)}
+				{actionError && <p className="px-4 pb-1 text-2xs text-error">{actionError}</p>}
+				<div className="flex-1 min-h-0 overflow-y-auto pb-4">
+					{visibleCount === 0 ? (
+						!isLoading && (
+							<ActivityEmptyState
+								message={t`No open orders.`}
+								filteredMessage={(venue) => t`No open orders on ${venue}`}
+								filter={filter}
+								onFilterChange={onFilterChange}
+							/>
+						)
+					) : (
+						<ListGroup>
+							{visibleOrders.map((order) => (
+								<OpenOrderRow
+									key={order.oid}
+									order={order}
+									isCancelling={cancellingOids.has(order.oid)}
+									onCancel={() => cancel(order)}
+								/>
+							))}
+						</ListGroup>
+					)}
+					{hasHiddenTpSl && (
+						<p className="px-8 pt-2.5 text-2xs text-fg-muted">
+							{t`TP/SL orders attached to a position live in its detail sheet.`}
+						</p>
+					)}
 				</div>
 			</div>
 		</Skeleton>
-	);
-}
-
-interface MobileOrderCardProps {
-	order: OpenOrder;
-	szDecimals: number | undefined;
-	priceDecimals: number | undefined;
-	kind: MarketKind | undefined;
-	isCancelling: boolean;
-	onCancel: (orders: OpenOrder[]) => void;
-	onSelectMarket: (marketName: string, side: Side) => void;
-}
-
-function MobileOrderCard({
-	order,
-	szDecimals,
-	priceDecimals,
-	kind,
-	isCancelling,
-	onCancel,
-	onSelectMarket,
-}: MobileOrderCardProps) {
-	const typeConfig = getOrderTypeConfig(order);
-	const sideLabel = getSideLabel(order.side, kind);
-	const isLong = order.side === "B";
-	const side: Side = isLong ? "buy" : "sell";
-
-	return (
-		<div className="rounded-xs border border-stroke-weak bg-surface overflow-hidden">
-			<div className="flex items-center justify-between px-3 py-1.5 border-b border-stroke-weak">
-				<div className="flex items-center gap-2">
-					<AssetBadge
-						coin={order.coin}
-						side={side}
-						onClick={() => onSelectMarket(order.coin, side)}
-						nameClassName="text-sm"
-					/>
-					<Badge tone={isLong ? "success" : "error"} size="xs">
-						{sideLabel}
-					</Badge>
-				</div>
-				<div className="flex items-center gap-2">
-					<span className="inline-flex items-baseline gap-1 text-xs whitespace-nowrap" title={typeConfig.fullLabel}>
-						{typeConfig.triggerLabel ? (
-							<span className={cn("font-medium", typeConfig.triggerClass)}>{typeConfig.triggerLabel}</span>
-						) : null}
-						<span className="text-fg">{typeConfig.executionLabel}</span>
-					</span>
-					{order.reduceOnly && <span className="text-2xs uppercase text-fg-muted">{t`RO`}</span>}
-				</div>
-			</div>
-
-			<div className="grid grid-cols-3 divide-x divide-stroke-weak">
-				<MetricCell
-					label={t`Price`}
-					value={isMarketTriggerOrder(order) ? t`Market` : formatPrice(order.limitPx, { decimals: priceDecimals })}
-				/>
-				<MetricCell
-					label={t`Size`}
-					value={
-						isClosePositionOrder(order)
-							? t`Close Position`
-							: formatToken(order.origSz, { decimals: szDecimals, symbol: order.coin })
-					}
-				/>
-				<MetricCell label={t`Trigger`} value={order.triggerCondition || FALLBACK_VALUE_PLACEHOLDER} />
-			</div>
-
-			<div className="flex items-center justify-between px-3 py-1.5">
-				<span className="text-xs text-fg-muted tabular-nums">
-					{formatDateTime(order.timestamp, { dateStyle: "short", timeStyle: "short" })}
-				</span>
-				<Button
-					variant="ghost"
-					intent="error"
-					size="sm"
-					className="touch-target"
-					onClick={() => onCancel([order])}
-					disabled={isCancelling}
-					iconLeft={isCancelling ? <Spinner className="size-3" /> : <XIcon className="size-3.5" />}
-				>
-					{t`Cancel`}
-				</Button>
-			</div>
-		</div>
 	);
 }

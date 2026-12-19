@@ -1,24 +1,29 @@
 import { t } from "@lingui/core/macro";
-import { PercentIcon } from "@phosphor-icons/react";
 import { Skeleton } from "boneyard-js/react";
 import { useConnection } from "wagmi";
-import { FALLBACK_VALUE_PLACEHOLDER } from "@/config/app";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { type ActivityFilter, matchesActivityFilter } from "@/domain/trade/activity-filter";
+import { getAbsSize, getPositionSide, getValueTone } from "@/domain/trade/position-view";
 import { cn } from "@/lib/cn";
-import { formatDateTimeShort, formatPercent, formatToken, formatUSD } from "@/lib/format";
+import { formatDateTimeShort, formatNumber, formatPercent, formatUSD } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
-import { toNumber, toNumberOrZero } from "@/lib/trade/numbers";
-import { getValueColorClass } from "@/lib/ui/value-color";
+import { formatSmallUsd, getActivityRowName, getActivityVenueLabel, joinRowParts } from "@/lib/trade/activity-rows";
+import { toNumberOrZero } from "@/lib/trade/numbers";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useMarketActions } from "@/stores/use-market-store";
-import { AssetBadge } from "../components/asset-badge";
-import { MetricCell } from "./metric-cell";
+import { ActivityEmptyState } from "./list/activity-empty-state";
+import { ActivityFilterBar } from "./list/activity-filter-bar";
+import { CoinAvatar } from "./list/coin-avatar";
+import { ListGroup } from "./list/list-group";
+import { ListRow } from "./list/list-row";
 
 interface Props {
+	filter?: ActivityFilter;
+	onFilterChange?: (next: ActivityFilter) => void;
 	className?: string;
 }
 
-export function MobileFundingTab({ className }: Props) {
+export function MobileFundingTab({ filter = "all", onFilterChange, className }: Props) {
 	const { address, isConnected } = useConnection();
 	const { scope } = useExchangeScope();
 	const { setSelectedMarket } = useMarketActions();
@@ -29,87 +34,80 @@ export function MobileFundingTab({ className }: Props) {
 	} = useSubscription("userFundings", { user: address ?? "0x0" }, { enabled: isConnected && !!address });
 	const markets = useMarkets();
 
-	const updates = fundingEvent?.fundings?.slice(0, MAX_HISTORY_ROWS).sort((a, b) => b.time - a.time) ?? [];
+	const updates =
+		fundingEvent?.fundings
+			?.slice()
+			.sort((a, b) => b.time - a.time)
+			.slice(0, MAX_HISTORY_ROWS)
+			.filter((update) => matchesActivityFilter(markets.getMarket(update.coin), filter)) ?? [];
 	const totalFunding = updates.reduce((acc, f) => acc + toNumberOrZero(f.usdc), 0);
-	const headerTotal =
-		isConnected && status === "active"
-			? formatUSD(totalFunding, { signDisplay: "exceptZero" })
-			: FALLBACK_VALUE_PLACEHOLDER;
-	const headerClass = getValueColorClass(totalFunding);
+	const total = formatUSD(totalFunding, { signDisplay: "exceptZero", compact: false });
+	const count = updates.length;
 
 	if (!isConnected) {
 		return (
-			<div className="flex-1 flex items-center justify-center p-6 text-sm text-fg-muted">
-				{t`Connect your wallet to view funding payments.`}
-			</div>
+			<p className="px-4 py-10 text-center text-xs text-fg-muted">{t`Connect your wallet to view funding payments.`}</p>
 		);
 	}
 
 	if (status === "error") {
 		return (
-			<div className="flex-1 flex items-center justify-center p-6 text-sm text-error">
-				<span>{t`Failed to load funding history.`}</span>
-				{error instanceof Error && <span className="mt-1 text-xs text-fg-muted">{error.message}</span>}
+			<div className="flex flex-col items-center gap-1 px-4 py-10 text-center text-xs">
+				<span className="text-error">{t`Failed to load funding history.`}</span>
+				{error instanceof Error && <span className="text-fg-muted">{error.message}</span>}
 			</div>
 		);
 	}
 
-	if (status === "active" && updates.length === 0) {
-		return (
-			<div className="flex-1 flex items-center justify-center p-6 text-sm text-fg-muted">
-				{t`No funding payments found.`}
-			</div>
-		);
-	}
+	const isLoading = status === "subscribing" || status === "idle";
 
 	return (
-		<Skeleton name="funding-tab" loading={status === "subscribing" || status === "idle"}>
+		<Skeleton name="funding-tab" loading={isLoading}>
 			<div className={cn("flex-1 min-h-0 flex flex-col", className)}>
-				<div className="px-3 py-2 flex items-center gap-2 text-xs uppercase tracking-wider text-fg-muted">
-					<PercentIcon className="size-3" />
-					{t`Funding History`}
-					<span className={cn("font-semibold ml-auto tabular-nums", headerClass)}>{headerTotal}</span>
-				</div>
-				<div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-2">
-					{updates.map((update) => {
-						const market = markets.getMarket(update.coin);
-						const szi = toNumber(update.szi);
-						const rate = toNumber(update.fundingRate);
-						const usdc = toNumber(update.usdc);
-						const positionSize = szi !== null ? Math.abs(szi) : null;
+				{count > 0 && (
+					<p className="px-4 pt-2.5 text-2xs text-fg-muted tabular-nums">{t`${count} payments · ${total} net`}</p>
+				)}
+				{onFilterChange && <ActivityFilterBar value={filter} onChange={onFilterChange} />}
+				<div className="flex-1 min-h-0 overflow-y-auto pb-4">
+					{count === 0 ? (
+						!isLoading && (
+							<ActivityEmptyState
+								message={t`No funding payments found.`}
+								filteredMessage={(venue) => t`No funding payments on ${venue}`}
+								filter={filter}
+								onFilterChange={onFilterChange}
+							/>
+						)
+					) : (
+						<ListGroup>
+							{updates.map((update) => {
+								const market = markets.getMarket(update.coin);
+								const name = getActivityRowName(update.coin, market);
+								const positionSize = formatNumber(getAbsSize(update.szi), market?.szDecimals);
 
-						return (
-							<div
-								key={`${update.coin}-${update.time}-${update.usdc}`}
-								className="rounded-xs border border-stroke-weak bg-surface overflow-hidden"
-							>
-								<div className="flex items-center justify-between px-3 py-1.5 border-b border-stroke-weak">
-									<AssetBadge
-										coin={update.coin}
+								return (
+									<ListRow
+										key={`${update.coin}-${update.time}-${update.usdc}`}
+										leading={<CoinAvatar coin={update.coin} side={getPositionSide(update.szi)} />}
+										title={name}
+										subtitle={joinRowParts([
+											getActivityVenueLabel(market, true),
+											positionSize,
+											formatDateTimeShort(update.time),
+										])}
+										value={formatSmallUsd(update.usdc, true)}
+										valueTone={getValueTone(update.usdc, 4)}
+										valueSub={formatPercent(update.fundingRate, {
+											minimumFractionDigits: 4,
+											maximumFractionDigits: 4,
+										})}
 										onClick={() => setSelectedMarket(scope, update.coin)}
-										aria-label={t`Switch to ${update.coin} market`}
-										nameClassName="text-sm"
+										aria-label={t`Switch to ${name} market`}
 									/>
-									<div className={cn("text-xs font-medium tabular-nums", getValueColorClass(usdc))}>
-										{formatToken(usdc, { symbol: "USDC" })}
-									</div>
-								</div>
-
-								<div className="grid grid-cols-3 divide-x divide-stroke-weak">
-									<MetricCell
-										label={t`Position`}
-										value={formatToken(positionSize, { decimals: market?.szDecimals, symbol: market?.shortName })}
-									/>
-									<MetricCell
-										label={t`Rate`}
-										value={formatPercent(rate, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
-										valueClass={rate !== null ? getValueColorClass(rate) : undefined}
-									/>
-									<MetricCell label={t`Time`} value={formatDateTimeShort(update.time)} />
-								</div>
-							</div>
-						);
-					})}
+								);
+							})}
+						</ListGroup>
+					)}
 				</div>
 			</div>
 		</Skeleton>

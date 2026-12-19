@@ -31,7 +31,7 @@ import type { Hold, PendingRequest } from "@/lib/trade/pending-requests";
 export type OrderOutcome = "filled" | "partiallyFilled" | "resting" | "triggerSet" | "twapStarted";
 
 export type OrderResult =
-	| { ok: true; outcome: OrderOutcome; detail?: string }
+	| { ok: true; outcome: OrderOutcome; detail?: string; fillPx?: string }
 	| { ok: false; status: "failed" | "unknown" | "canceled"; error: string }
 	| { ok: false; status: "notSent"; error: string; unreadable?: UnreadableSlot }
 	| { ok: false; status: "unsettled"; error: string; requestKey: string; canDismiss: boolean; resends: string };
@@ -101,7 +101,7 @@ function summarizePlaced(states: LegState[], legs: PlanLeg[], sizes: string[]): 
 	});
 	if (!result.ok || shortFills.length === 0) return result;
 	const detail = [result.detail, ...shortFills].filter(Boolean).join(". ");
-	return { ok: true, outcome: "partiallyFilled", detail };
+	return { ...result, outcome: "partiallyFilled", detail };
 }
 
 function describeShortFill(name: string, state: LegState, size: string | undefined): string | null {
@@ -120,8 +120,10 @@ function summarizePlacedOutcomes(states: LegState[], legs: PlanLeg[]): OrderResu
 		return state.status === "placed" && !isChild ? [state.outcome] : [];
 	});
 	const [first] = outcomes;
-	const primary = states[0]?.status === "placed" ? states[0].outcome : "resting";
-	if (outcomes.every((outcome) => outcome === first)) return { ok: true, outcome: first ?? primary };
+	const primary = states[0]?.status === "placed" ? states[0] : undefined;
+	if (outcomes.every((outcome) => outcome === first)) {
+		return { ok: true, outcome: first ?? primary?.outcome ?? "resting", fillPx: primary?.avgPx };
+	}
 	const filled = outcomes.filter((outcome) => outcome === "filled").length;
 	const resting = outcomes.length - filled;
 	const total = outcomes.length;

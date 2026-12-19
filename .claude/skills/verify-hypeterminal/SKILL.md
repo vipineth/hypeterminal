@@ -1,13 +1,17 @@
 ---
 name: verify-hypeterminal
-description: Drive the HypeTerminal trading web app (apps/terminal) in a real browser the way a user does, and capture proof that a change works. Use before claiming a UI, market-data, wallet, or layout change is done, or to reproduce a reported bug on the real surface.
+description: Drive the HypeTerminal trading web app (apps/terminal) in the user's Carry Calibration Chrome the way a user does, and capture proof that a change works. Use before claiming a UI, market-data, wallet, order or layout change is done, to test signed trading on testnet, or to reproduce a reported bug on the real surface.
 ---
 
 # Verify HypeTerminal
 
 HypeTerminal is a Hyperliquid trading UI (TanStack Start + Vite, SSR). Users touch one surface, the web app. The desktop layout runs at 1440x900 and the mobile layout at 390x844, on routes `/`, `/perp`, `/spot`, `/builders-perp`, `/builders-perp/$dex`, and `/mobile-agent-sync`. Market data is live from Hyperliquid mainnet, so prices change between runs. Assert structure and labels, not numbers.
 
-The browser driver is `agent-browser` (on `PATH`). Every browser command in this skill takes `--session verify-hypeterminal` so it never touches the user's own browser session. Helpers live in `scripts/` next to this file and resolve the repo root themselves.
+The browser is the user's **Carry Calibration** Chrome, already running with remote debugging on `127.0.0.1:9222`. It holds the user's Rabby wallet. Drive it with `agent-browser --cdp 9222` or the chrome-devtools MCP tools, which point at the same port. Work only in a tab you opened: the user's own tabs stay untouched, and you close only your tab when done. Never launch a separate Chrome or profile.
+
+**One tab per run, reused.** Open a single tab once (`ab tab new <url>`) and move between screens by navigating that same tab (`ab open <url>`, or `navigate_page` in the MCP). Every agent uses the one session name `verify-hypeterminal`, because each new name starts another agent-browser daemon. With the chrome-devtools MCP, select your existing page and navigate it; `new_page` and `isolatedContext` open fresh windows that pile up in the user's Chrome. A parallel agent gets one tab of its own and reuses it the same way. At the end, close your tab by id and stop the dev server with `cleanup.sh`, so no window or server outlives the run.
+
+Helpers live in `scripts/` next to this file and resolve the repo root themselves.
 
 ## Launch
 
@@ -33,9 +37,9 @@ It is read-only. It checks that our pid is alive, that the port is listening, th
 ## Drive
 
 ```bash
-ab() { agent-browser --session verify-hypeterminal "$@"; }
-ab set viewport 1440 900          # or 390 844 for the mobile layout
-ab open http://localhost:4320/perp
+ab() { agent-browser --session verify-hypeterminal --cdp 9222 "$@"; }
+ab tab new http://localhost:4320/perp   # your own tab; note the id it prints and close only that id (ab tab close <id>)
+ab set viewport 1440 900          # or 390 844 for the mobile layout (device scale 1: at 2x, clicks land at doubled coordinates)
 ab wait 6000
 ab snapshot -i                    # interactive elements with refs (@e12) and accessible names
 ```
@@ -66,7 +70,8 @@ Proof standards:
 - Capture before and after the user action, not only the final screen.
 - Drive the real user path (clicks, typing, routes). Never call stores, setters or `window` hooks to reach a state.
 - Assert labels, roles, counts and URLs. Live prices and sizes differ every run.
-- Read-only account views use the custom-address mock connector (see `features/wallet-connect.md`). It cannot sign. Order placement, deposits, withdrawals and agent approval need a real wallet and real funds. Never fake them. Report them as unverified with that reason.
+- Read-only views of other accounts use the custom-address mock connector (see `features/wallet-connect.md`).
+- Orders, closes, cancels and TP/SL are verified for real on testnet under a fund budget. Read `features/signed-trading.md` before the first signed action.
 - An empty `console-errors.txt` is part of the proof. Report any error it lists.
 
 ## Cleanup
@@ -75,7 +80,7 @@ Proof standards:
 $S/cleanup.sh 4320
 ```
 
-It kills only the pid that `launch.sh` recorded (and its children) and closes the `verify-hypeterminal` browser session. It never kills by process name. `.verify/runs/` is left in place. Run cleanup after every failed attempt too.
+It kills only the pid that `launch.sh` recorded (and its children). Close your own tab yourself with `ab tab close <id>`, using the id from `ab tab new`; a bare `tab close` hits whichever tab is current, which may be the user's. It never kills by process name and never closes the user's Chrome. `.verify/runs/` is left in place. Run cleanup after every failed attempt too.
 
 ## Feature map
 

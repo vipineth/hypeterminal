@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile Trading Redesign</title>
+<link rel="stylesheet" href="ds.css">
+<link rel="icon" href="brand/mark.svg">
+<style>
+	.doc { max-width: 1100px; margin: 0 auto; font-family: var(--font-sans); }
+	.doc h2 { font-size: 17px; font-weight: 600; margin: 40px 0 8px; letter-spacing: -0.2px; }
+	.doc h3 { font-size: 13px; font-weight: 600; margin: 20px 0 6px; }
+	.doc p, .doc li { font-size: 13px; line-height: 1.6; }
+	.doc ul, .doc ol { padding-left: 20px; }
+	.doc li + li { margin-top: 4px; }
+	.doc code { font: 11.5px var(--font-mono); background: #0015800a; padding: 1px 4px; border-radius: 3px; }
+	.dark-page .doc code { background: #ffffff12; }
+	.doc table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; background: #fff; border-radius: 6px; overflow: hidden; }
+	.dark-page .doc table { background: #12131a; }
+	.doc th, .doc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #0011661a; vertical-align: top; line-height: 1.5; }
+	.dark-page .doc th, .dark-page .doc td { border-color: #ffffff1f; }
+	.doc th { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; opacity: 0.7; }
+	.refs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 12px; }
+	.ref { background: #fff; border-radius: 8px; padding: 8px; border: 1px solid #0011661a; }
+	.dark-page .ref { background: #12131a; border-color: #ffffff1f; }
+	.ref img { width: 100%; border-radius: 6px; display: block; }
+	.ref p { font-size: 11.5px !important; margin-top: 8px; line-height: 1.45 !important; }
+	.ref a { font-size: 11px; color: #4c64d9; }
+	.dark-page .ref a { color: #b2bcf1; }
+	.callout { background: #4c64d90d; border: 1px solid #4c64d933; border-radius: 6px; padding: 12px 14px; margin-top: 12px; }
+	.callout.warn { background: #ffc02e14; border-color: #8f6c1a33; }
+	.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
+	.cards a { display: block; text-decoration: none; color: inherit; background: #fff; border: 1px solid #0011661a; border-radius: 6px; padding: 14px; }
+	.dark-page .cards a { background: #12131a; border-color: #ffffff1f; }
+	.cards a b { font-size: 14px; display: block; margin-bottom: 4px; }
+	.cards a span { font-size: 12px; opacity: 0.75; line-height: 1.5; display: block; }
+	.ia { font: 12px/1.55 var(--font-mono); background: #fff; border: 1px solid #0011661a; border-radius: 6px; padding: 14px 16px; white-space: pre; overflow-x: auto; margin-top: 8px; }
+	.dark-page .ia { background: #12131a; border-color: #ffffff1f; }
+	.swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+	.sw { width: 120px; font-size: 11px; }
+	.sw i { display: block; height: 36px; border-radius: 4px; border: 1px solid #0011661a; margin-bottom: 4px; }
+</style>
+</head>
+<body class="gallery">
+<header class="g-head">
+	<div>
+		<h1 style="display:flex;align-items:center;gap:10px"><svg class="logo" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg>HypeTerminal mobile, redesign</h1>
+		<p>Find, open, manage and close trades on a phone across All · Perps · Spot · Builders, using only <code>@hypeterminal/ui</code> primitives and app tokens so every screen maps 1:1 to code.</p>
+	</div>
+	<nav class="g-nav">
+		<a href="index.html" class="on">Overview</a>
+		<a href="markets.html">Markets</a>
+		<a href="market.html">Market page</a>
+		<a href="ticket.html">Ticket</a>
+		<a href="account.html">Home &amp; Activity</a>
+		<button class="g-toggle" id="theme-toggle">Dark</button>
+	</nav>
+</header>
+
+<main class="doc">
+
+<div class="cards">
+	<a href="markets.html"><b>Markets →</b><span>Scope switcher (All/Perps/Spot/Builders), builder dex drill-in, search grouped by type, favorites.</span></a>
+	<a href="market.html"><b>Market page →</b><span>Chart-first page, stats strip, Book/Trades/Position/Info tabs, sticky Long/Short or Buy/Sell, in-page market switcher.</span></a>
+	<a href="ticket.html"><b>Trade ticket →</b><span>Amount-first sheet with Leverage / Order type / Auto close / Pay-with rows and their sub-sheets. Perp, spot and builder variants.</span></a>
+	<a href="account.html"><b>Home &amp; Activity →</b><span>Account-wide equity, margin health, balances by venue (perps, spot, each builder dex), positions, orders, close flow.</span></a>
+</div>
+
+
+<h2>Brand mark</h2>
+<p>A terminal prompt <code>&gt;</code> followed by a candlestick as the cursor: a terminal built for trading. It's a single glyph on a brand-colored square, it themes itself through <code>--brand</code> / <code>--fg-inverse</code>, and it stays legible at 16px. Files are <code>brand/mark.svg</code> and <code>brand/mark-dark.svg</code>.</p>
+<div class="phone" data-fixed-theme style="width:auto;height:auto;flex-direction:row;gap:24px;align-items:center;padding:20px 24px;border-radius:8px;box-shadow:none;margin-top:10px;background:#fff;color:#12131a">
+<svg class="logo" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><svg class="logo" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><svg class="logo" width="40" height="40" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><svg class="logo" width="72" height="72" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><span class="row gap-2"><svg class="logo" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><span class="wordmark">HypeTerminal</span></span></div>
+<div class="phone dark" data-fixed-theme style="width:auto;height:auto;flex-direction:row;gap:24px;align-items:center;padding:20px 24px;border-radius:8px;box-shadow:none;margin-top:10px">
+<svg class="logo" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><svg class="logo" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><svg class="logo" width="40" height="40" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><svg class="logo" width="72" height="72" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><span class="row gap-2"><svg class="logo" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-label="HypeTerminal"><rect width="24" height="24" rx="6" fill="var(--brand)"/><path d="M6.5 8 10.5 12l-4 4" stroke="var(--fg-inverse)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 5.75v12.5" stroke="var(--fg-inverse)" stroke-width="1.5" stroke-linecap="round"/><rect x="13.25" y="8.5" width="4.5" height="7" rx="1" fill="var(--fg-inverse)"/></svg><span class="wordmark">HypeTerminal</span></span></div>
+<p class="mt-2">Where it appears: the Home header (mark + wordmark), the Markets header (mark only), the not-connected welcome, the Enable trading sheet, the fill receipt footer, and the favicon on every page. The app's current <code>public/icon.svg</code> is a generic green terminal glyph that this would replace.</p>
+
+<h2>Design review v2: lists, not cards</h2>
+<p>I went through each section against Phantom, Robinhood and Binance, then rewrote all four pages to one set of rules (<code>BRIEF.md</code>, v2).</p>
+<table>
+	<tr><th>Section</th><th>What was wrong</th><th>What changed</th></tr>
+	<tr><td><b>Everywhere</b></td><td>Bordered boxes, often a card inside a card. Every number at the same weight. Badge noise.</td><td>Inset grouped lists on a sunken page. One hero number per object. Side shown as a dot on the coin avatar instead of a Long/Short pill.</td></tr>
+	<tr><td><b>Positions</b></td><td>About 9 metrics and 3 buttons per card, so only about 2 positions fit per screen.</td><td>Two-line rows (symbol · lev / size · entry → PnL · ROE), about 6 per screen. A risk chip appears only when liquidation is near. Tapping a row opens a detail sheet with PnL, a price track (Liq · Entry · Mark · TP) and the actions.</td></tr>
+	<tr><td><b>Orders / History</b></td><td>Card per order, metric grid, separate Cancel button.</td><td>Same row pattern. Cancel is an icon. History is grouped by day.</td></tr>
+	<tr><td><b>Home</b></td><td>Three stacked cards: health, venues, positions.</td><td>Equity and a one-line margin meter sit on the page, followed by Positions and Balances groups. No nested boxes.</td></tr>
+	<tr><td><b>Markets</b></td><td>Four control rows before the first market. A leverage pill on every row. A funds strip that duplicates Home.</td><td>The scope tabs live in the header, chips plus sort make row two, and that's it. Leverage is muted text. The funds strip is gone.</td></tr>
+	<tr><td><b>Market page</b></td><td>The position card repeated the Activity problem. "Position 1" was hidden in a hard-to-read tab. Nothing showed the stats strip scrolls.</td><td>A position strip above the chart (side, size, PnL) opens the position sheet. Tabs are just Book · Trades · Info. The stats strip fades at the right edge.</td></tr>
+	<tr><td><b>Action colours</b></td><td>Close was the same red as Short, so exiting a long looked like opening a short.</td><td>Red and green only mean "open this direction" and PnL. Close and Reduce are neutral, non-trade actions are brand, and cancel is error-coloured text.</td></tr>
+	<tr><td><b>Ticket</b></td><td>The side appeared 3 times (title, seg, button). Bordered notice and estimate cards. A generic receipt.</td><td>The head is the coin + market. The seg and the button carry the side. Notices are inline lines. Branded receipt and Enable trading states.</td></tr>
+</table>
+
+<h2>1 · What we took from the references</h2>
+<p>We copied Phantom Perps' <b>structure</b> and kept our own visual language: no purple, no pill CTAs, no 56px numbers, no custom numpad. <b>Groww and Rabby aren't on Mobbin</b>, so every query for them came back with other apps, and nothing here is attributed to them.</p>
+<div class="refs">
+	<div class="ref"><img src="refs/phantom-perps-hub.webp" alt=""><p><b>Scope hub.</b> Funds card, category chips, ranked list, sticky Long/Short. Became the Markets tab with a scope switcher plus second-level chips.</p><a href="https://mobbin.com/screens/d2c82f27-e32c-4c68-b147-9100d6521ab5">Phantom on Mobbin</a></div>
+	<div class="ref"><img src="refs/phantom-asset.webp" alt=""><p><b>Chart-first market page.</b> One sticky action bar. We split it into Long/Short up front because scope already tells us the side vocabulary.</p><a href="https://mobbin.com/screens/a79887e2-32a5-485f-ba10-0c174f31f02a">Phantom on Mobbin</a></div>
+	<div class="ref"><img src="refs/phantom-amount.webp" alt=""><p><b>Amount first, then rows.</b> Leverage and Pay-with sit under the amount as tappable rows. We keep the order and use a 16px input instead of a hero number.</p><a href="https://mobbin.com/screens/5a412f05-abe4-4040-9e40-d760906fb26b">Phantom on Mobbin</a></div>
+	<div class="ref"><img src="refs/phantom-settings.webp" alt=""><p><b>Second-level sheet.</b> Order type and display currency live one level down, which keeps the main ticket short.</p><a href="https://mobbin.com/screens/c73fed67-1fbd-49d0-81cc-de48f384c701">Phantom on Mobbin</a></div>
+	<div class="ref"><img src="refs/phantom-autoclose.webp" alt=""><p><b>Auto close (TP/SL).</b> A sub-sheet with a Price / % PnL switch. Adopted as is.</p><a href="https://mobbin.com/screens/3f6ba8ef-9a25-437d-a8ef-fbbdadc487c4">Phantom on Mobbin</a></div>
+	<div class="ref"><img src="refs/phantom-review.webp" alt=""><p><b>Review rows.</b> We fold these into an expandable Summary inside the ticket instead of a separate screen (decision 2 below).</p><a href="https://mobbin.com/screens/3a6b32f3-ea45-4dc8-91a8-3b0eae28dcc1">Phantom on Mobbin</a></div>
+	<div class="ref"><img src="refs/phantom-search.webp" alt=""><p><b>Search grouped by type.</b> In the All scope, results are grouped Perps / Spot / Builders.</p><a href="https://mobbin.com/screens/b23a9ea7-a7fc-47ff-9fc0-2c2301443f4b">Phantom on Mobbin</a></div>
+	<div class="ref"><img src="refs/binance-positions.webp" alt=""><p><b>Position card grid.</b> PnL/ROE header and a 3-column metric grid. Matches our existing card, so we keep it and tighten it.</p><a href="https://mobbin.com/screens/cf433a1b-602c-4895-b77a-860497230b1c">Binance on Mobbin</a></div>
+	<div class="ref"><img src="refs/cryptocom-health.webp" alt=""><p><b>Margin health meter.</b> One glanceable bar on Home instead of six raw margin numbers.</p><a href="https://mobbin.com/screens/b5239862-5dc8-4074-9a98-23848bdc5357">Crypto.com on Mobbin</a></div>
+	<div class="ref"><img src="refs/public-trade.webp" alt=""><p><b>Buying power on the action bar.</b> "Available" sits right above the CTA so sizing isn't a guess.</p><a href="https://mobbin.com/screens/facaedf9-d809-462b-b2bf-a2b1c00a29e0">Public on Mobbin</a></div>
+	<div class="ref"><img src="refs/okx-market-sheet.webp" alt=""><p><b>Market switcher as a sheet.</b> Switch markets from the market page without going back to the list.</p><a href="https://mobbin.com/screens/105d5d00-28ff-4c0a-ad73-54d32b0a2b94">OKX on Mobbin</a></div>
+</div>
+
+<h2>2 · Information architecture</h2>
+<div class="ia">Bottom nav (3 tabs, unchanged)
+├─ Home        account-wide · every venue listed, no filter
+│   ├─ equity · today PnL · Deposit / Withdraw / Transfer
+│   ├─ margin health
+│   ├─ balances by venue → Perps · Spot · xyz dex · flx dex … (drill-in)
+│   └─ open positions preview → Activity
+├─ Markets     ROUTE-scoped  /  /perp  /spot  /builders-perp  /builders-perp/$dex
+│   ├─ SegmentedControls  All | Perps | Spot | Builders      (navigates)
+│   ├─ Tag chips          perp categories | spot quotes | builder dexes
+│   ├─ search (grouped by type in All) · favorites
+│   └─ row tap → Market page (pushed, gets a history entry, hides bottom nav)
+│        ├─ header · price · stats strip · chart · Book | Trades | Position | Info
+│        ├─ market switcher sheet (search + scope switch, stays on page)
+│        └─ sticky Long/Short (Buy/Sell on spot) → Ticket sheet
+│              └─ sub-sheets: Leverage · Order type (+Advanced) · Auto close · Pay with
+└─ Activity    account-wide · Positions · Orders · TWAP · History · Funding
+    └─ position card → TP/SL sheet · Limit close · Close sheet</div>
+
+<h2>3 · Switching between All, Perps, Spot and Builders</h2>
+<ul>
+	<li><b>One switcher, in one place.</b> The top of Markets has <code>SegmentedControls size="xs" fullWidth</code>, and each item is a TanStack <code>&lt;Link&gt;</code>, so the URL stays the source of truth (<code>providers/exchange-scope.tsx</code>). The scope links in the nav drawer go away on mobile.</li>
+	<li><b>Second level is chips</b> (<code>Tag size="sm"</code>):
+		<ul>
+			<li>Perps: categories.</li>
+			<li>Spot: quote tokens.</li>
+			<li>Builders: dexes. A chip navigates to <code>/builders-perp/$dex</code>, and the drill-in header shows the dex name, collateral token and market count.</li>
+		</ul>
+	</li>
+	<li><b>All stays legible.</b> Every row carries a scope dot and a label (Perp / Spot / <code>xyz</code>). Search groups results by type.</li>
+	<li><b>Builder identity is everywhere.</b> The symbol keeps its prefix (<code>xyz:TSLA</code>), and a <code>Badge</code> shows "xyz · USDC" on the market page, ticket and position card. The ticket's Pay-with row says which dex's collateral it uses.</li>
+	<li><b>Home and Activity never change with route scope.</b> They're account-wide. Home lists every venue (Perps, Spot, each builder dex). Activity adds a local <code>Tag size="xs"</code> filter: All · Perps · Spot · Builders.</li>
+	<li><b>All gets a sort row, not a filter.</b> All has no sub-scope, so its chip row is Top volume · Gainers · Losers · New.</li>
+</ul>
+<div class="callout warn">
+	<p><b>Likely bugs, from reading the code. None reproduced yet (dev server is down), and #1 could be intentional:</b></p>
+	<ol>
+		<li>Picking a market on the <code>/</code> (All) route stores it under the <code>all</code> key even when the row is perp or spot (<code>mobile-markets-view.tsx:17-20</code>). The fix is to store it under the row's real scope.</li>
+		<li><code>mobileMarketOpen</code> is global (<code>use-global-settings-store.ts:61</code>), so a scope change silently swaps the market under an open page. The fix is to key the page by market and scope, which also gives the page a history entry.</li>
+		<li>Home's perps card depends on the selected market's collateral (<code>domain/trade/balances.ts:270-282</code>). The fix is to replace it with account-wide balances by venue.</li>
+		<li>Home shows a hardcoded "Cross Margin" badge (<code>mobile-account-view.tsx:142</code>). The fix is to remove it; margin mode belongs on each position.</li>
+	</ol>
+</div>
+
+<h2>4 · How each scope differs</h2>
+<table>
+	<tr><th></th><th>Perps</th><th>Spot</th><th>Builders (HIP-3)</th></tr>
+	<tr><td><b>List row</b></td><td>coin · symbol · <code>40x</code> badge · vol · price · 24h</td><td>coin · PAIR · vol · price · 24h</td><td>coin · <code>xyz:TSLA</code> · <code>10x</code> · dex label · price · 24h</td></tr>
+	<tr><td><b>Chips</b></td><td>All · Trending · New · DeFi · L1 · L2 · Meme (<code>config/markets.ts</code>)</td><td>quote tokens from data (USDC · USDH · USDT0 shown)</td><td>All dexes · xyz · flx · vntl …</td></tr>
+	<tr><td><b>Stats strip</b></td><td>Mark, Oracle, Funding/1h + countdown, OI, 24h vol</td><td>Price, 24h vol, Mkt cap</td><td>Perp set + dex / collateral in Info tab</td></tr>
+	<tr><td><b>CTA</b></td><td>Long / Short</td><td>Buy / Sell</td><td>Long / Short</td></tr>
+	<tr><td><b>Ticket rows</b></td><td>Leverage · Order type · Auto close · Pay with USDC</td><td>Order type · Pay with (quote). No leverage, TP/SL or reduce-only</td><td>Leverage · Order type · Auto close · Collateral (dex token) + "Fund dex" prompt · builder fee in summary</td></tr>
+	<tr><td><b>Order types</b></td><td>Market, Limit, Stop Market, Stop Limit, TWAP, Scale</td><td>Market, Limit, TWAP, Scale</td><td>Same as perps</td></tr>
+	<tr><td><b>Position card</b></td><td>Side badge + lev, Cross/Iso</td><td>Shown as balances, not positions</td><td>+ dex badge</td></tr>
+</table>
+
+<h2>5 · Element → primitive map</h2>
+<table>
+	<tr><th>Element</th><th>Use</th><th>Notes</th></tr>
+	<tr><td>Scope switcher</td><td><code>SegmentedControls size="xs" fullWidth</code></td><td>Items render as Links</td></tr>
+	<tr><td>Category / dex / filter chips</td><td><code>Tag size="sm"</code> (Markets), <code>Tag size="xs"</code> (Home/Activity filters)</td><td><code>selected</code> = filled inverse</td></tr>
+	<tr><td>Search</td><td><code>SearchInput</code></td><td>16px text in the field</td></tr>
+	<tr><td>Market list row</td><td>app <code>MobileMarketRow</code> (new)</td><td>t-xs symbol, t-2xs muted vol, <code>Badge size="xxs"</code> for leverage</td></tr>
+	<tr><td>Price header</td><td>app <code>MobileMarketHeader</code></td><td>price t-sm semibold, change t-2xs stacked under it</td></tr>
+	<tr><td>Stats strip</td><td>app <code>MetricCell</code> (exists)</td><td>horizontal scroll</td></tr>
+	<tr><td>Timeframes</td><td><code>Tabs variant="pills" size="xxs"</code></td><td>1m 5m 15m 1H 4H 1D</td></tr>
+	<tr><td>Book / Trades / Position / Info</td><td><code>Tabs variant="underline" size="xs"</code></td><td>counts via <code>BadgeCount</code></td></tr>
+	<tr><td>Long / Short, Buy / Sell</td><td><code>Button variant="filled" size="md"</code> + <code>className="bg-market-up"</code></td><td>see decision 3</td></tr>
+	<tr><td>Ticket + sub-sheets</td><td><code>Drawer side="bottom"</code> (exists, 85dvh cap)</td><td>today the ticket uses <code>AdaptiveModal</code>; see decision 4</td></tr>
+	<tr><td>Side switch in ticket</td><td><code>SegmentedControls size="xs" fullWidth</code></td><td>selected side tinted up/down</td></tr>
+	<tr><td>Amount / price / TP / SL</td><td><code>NumberInput</code></td><td>16px font, <code>inputMode="decimal"</code></td></tr>
+	<tr><td>Size % shortcuts</td><td><code>Button variant="outline" size="xs"</code> ×4</td><td>25 / 50 / 75 / Max</td></tr>
+	<tr><td>Ticket rows</td><td>app <code>MobileTicketRow</code> (exists)</td><td>label t-2xs muted · value t-xs · caret</td></tr>
+	<tr><td>Leverage</td><td><code>Slider</code> + <code>SegmentedControls</code> + <code>ButtonIcon</code></td><td>Cross | Isolated</td></tr>
+	<tr><td>Reduce-only / TP-SL switch</td><td><code>Toggle size="sm"</code></td><td></td></tr>
+	<tr><td>TIF</td><td><code>SegmentedControls size="xxs"</code></td><td>GTC · IOC · ALO</td></tr>
+	<tr><td>Summary rows</td><td>app <code>InfoRow</code></td><td>slippage is red only when it's over the limit</td></tr>
+	<tr><td>Equity / venue / position cards</td><td><code>Card</code></td><td>rows split with dividers, no mosaic</td></tr>
+	<tr><td>Margin health</td><td><code>ProgressIndicator</code></td><td>color changes at 50% and 80%</td></tr>
+	<tr><td>Side badge on positions</td><td><code>Badge tone="success|error" size="xs"</code></td><td>position cards only</td></tr>
+	<tr><td>Close / TP-SL / Limit close</td><td><code>Button variant="outline" size="xs"</code>, Close uses <code>intent="error"</code></td><td></td></tr>
+	<tr><td>Toasts</td><td><code>AlertGlobal</code></td><td>fills, errors</td></tr>
+</table>
+
+<h2>6 · Mobile foundations</h2>
+<table>
+	<tr><th>Role</th><th>Token</th><th>Size</th></tr>
+	<tr><td>Labels, captions, tab bar</td><td><code>text-3xs</code> / <code>text-2xs text-fg-muted</code></td><td>10 / 11px</td></tr>
+	<tr><td>Body, list rows, values</td><td><code>text-xs</code></td><td>12px</td></tr>
+	<tr><td>Screen titles, market price</td><td><code>text-sm font-semibold</code></td><td>14px</td></tr>
+	<tr><td>Inputs (stops iOS zoom)</td><td><code>text-base</code></td><td>16px</td></tr>
+	<tr><td>Home equity: the only "big" number</td><td><code>text-lg</code></td><td>20px</td></tr>
+	<tr><td>Ticket amount</td><td>16px input, same as every other input</td><td>16px</td></tr>
+	<tr><td>Gutters / list row / ticket row</td><td><code>px-4</code> / <code>min-h-14</code> / <code>min-h-11</code></td><td>16 / 56 / 44px</td></tr>
+	<tr><td>Radius</td><td><code>rounded-xs</code> (controls), <code>rounded-16</code> tags, <code>rounded-24</code> sheet top</td><td>4 / 8 / 12px</td></tr>
+	<tr><td>Page / card / sheet</td><td><code>bg-background</code> / <code>bg-surface</code> / <code>bg-overlay</code></td><td></td></tr>
+	<tr><td>Up / down</td><td><code>text-market-up</code> / <code>text-market-down</code></td><td></td></tr>
+	<tr><td>Scope dot</td><td><code>bg-scope-perp</code> / <code>-spot</code> / <code>-builders</code></td><td>6px dot only, never fills</td></tr>
+</table>
+
+<h2>7 · Decisions for you</h2>
+<ol>
+	<li><b>Ticket amount size.</b> Built as a plain 16px input, the same as every other field. Phantom uses a huge display number. I'm recommending we keep 16px; bumping only the amount to <code>text-lg</code> is the one place size would buy clarity.</li>
+	<li><b>Review step.</b> I'm recommending no separate review screen. The Summary expands inline and one tap submits, same as today. If you want a guard, a "Confirm before submit" setting could add a review sheet for market orders.</li>
+	<li><b>Long button color.</b> <code>Button</code> has no success intent. Either use a <code>className="bg-market-up"</code> override per call site (shown in the designs), or add <code>intent="long|short"</code> to the package. I'd add the intent, since it's used in 6+ places.</li>
+	<li><b>Bottom sheet primitive.</b> <code>Drawer side="bottom"</code> already exists, with swipe to dismiss. It's missing a grabber, stacked second-level sheets with their own scrim, and keyboard-aware positioning. I'd add those to <code>packages/ui</code> rather than build them app-side.</li>
+	<li><b>Small touch targets.</b> <code>Button xs</code> is about 26px, <code>Tag sm</code> 22px and book rows 16px, all under the 44px iOS guideline. I'm recommending we keep the visual size and add an invisible hit area (<code>before:absolute before:-inset-2</code>) rather than inflate the controls.</li>
+	<li><b>All-scope list.</b> One mixed list with scope tags (shown), or grouped sections like search? I'd use the mixed list for browsing and groups only for search.</li>
+</ol>
+
+<h2>8 · Package changes needed (<code>packages/ui</code>)</h2>
+<p>These are the gaps the screen builds ran into. Everything else maps to an existing export.</p>
+<table>
+	<tr><th>Change</th><th>Why</th></tr>
+	<tr><td><code>Drawer side="bottom"</code>: grabber, stacked levels with their own scrim, keyboard inset</td><td>Ticket sub-sheets, close sheet, market switcher</td></tr>
+	<tr><td><code>Button intent="long|short"</code> (or a className convention)</td><td>Long/Short, Buy/Sell CTAs</td></tr>
+	<tr><td><code>SearchInput</code> 16px size</td><td>Tops out at 14px today, so iOS zooms on focus</td></tr>
+	<tr><td><code>Slider</code> marks / tick labels</td><td>Leverage 1x · 10x · 20x · 40x</td></tr>
+	<tr><td><code>ProgressIndicator</code> tone</td><td>Margin health goes amber, then red</td></tr>
+	<tr><td><code>BadgeDot</code> scope tones (perp / spot / builders)</td><td>Scope dot on mixed All rows</td></tr>
+	<tr><td>Depth-fill token (market up/down at ~12%)</td><td><code>-soft</code> tokens are invisible as book depth bars in light mode</td></tr>
+	<tr><td><b>Bug:</b> filled <code>Button</code> disabled label is invisible</td><td><code>data-disabled:text-fg-disabled</code> on <code>bg-fill-disabled</code>, and both tokens are <code>#0011661a</code> (light) / <code>#ffffff1f</code> (dark). Use <code>text-fg-muted</code> or a dedicated disabled-on-fill token (<code>button.tsx:43-61</code>)</td></tr>
+	<tr><td>Hit-area utility for xs controls</td><td>Decision 5</td></tr>
+</table>
+<h3>Data the designs assume but nobody has verified</h3>
+<ul>
+	<li>Spot market cap, the Info tab's oracle source and market hours, today's PnL on Home, and Top movers. The current hooks may not expose these.</li>
+	<li>"No TP/SL on spot" is inferred from the ticket's capability flags, not traced.</li>
+	<li>Builder dex names and collateral (xyz / flx / vntl / km, USDH, USDE) and all prices are placeholders.</li>
+</ul>
+
+<h2>9 · Build order (each slice ends with 390px screenshots, light and dark)</h2>
+<ol>
+	<li><b>Markets + scope.</b> Switcher as Links, second-level chips, builder drill-in, mixed All rows, and fixes for bugs 1 and 2.</li>
+	<li><b>Market page.</b> History entry, cleaner chart (no OHLC overlap, quieter volume), stats strip, tabs, tapping the book opens the matching side, market switcher sheet.</li>
+	<li><b>Bottom sheet upgrades.</b> Grabber, stacked levels and keyboard inset on the existing <code>Drawer side="bottom"</code>.</li>
+	<li><b>Ticket v2.</b> Row-based ticket, sub-sheets, 16px inputs, slippage color fix, builder collateral row and fund prompt. Stays on the shared <code>use-trade-ticket</code> store.</li>
+	<li><b>Home.</b> Account-wide equity, health meter, balances by venue, fixes for bugs 3 and 4.</li>
+	<li><b>Activity.</b> Filter chips, tighter position cards, close sheet.</li>
+</ol>
+
+<div class="callout warn">
+	<p><b>Not done: screenshots of today's app.</b> The dev server won't start. <code>node_modules</code> is out of date, and <code>pnpm install</code> is blocked by the minimum-release-age policy because <code>viem@2.57.19</code> was published inside the cutoff. I didn't touch the lockfile or the policy. Once deps install, slice 1 starts by capturing the current screens for comparison.</p>
+</div>
+
+</main>
+<script src="gallery.js"></script>
+</body>
+</html>

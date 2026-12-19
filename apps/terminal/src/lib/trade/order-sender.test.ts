@@ -1074,7 +1074,7 @@ describe("order sender holding a market after a partial result", () => {
 		vi.setSystemTime(Date.now() + PAST_EXPIRY_MS);
 		expect(await tabB.sender.submit(signerFor(venue), scale(["90", "92"]))).toMatchObject({ kind: "blocked" });
 		releaseReply();
-		expect(reportSubmit(await pressA)).toEqual({ ok: true, outcome: "filled" });
+		expect(reportSubmit(await pressA)).toEqual({ ok: true, outcome: "filled", fillPx: "90" });
 		const again = await tabB.sender.submit(signerFor(venue), scale(["90", "92"]));
 		expect(venue.state.placedLegs).toBe(2);
 		expect(reportSubmit(again)).toMatchObject({
