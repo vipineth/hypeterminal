@@ -111,7 +111,7 @@ describe("retry and cancel on an unconfirmed order", () => {
 		const requestKey = await sendUnconfirmed(hook);
 		const result = await settle(hook.retryRequest(requestKey));
 		net.venue.deliverInTransit();
-		expect(result).toEqual({ ok: true, outcome: "filled", fillPx: "90" });
+		expect(result).toEqual({ ok: true, outcome: "filled", avgPx: "90" });
 		expect(new Set(net.venue.exchangeRequests).size).toBe(1);
 		expect(net.venue.state.placedLegs).toBe(1);
 	});
@@ -175,7 +175,7 @@ describe("retry and cancel on an unconfirmed order", () => {
 			lookup: { kind: "order", statuses: [{ status: "unknownOid" }] },
 		});
 		const next = await settle(hook.submitPlan(MARKET_BUY));
-		expect(next).toEqual({ ok: true, outcome: "filled", fillPx: "90" });
+		expect(next).toEqual({ ok: true, outcome: "filled", avgPx: "90" });
 	});
 
 	it("gives a request that blocks a press in another tab its own row, with Dismiss once it is past expiry", async () => {

@@ -7,6 +7,7 @@ import { useConnection } from "wagmi";
 import { TimeTicker } from "@/components/ui/time-ticker";
 import { HL_ALL_DEXS } from "@/config/app";
 import { getAvgPrice } from "@/domain/market";
+import { getCoinAssetId } from "@/domain/market/model";
 import { type ActivityFilter, matchesActivityFilter } from "@/domain/trade/activity-filter";
 import { cn } from "@/lib/cn";
 import { formatDuration, formatNumber, formatPrice } from "@/lib/format";
@@ -98,7 +99,7 @@ export function MobileTwapTab({ filter = "all", onFilterChange, className }: Pro
 										titleMeta={joinRowParts([t`TWAP ${sideLabel}`, state.reduceOnly && t`Reduce only`])}
 										subtitle={
 											<>
-												{joinRowParts([getActivityVenueLabel(market, false), executed])}
+												{joinRowParts([getActivityVenueLabel(state.coin, market, false), executed])}
 												{" · "}
 												<TimeTicker
 													startTime={state.timestamp}
@@ -122,7 +123,7 @@ export function MobileTwapTab({ filter = "all", onFilterChange, className }: Pro
 												aria-label={t`Cancel ${name} TWAP`}
 												disabled={isCancelling}
 												onClick={() => {
-													const assetId = market?.assetId;
+													const assetId = getCoinAssetId(markets, state.coin);
 													if (typeof assetId !== "number") return;
 													cancelTwap({ a: assetId, t: twapId });
 												}}

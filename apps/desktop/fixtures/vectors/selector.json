@@ -1,0 +1,133 @@
+{
+	"categoryMapping": {
+		"AAVE": [
+			"defi"
+		],
+		"ADA": [
+			"layer1"
+		],
+		"APT": [
+			"layer1",
+			"new"
+		],
+		"ARB": [
+			"layer2",
+			"defi"
+		],
+		"ATOM": [
+			"layer1"
+		],
+		"AVAX": [
+			"layer1"
+		],
+		"BASE": [
+			"layer2",
+			"new"
+		],
+		"BONK": [
+			"meme"
+		],
+		"BTC": [
+			"layer1",
+			"trending"
+		],
+		"CRV": [
+			"defi"
+		],
+		"DOGE": [
+			"meme",
+			"trending"
+		],
+		"DOT": [
+			"layer1"
+		],
+		"ETH": [
+			"layer1",
+			"defi",
+			"trending"
+		],
+		"FLOKI": [
+			"meme"
+		],
+		"LINK": [
+			"defi"
+		],
+		"MATIC": [
+			"layer2"
+		],
+		"MKR": [
+			"defi"
+		],
+		"NEAR": [
+			"layer1"
+		],
+		"OP": [
+			"layer2",
+			"defi"
+		],
+		"PEPE": [
+			"meme",
+			"trending"
+		],
+		"SEI": [
+			"layer1",
+			"new"
+		],
+		"SHIB": [
+			"meme"
+		],
+		"SNX": [
+			"defi"
+		],
+		"SOL": [
+			"layer1",
+			"trending"
+		],
+		"SUI": [
+			"layer1",
+			"new"
+		],
+		"UNI": [
+			"defi"
+		],
+		"WIF": [
+			"meme",
+			"new"
+		]
+	},
+	"defaultFavorites": [
+		"BTC",
+		"ETH",
+		"HYPE"
+	],
+	"perpCategories": [
+		{
+			"label": "All",
+			"value": "all"
+		},
+		{
+			"label": "Trending",
+			"value": "trending"
+		},
+		{
+			"label": "New",
+			"value": "new"
+		},
+		{
+			"label": "DeFi",
+			"value": "defi"
+		},
+		{
+			"label": "L1",
+			"value": "layer1"
+		},
+		{
+			"label": "L2",
+			"value": "layer2"
+		},
+		{
+			"label": "Meme",
+			"value": "meme"
+		}
+	]
+}

@@ -31,10 +31,12 @@ import type { Hold, PendingRequest } from "@/lib/trade/pending-requests";
 export type OrderOutcome = "filled" | "partiallyFilled" | "resting" | "triggerSet" | "twapStarted";
 
 export type OrderResult =
-	| { ok: true; outcome: OrderOutcome; detail?: string; fillPx?: string }
+	| PlacedResult
 	| { ok: false; status: "failed" | "unknown" | "canceled"; error: string }
 	| { ok: false; status: "notSent"; error: string; unreadable?: UnreadableSlot }
 	| { ok: false; status: "unsettled"; error: string; requestKey: string; canDismiss: boolean; resends: string };
+
+type PlacedResult = { ok: true; outcome: OrderOutcome; detail?: string; avgPx?: string };
 
 export type UnreadableSlot = { slot: string; raw: string };
 
@@ -44,6 +46,10 @@ const UNNAMED_LEG: PlanLeg = { role: "order", price: "" };
 
 function failed(error: string): OrderResult {
 	return { ok: false, status: "failed", error };
+}
+
+function canceled(error: string): OrderResult {
+	return { ok: false, status: "canceled", error };
 }
 
 function unknown(error: string): OrderResult {
@@ -90,18 +96,30 @@ function summarizeLegStates(states: LegState[], legs: PlanLeg[], sizes: string[]
 	const reasons = new Set(states.map((state) => (state.status === "rejected" ? state.reason : undefined)));
 	const [onlyReason] = reasons;
 	if (reasons.size === 1 && onlyReason) return failed(onlyReason);
-	return failed(describeLegStates(states, legs, sizes));
+	const marketSettled = states.every((state) => state.status === "canceled" && state.cause === "marketSettled");
+	const description = describeLegStates(states, legs, sizes);
+	return marketSettled ? canceled(description) : failed(description);
 }
 
-function summarizePlaced(states: LegState[], legs: PlanLeg[], sizes: string[]): OrderResult {
-	const result = summarizePlacedOutcomes(states, legs);
+function summarizePlaced(states: LegState[], legs: PlanLeg[], sizes: string[]): PlacedResult {
+	const result = { ...summarizePlacedOutcomes(states, legs), avgPx: soleFillPrice(states, legs) };
 	const shortFills = states.flatMap((state, index) => {
 		const short = describeShortFill(getLegName(legs[index] ?? UNNAMED_LEG, index), state, sizes[index]);
 		return short ? [short] : [];
 	});
-	if (!result.ok || shortFills.length === 0) return result;
+	if (shortFills.length === 0) return result;
 	const detail = [result.detail, ...shortFills].filter(Boolean).join(". ");
 	return { ...result, outcome: "partiallyFilled", detail };
+}
+
+function soleFillPrice(states: LegState[], legs: PlanLeg[]): string | undefined {
+	const entries = states.filter((_, index) => {
+		const role = (legs[index] ?? UNNAMED_LEG).role;
+		return role !== "takeProfit" && role !== "stopLoss";
+	});
+	const [only] = entries;
+	if (entries.length !== 1 || only.status !== "placed" || only.outcome !== "filled") return undefined;
+	return only.avgPx;
 }
 
 function describeShortFill(name: string, state: LegState, size: string | undefined): string | null {
@@ -113,17 +131,15 @@ function describeShortFill(name: string, state: LegState, size: string | undefin
 	return t`${name} partially filled: ${state.filledSz} of ${size}, ${rest} not filled`;
 }
 
-function summarizePlacedOutcomes(states: LegState[], legs: PlanLeg[]): OrderResult {
+function summarizePlacedOutcomes(states: LegState[], legs: PlanLeg[]): PlacedResult {
 	const outcomes = states.flatMap((state, index) => {
 		const role = (legs[index] ?? UNNAMED_LEG).role;
 		const isChild = role === "takeProfit" || role === "stopLoss";
 		return state.status === "placed" && !isChild ? [state.outcome] : [];
 	});
 	const [first] = outcomes;
-	const primary = states[0]?.status === "placed" ? states[0] : undefined;
-	if (outcomes.every((outcome) => outcome === first)) {
-		return { ok: true, outcome: first ?? primary?.outcome ?? "resting", fillPx: primary?.avgPx };
-	}
+	const primary = states[0]?.status === "placed" ? states[0].outcome : "resting";
+	if (outcomes.every((outcome) => outcome === first)) return { ok: true, outcome: first ?? primary };
 	const filled = outcomes.filter((outcome) => outcome === "filled").length;
 	const resting = outcomes.length - filled;
 	const total = outcomes.length;
@@ -151,7 +167,7 @@ function describeLegState(leg: PlanLeg, index: number, state: LegState, size: st
 		case "rejected":
 			return state.reason ? t`${name} rejected: ${state.reason}` : t`${name} rejected`;
 		case "canceled":
-			return t`${name} canceled`;
+			return state.cause === "marketSettled" ? t`${name} canceled: Market settled` : t`${name} canceled`;
 		case "missing":
 			return t`${name} not found on the exchange`;
 	}

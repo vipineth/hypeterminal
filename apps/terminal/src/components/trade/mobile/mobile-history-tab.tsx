@@ -6,6 +6,8 @@ import { Skeleton } from "boneyard-js/react";
 import { type ReactNode, useState } from "react";
 import { useConnection } from "wagmi";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { getCoinDecimals } from "@/domain/market/model";
+import { parseOutcomeCoin } from "@/domain/market/outcome-coin";
 import { type ActivityFilter, matchesActivityFilter } from "@/domain/trade/activity-filter";
 import { groupFillsByDay, isRealizingFill } from "@/domain/trade/fill-days";
 import { getValueTone } from "@/domain/trade/position-view";
@@ -153,7 +155,7 @@ function FillsHistory({ filter, onFilterChange, trailing, className }: FillsHist
 									const showsPnl = isRealizingFill(fill, market?.kind);
 									const notional = Big(fill.px).times(fill.sz).toString();
 									const fee = formatFee(fill.fee, fill.feeToken);
-									const sizeAndPrice = formatSizeAtPrice(fill.sz, fill.px, market);
+									const sizeAndPrice = formatSizeAtPrice(fill.sz, fill.px, getCoinDecimals(markets, fill.coin));
 
 									return (
 										<ListRow
@@ -162,7 +164,7 @@ function FillsHistory({ filter, onFilterChange, trailing, className }: FillsHist
 											title={name}
 											titleMeta={fill.liquidation ? t`Liquidated` : fill.dir}
 											subtitle={joinRowParts([
-												getActivityVenueLabel(market, true),
+												getActivityVenueLabel(fill.coin, market, true),
 												sizeAndPrice,
 												formatTime(fill.time, { hour: "2-digit", minute: "2-digit", hour12: false }),
 											])}
@@ -173,7 +175,7 @@ function FillsHistory({ filter, onFilterChange, trailing, className }: FillsHist
 											}
 											valueTone={showsPnl ? getValueTone(fill.closedPnl) : undefined}
 											valueSub={t`Fee ${fee}`}
-											onClick={() => setSelectedMarket(scope, fill.coin)}
+											onClick={parseOutcomeCoin(fill.coin) ? undefined : () => setSelectedMarket(scope, fill.coin)}
 											aria-label={t`Switch to ${name} market`}
 										/>
 									);

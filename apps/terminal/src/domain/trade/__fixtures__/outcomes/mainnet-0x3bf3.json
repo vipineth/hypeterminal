@@ -1,0 +1,183 @@
+{
+	"network": "mainnet",
+	"user": "0x3bf39e4677efb07a775437b5e4bd6acf12906858",
+	"capturedAt": "2026-11-21T15:32:52.773585+00:00",
+	"spot": {
+		"balances": [
+			{
+				"coin": "USDC",
+				"token": 0,
+				"total": "1781.41206631",
+				"hold": "1781.3153",
+				"entryNtl": "0.0"
+			},
+			{
+				"coin": "HYPE",
+				"token": 150,
+				"total": "1.00362731",
+				"hold": "0.0",
+				"entryNtl": "91.24678414"
+			},
+			{
+				"coin": "+14880",
+				"total": "325.0",
+				"hold": "325.0",
+				"entryNtl": "49.29275"
+			},
+			{
+				"coin": "+393890",
+				"total": "110.0",
+				"hold": "110.0",
+				"entryNtl": "92.6387"
+			},
+			{
+				"coin": "+199900",
+				"total": "53.0",
+				"hold": "53.0",
+				"entryNtl": "47.61251552"
+			},
+			{
+				"coin": "+373130",
+				"total": "612.0",
+				"hold": "493.0",
+				"entryNtl": "134.34584897"
+			}
+		]
+	},
+	"outcomeMeta": {
+		"outcomes": [
+			{
+				"outcome": 1488,
+				"name": "template:sportsTournamentParticipant",
+				"description": "participant:Buffalo Bills",
+				"sideSpecs": [
+					{
+						"name": "Yes"
+					},
+					{
+						"name": "No"
+					}
+				],
+				"quoteToken": "USDC",
+				"venue": "out",
+				"deployerFeeScale": "1.0"
+			},
+			{
+				"outcome": 37313,
+				"name": "template:sportsContestDraw2",
+				"description": "",
+				"sideSpecs": [
+					{
+						"name": "Yes"
+					},
+					{
+						"name": "No"
+					}
+				],
+				"quoteToken": "USDC",
+				"venue": "out",
+				"deployerFeeScale": "1.0"
+			},
+			{
+				"outcome": 19990,
+				"name": "template:policyRateIncrease",
+				"description": "",
+				"sideSpecs": [
+					{
+						"name": "Yes"
+					},
+					{
+						"name": "No"
+					}
+				],
+				"quoteToken": "USDC",
+				"venue": "out",
+				"deployerFeeScale": "1.0"
+			},
+			{
+				"outcome": 39389,
+				"name": "template:sportsContestWinner",
+				"description": "competition:NFL|contestType:Match|countedPlay:the full game including overtime|officialSource:National Football League (NFL)|participantA:Chicago Bears|participantB:New Orleans Saints|resolutionDeadline:20270222-1800|scheduledStart:20261122-1800|season:2026/27|shortNameA:CHI|shortNameB:NO|sport:Football|stage:Regular Season",
+				"sideSpecs": [
+					{
+						"name": "template:{shortNameA}"
+					},
+					{
+						"name": "template:{shortNameB}"
+					}
+				],
+				"quoteToken": "USDC",
+				"venue": "out",
+				"deployerFeeScale": "1.0"
+			}
+		],
+		"questions": [
+			{
+				"question": 200,
+				"name": "template:sportsTournamentWinner",
+				"description": "competition:USA National Football League (NFL)|officialSource:USA National Football League (NFL)|resolutionDeadline:20270221-1200|season:2027|sport:football",
+				"fallbackOutcome": 1486,
+				"namedOutcomes": [1487, 1488, 1489, 1490, 1491, 1492],
+				"settledNamedOutcomes": []
+			},
+			{
+				"question": 545,
+				"name": "template:policyRateDecision",
+				"description": "decisionDeadline:20270127-1900|decisionLabel:December 2026|institution:Federal Open Market Committee|officialSource:Federal Open Market Committee|policyMeasure:the upper bound of the target range for the federal funds rate|scheduledDecision:20261209-1900",
+				"fallbackOutcome": 19987,
+				"namedOutcomes": [19988, 19989, 19990],
+				"settledNamedOutcomes": []
+			},
+			{
+				"question": 659,
+				"name": "template:sportsContestResult",
+				"description": "competition:English Premier League|contestType:Match|countedPlay:regulation time, 90 minutes plus stoppage time|officialSource:English Premier League|participantA:Liverpool|participantB:Manchester United|resolutionDeadline:20270222-1630|scheduledStart:20261122-1630|season:2026/27|sport:Soccer|stage:Matchday 11",
+				"fallbackOutcome": 37311,
+				"namedOutcomes": [37312, 37313, 37314],
+				"settledNamedOutcomes": []
+			}
+		]
+	},
+	"settledOutcomes": [
+		{
+			"spec": {
+				"outcome": 23693,
+				"name": "template:binaryPrice",
+				"description": "perp:ETH|priceDescription:ETH-USDC perp mark|seconds:60|threshold:2251.2|time:20261102-2015",
+				"sideSpecs": [
+					{
+						"name": "template:Yes"
+					},
+					{
+						"name": "template:No"
+					}
+				],
+				"quoteToken": "USDC",
+				"venue": "out",
+				"deployerFeeScale": "1.0"
+			},
+			"settleFraction": "0.0",
+			"details": "template"
+		},
+		{
+			"spec": {
+				"outcome": 19993,
+				"name": "template:binaryPrice",
+				"description": "perp:HYPE|priceDescription:HYPE-USDC perp mark|seconds:60|threshold:79.26|time:20261029-0930",
+				"sideSpecs": [
+					{
+						"name": "template:Yes"
+					},
+					{
+						"name": "template:No"
+					}
+				],
+				"quoteToken": "USDC",
+				"venue": "out",
+				"deployerFeeScale": "1.0"
+			},
+			"settleFraction": "0.0",
+			"details": "template"
+		}
+	]
+}

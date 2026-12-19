@@ -8,6 +8,7 @@ const kindToFilter: Record<Market["kind"], ActivityFilter> = {
 	perp: "perp",
 	spot: "spot",
 	builderPerp: "builders",
+	outcome: "all",
 };
 
 export function matchesActivityFilter(market: Market | undefined, filter: ActivityFilter): boolean {

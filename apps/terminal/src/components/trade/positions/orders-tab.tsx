@@ -14,10 +14,12 @@ import { useState } from "react";
 import { useConnection } from "wagmi";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { FALLBACK_VALUE_PLACEHOLDER, HL_ALL_DEXS } from "@/config/app";
+import { getCoinAssetId, getCoinDecimals } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice, formatToken, formatUSD } from "@/lib/format";
 import { useExchange, useMarkets, useSubscription } from "@/lib/hyperliquid";
 import {
+	getOrderCancels,
 	getOrderTypeConfig,
 	getOrderValue,
 	isClosePositionOrder,
@@ -109,14 +111,8 @@ export function OrdersTab() {
 		const fresh = ordersToCancel.filter((order) => !cancellingOids.has(order.oid));
 		if (fresh.length === 0) return;
 
-		const cancels = fresh.reduce<{ a: number; o: number }[]>((acc, order) => {
-			const assetId = markets.getMarket(order.coin)?.assetId;
-			if (typeof assetId !== "number") return acc;
-			acc.push({ a: assetId, o: order.oid });
-			return acc;
-		}, []);
-
-		if (cancels.length === 0) return;
+		const cancels = getOrderCancels(fresh, markets);
+		if (!cancels) return;
 
 		const oids = fresh.map((order) => order.oid);
 		setCancellingOids((prev) => {
@@ -162,17 +158,19 @@ export function OrdersTab() {
 		handleCancel(ordersToCancel, "row");
 	}
 
+	const selectedOrders = openOrders.filter((order) => validSelectedIds.has(order.oid));
+
 	function handleCancelSelected() {
-		const ordersToCancel = openOrders.filter((order) => validSelectedIds.has(order.oid));
-		handleCancel(ordersToCancel, "selected");
+		handleCancel(selectedOrders, "selected");
 	}
 
 	function handleCancelAll() {
 		handleCancel(openOrders, "all");
 	}
 
-	const disableCancelSelected = pendingScopes.has("selected") || selectedCount === 0;
-	const disableCancelAll = pendingScopes.has("all") || openOrders.length === 0;
+	const disableCancelSelected =
+		pendingScopes.has("selected") || selectedCount === 0 || !getOrderCancels(selectedOrders, markets);
+	const disableCancelAll = pendingScopes.has("all") || openOrders.length === 0 || !getOrderCancels(openOrders, markets);
 	const actionError = cancelError?.message;
 
 	function renderPlaceholder() {
@@ -281,14 +279,16 @@ export function OrdersTab() {
 							</TableHeader>
 							<TableBody className={positionsPanelTableBodyClass}>
 								{openOrders.map((order, i) => {
+									const decimals = getCoinDecimals(markets, order.coin);
 									return (
 										<OrderRow
 											key={order.oid}
 											order={order}
-											szDecimals={markets.getMarket(order.coin)?.szDecimals}
-											priceDecimals={markets.getMarket(order.coin)?.priceDecimals}
+											szDecimals={decimals?.szDecimals}
+											priceDecimals={decimals?.priceDecimals}
 											isSelected={validSelectedIds.has(order.oid)}
 											isCancelling={cancellingOids.has(order.oid)}
+											canCancel={getCoinAssetId(markets, order.coin) !== undefined}
 											isEven={i % 2 === 1}
 											onToggle={handleToggleOrder}
 											onCancel={handleCancelRow}
@@ -312,6 +312,7 @@ interface OrderRowProps {
 	priceDecimals: number | undefined;
 	isSelected: boolean;
 	isCancelling: boolean;
+	canCancel: boolean;
 	isEven: boolean;
 	onToggle: (orderId: number, value: boolean | "indeterminate") => void;
 	onCancel: (orders: OpenOrder[]) => void;
@@ -324,6 +325,7 @@ function OrderRow({
 	priceDecimals,
 	isSelected,
 	isCancelling,
+	canCancel,
 	isEven,
 	onToggle,
 	onCancel,
@@ -397,7 +399,7 @@ function OrderRow({
 					size="sm"
 					aria-label={t`Cancel order`}
 					onClick={() => onCancel([order])}
-					disabled={isCancelling}
+					disabled={isCancelling || !canCancel}
 				>
 					{isCancelling ? t`Canceling...` : t`Cancel`}
 				</Button>

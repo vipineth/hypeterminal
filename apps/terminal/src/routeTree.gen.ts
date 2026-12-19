@@ -12,7 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as BuildersPerpRouteImport } from './routes/builders-perp'
-import { Route as MobileAgentSyncRouteImport } from './routes/mobile-agent-sync'
+import { Route as LinkRouteImport } from './routes/link'
 import { Route as PerpRouteImport } from './routes/perp'
 import { Route as SpotRouteImport } from './routes/spot'
 import { Route as BuildersPerpIndexRouteImport } from './routes/builders-perp.index'
@@ -33,9 +33,9 @@ const BuildersPerpRoute = BuildersPerpRouteImport.update({
   path: '/builders-perp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MobileAgentSyncRoute = MobileAgentSyncRouteImport.update({
-  id: '/mobile-agent-sync',
-  path: '/mobile-agent-sync',
+const LinkRoute = LinkRouteImport.update({
+  id: '/link',
+  path: '/link',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PerpRoute = PerpRouteImport.update({
@@ -63,7 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/builders-perp': typeof BuildersPerpRouteWithChildren
-  '/mobile-agent-sync': typeof MobileAgentSyncRoute
+  '/link': typeof LinkRoute
   '/perp': typeof PerpRoute
   '/spot': typeof SpotRoute
   '/builders-perp/$dex': typeof BuildersPerpDexRoute
@@ -72,7 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
-  '/mobile-agent-sync': typeof MobileAgentSyncRoute
+  '/link': typeof LinkRoute
   '/perp': typeof PerpRoute
   '/spot': typeof SpotRoute
   '/builders-perp/$dex': typeof BuildersPerpDexRoute
@@ -83,7 +83,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/builders-perp': typeof BuildersPerpRouteWithChildren
-  '/mobile-agent-sync': typeof MobileAgentSyncRoute
+  '/link': typeof LinkRoute
   '/perp': typeof PerpRoute
   '/spot': typeof SpotRoute
   '/builders-perp/$dex': typeof BuildersPerpDexRoute
@@ -95,7 +95,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/builders-perp'
-    | '/mobile-agent-sync'
+    | '/link'
     | '/perp'
     | '/spot'
     | '/builders-perp/$dex'
@@ -104,7 +104,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
-    | '/mobile-agent-sync'
+    | '/link'
     | '/perp'
     | '/spot'
     | '/builders-perp/$dex'
@@ -114,7 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/builders-perp'
-    | '/mobile-agent-sync'
+    | '/link'
     | '/perp'
     | '/spot'
     | '/builders-perp/$dex'
@@ -125,7 +125,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   BuildersPerpRoute: typeof BuildersPerpRouteWithChildren
-  MobileAgentSyncRoute: typeof MobileAgentSyncRoute
+  LinkRoute: typeof LinkRoute
   PerpRoute: typeof PerpRoute
   SpotRoute: typeof SpotRoute
 }
@@ -153,11 +153,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuildersPerpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mobile-agent-sync': {
-      id: '/mobile-agent-sync'
-      path: '/mobile-agent-sync'
-      fullPath: '/mobile-agent-sync'
-      preLoaderRoute: typeof MobileAgentSyncRouteImport
+    '/link': {
+      id: '/link'
+      path: '/link'
+      fullPath: '/link'
+      preLoaderRoute: typeof LinkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/perp': {
@@ -209,7 +209,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   BuildersPerpRoute: BuildersPerpRouteWithChildren,
-  MobileAgentSyncRoute: MobileAgentSyncRoute,
+  LinkRoute: LinkRoute,
   PerpRoute: PerpRoute,
   SpotRoute: SpotRoute,
 }

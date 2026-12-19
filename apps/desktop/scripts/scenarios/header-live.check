@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Reads header-live.replies: the market-price labels sampled 500 ms apart. Fails unless the mark
+changed between some pair of samples 2 s apart; prints how often the label changed."""
+import json
+import sys
+
+labels = []
+for line in open(sys.argv[1]):
+    reply = json.loads(line)
+    for element in reply.get("elements", []):
+        labels.append(element["label"])
+pairs = [(a, b) for a, b in zip(labels, labels[4:])]
+changes = sum(a != b for a, b in zip(labels, labels[1:]))
+seconds = (len(labels) - 1) * 0.5
+print(f"header-live: {len(labels)} samples, {changes} label changes in {seconds:.1f} s "
+      f"({changes / seconds:.2f}/s), {sum(a != b for a, b in pairs)}/{len(pairs)} 2 s pairs differ: "
+      f"{labels[0]} .. {labels[-1]}")
+if len(labels) != 61 or not any(a != b for a, b in pairs):
+    sys.exit("header-live: the mark did not change")

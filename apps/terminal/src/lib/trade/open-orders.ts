@@ -1,9 +1,11 @@
-import type { FrontendOpenOrdersResponse } from "@nktkas/hyperliquid";
+import type { CancelParameters, FrontendOpenOrdersResponse } from "@nktkas/hyperliquid";
 import { OPEN_ORDER_TYPE_PREFIXES } from "@/config/trade";
-import type { MarketKind } from "@/lib/hyperliquid/markets";
+import { getCoinAssetId, type MarketModel } from "@/domain/market/model";
 import { toBig } from "@/lib/trade/numbers";
 
 export type OpenOrder = FrontendOpenOrdersResponse[number];
+
+type OrderCancel = CancelParameters["cancels"][number];
 
 export type OrderSide = OpenOrder["side"];
 
@@ -39,9 +41,17 @@ export function getOrderValue(order: OpenOrder): number | null {
 	return limitPx.times(origSz).toNumber();
 }
 
-export function getSideLabel(side: OrderSide, kind?: MarketKind): string {
-	if (kind === "spot") return side === "B" ? "buy" : "sell";
-	return side === "B" ? "long" : "short";
+export function getOrderCancels(
+	orders: readonly Pick<OpenOrder, "coin" | "oid">[],
+	model: MarketModel,
+): OrderCancel[] | null {
+	const cancels: OrderCancel[] = [];
+	for (const order of orders) {
+		const assetId = getCoinAssetId(model, order.coin);
+		if (assetId === undefined) return null;
+		cancels.push({ a: assetId, o: order.oid });
+	}
+	return cancels;
 }
 
 export function buildTpSlOrdersByCoin(orders: readonly OpenOrder[]): Map<string, TpSlOrderInfo> {

@@ -12,7 +12,7 @@ import { priceStep, priceWithin, sizeForNotional } from "./assert";
 export interface PlanMarket {
 	assetId: number;
 	szDecimals: number;
-	kind: MarketKind;
+	kind: Exclude<MarketKind, "outcome">;
 	markPx: string;
 	market: ListedMarket;
 }
@@ -128,6 +128,7 @@ export function twapPlan(market: PlanMarket, side: Side, size: string): TwapPlan
 		market: market.market,
 		side,
 		sizeValue: size,
+		markPx: market.markPx,
 		reduceOnly: false,
 		minutes: TWAP_MINUTES,
 		randomize: false,

@@ -1,0 +1,46 @@
+[package]
+name = "ht-desktop"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+# Read by scripts/bundle.sh. The minimum macOS matches the Metal shaders GPUI compiles
+# (`-mmacosx-version-min=12.0` in gpui_platform_apple's build script).
+[package.metadata.bundle]
+name = "HypeTerminal"
+identifier = "xyz.hypeterminal.desktop"
+category = "public.app-category.finance"
+minimum-system-version = "12.0"
+icon = "../../../terminal/public/icon.svg"
+
+[[bin]]
+name = "hypeterminal"
+path = "src/main.rs"
+
+[features]
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+dirs = "6"
+getrandom = "0.3"
+gpui-kit.workspace = true
+ht-core.workspace = true
+ht-hl = { path = "../ht-hl" }
+jiff = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
+rust_decimal = { version = "1.43", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+zeroize = "1.9.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3.7.0"
+
+[dev-dependencies]
+gpui-kit = { workspace = true, features = ["test-support"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[lints]
+workspace = true

@@ -7,12 +7,7 @@ import { InfoRow } from "@/components/ui/info-row";
 import { HL_ALL_DEXS } from "@/config/app";
 import { APP_HEADER_HEIGHT_CLASS } from "@/config/layout";
 import type { TransferRoute, Venue } from "@/domain/trade/dex-transfer";
-import {
-	getVenueSummary,
-	getVenueTransferRoutes,
-	isMarketInVenue,
-	type VenueSummary,
-} from "@/domain/trade/home-account";
+import { getVenueSummary, getVenueTransferRoutes, isCoinInVenue, type VenueSummary } from "@/domain/trade/home-account";
 import { getValueTone } from "@/domain/trade/position-view";
 import { useAccountState } from "@/hooks/trade/use-account-balances";
 import { useCancelOrders } from "@/hooks/trade/use-cancel-orders";
@@ -64,7 +59,7 @@ export function MobileVenueView({ venue, onBack }: Props) {
 		{ enabled: isConnected && !!address },
 	);
 	const venueOrders = (openOrdersEvent?.orders ?? []).filter((order) =>
-		isMarketInVenue(markets.getMarket(order.coin), venue),
+		isCoinInVenue(order.coin, markets.getMarket(order.coin), venue),
 	);
 
 	return (

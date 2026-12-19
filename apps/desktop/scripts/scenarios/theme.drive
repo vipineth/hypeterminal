@@ -1,0 +1,8 @@
+# The app themes itself from the web design tokens: dark by default, light on request.
+windows
+wait 1500
+screenshot $OUT/theme-dark.png
+appearance light
+wait 500
+screenshot $OUT/theme-light.png
+quit

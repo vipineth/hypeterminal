@@ -91,7 +91,7 @@ export function MobileFundingTab({ filter = "all", onFilterChange, className }: 
 										leading={<CoinAvatar coin={update.coin} side={getPositionSide(update.szi)} />}
 										title={name}
 										subtitle={joinRowParts([
-											getActivityVenueLabel(market, true),
+											getActivityVenueLabel(update.coin, market, true),
 											positionSize,
 											formatDateTimeShort(update.time),
 										])}
