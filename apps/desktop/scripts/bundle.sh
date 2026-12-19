@@ -3,7 +3,7 @@
 #   bundle.sh          the .app
 #   bundle.sh --dmg    the .app and target/bundle/HypeTerminal-<version>.dmg
 # Signing: HT_SIGN_IDENTITY="Developer ID Application: ..." signs with hardened runtime and a
-# timestamp; unset signs ad hoc (runs on this Mac only). Notarizing: HT_NOTARY_PROFILE names a
+# timestamp; unset signs ad hoc for local testing. Notarizing: HT_NOTARY_PROFILE names a
 # `xcrun notarytool store-credentials` keychain profile; it needs HT_SIGN_IDENTITY too.
 # Bundle fields live in [package.metadata.bundle] of crates/ht-desktop/Cargo.toml.
 set -euo pipefail

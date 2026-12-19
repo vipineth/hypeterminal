@@ -14,3 +14,10 @@ gpui-kit = "=1.0.0"
 [workspace.lints.clippy]
 dbg_macro = "deny"
 todo = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+[profile.dev.package."*"]
+debug = false

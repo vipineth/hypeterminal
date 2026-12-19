@@ -11,8 +11,8 @@
 #                         Values (keys among them) are substituted in bash and piped to the app: they never
 #                         reach argv, a file or the replies.
 #   <name>.after          executable; always runs after the app quits, with the out dir (redaction, cleanup)
-#   drive.sh                 run every scenario
-#   drive.sh shell market    run named scenarios
+#   drive.sh shell layout connect    check the UI without sending orders
+#   drive.sh                         run every scenario, including testnet orders
 set -euo pipefail
 # Prep values can be keys: a trace (`bash -x drive.sh`) would print them, so tracing stays off.
 set +x
