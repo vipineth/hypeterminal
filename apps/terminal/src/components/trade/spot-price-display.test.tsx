@@ -91,8 +91,7 @@ describe("mobile trade history", () => {
 	it("marks a spot buy fill as a buy", () => {
 		const html = renderToString(<MobileHistoryTab />);
 
-		expect(html).toContain("bg-success");
-		expect(html).not.toContain("bg-error");
-		expect(html).not.toContain("text-error");
+		expect(html).toContain("bg-market-up");
+		expect(html).not.toContain("market-down");
 	});
 });

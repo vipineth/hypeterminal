@@ -541,6 +541,15 @@ describe("perp trade ticket", () => {
 		expect(stop).toMatchObject({ p: "85", t: { trigger: { triggerPx: "85.001", tpsl: "sl" } } });
 		expect(queue.addOrder).toHaveBeenLastCalledWith(expect.objectContaining({ price: "85.001" }));
 	});
+
+	it("shows a market order's fill price in the order toast, never its slippage cap", async () => {
+		form.orderType = "market";
+		form.tpSlEnabled = false;
+		await pressSubmit();
+		const [[order]] = sentOrders();
+		expect(queue.addOrder).toHaveBeenLastCalledWith(expect.objectContaining({ price: undefined }));
+		expect(queue.updateOrder.mock.lastCall?.[1]).toMatchObject({ outcome: "filled", price: order.p });
+	});
 });
 
 describe("top-up the ticket asks for on an empty builder dex", () => {
@@ -1072,7 +1081,7 @@ describe("order legs the ticket reports and retries", () => {
 		marketOrder("6");
 		net.venue.nextExchangeRequests("lost");
 		await pressSubmitPastRetries();
-		expect(lastQueueUpdate()).toEqual({ status: "success", outcome: "filled" });
+		expect(lastQueueUpdate()).toEqual({ status: "success", outcome: "filled", price: "82.283" });
 		expect(net.venue.state.placedLegs).toBe(1);
 		expect(distinctOrderNonces()).toBe(1);
 	});

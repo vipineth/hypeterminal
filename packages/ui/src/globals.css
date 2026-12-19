@@ -28,6 +28,9 @@
 	--font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
 	--font-mono: ui-monospace, "SF Mono", monospace;
 
+	--ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
 	/* ---- Typography Scale (Desktop) ----
      Figma name      → Tailwind class
      Micro    12/16  → text-2xs
@@ -417,13 +420,13 @@
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 	}
+}
 
-	/* Prevent zoom on focus for any touch/coarse-pointer device (iOS Safari, Android Chrome/Firefox). */
-	@media (pointer: coarse) {
-		input,
-		textarea,
-		select {
-			font-size: max(1em, 16px);
-		}
+/* iOS zooms on focus when a field's text is under 16px. Unlayered so it beats `text-xs`/`text-sm` utilities on inputs. */
+@media (pointer: coarse) {
+	input,
+	textarea,
+	select {
+		font-size: max(1em, 16px);
 	}
 }

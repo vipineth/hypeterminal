@@ -3,7 +3,7 @@
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 RUN="$ROOT/.verify/runs/$1"; LABEL=$2; SESSION=${3:-verify-hypeterminal}
 mkdir -p "$RUN"
-ab() { agent-browser --session "$SESSION" "$@"; }
+ab() { agent-browser --session "$SESSION" --cdp 9222 "$@"; }
 ab screenshot "$RUN/$LABEL.png" >/dev/null
 ab snapshot -i > "$RUN/$LABEL.snapshot.txt" 2>&1
 { echo "url: $(ab get url)"; echo "title: $(ab get title)"; } > "$RUN/$LABEL.meta.txt"

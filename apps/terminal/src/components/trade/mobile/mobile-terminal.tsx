@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { useConnection } from "wagmi";
 import { HL_ALL_DEXS } from "@/config/app";
+import type { MobileTab } from "@/config/nav";
+import type { Venue } from "@/domain/trade/dex-transfer";
 import { cn } from "@/lib/cn";
 import { useSubscription, useUserPositions } from "@/lib/hyperliquid";
 import { toNumber } from "@/lib/trade/numbers";
@@ -11,6 +14,7 @@ import { MobileHeader } from "./mobile-header";
 import { MobileMarketPage } from "./mobile-market-page";
 import { MobileMarketsView } from "./mobile-markets-view";
 import { MobilePositionsView } from "./mobile-positions-view";
+import { MobileVenueView } from "./mobile-venue-view";
 import { OfflineBanner } from "./offline-banner";
 
 interface Props {
@@ -23,6 +27,13 @@ export function MobileTerminal({ className }: Props) {
 	const { setMobileActiveTab } = useGlobalSettingsActions();
 	const { address, isConnected } = useConnection();
 	const { positions } = useUserPositions();
+	const [homeVenue, setHomeVenue] = useState<Venue | null>(null);
+	const venueOpen = activeTab === "home" && isConnected && homeVenue !== null;
+
+	function handleTabChange(tab: MobileTab) {
+		setHomeVenue(null);
+		setMobileActiveTab(tab);
+	}
 
 	const { data: ordersEvent } = useSubscription(
 		"openOrders",
@@ -38,14 +49,15 @@ export function MobileTerminal({ className }: Props) {
 
 	return (
 		<div className={cn("h-dvh w-full flex flex-col bg-background text-fg font-sans", "overflow-hidden", className)}>
-			{!marketOpen && <MobileHeader />}
+			{!marketOpen && !venueOpen && <MobileHeader />}
 			<OfflineBanner />
 			<main className="flex-1 min-h-0 flex flex-col overflow-hidden">
 				{marketOpen ? (
 					<MobileMarketPage />
 				) : (
 					<>
-						{activeTab === "home" && <MobileAccountView />}
+						{venueOpen && <MobileVenueView venue={homeVenue} onBack={() => setHomeVenue(null)} />}
+						{activeTab === "home" && !venueOpen && <MobileAccountView onOpenVenue={setHomeVenue} />}
 						{activeTab === "markets" && <MobileMarketsView />}
 						{activeTab === "activity" && <MobilePositionsView />}
 					</>
@@ -53,7 +65,7 @@ export function MobileTerminal({ className }: Props) {
 			</main>
 			<MobileBottomNav
 				activeTab={activeTab}
-				onTabChange={setMobileActiveTab}
+				onTabChange={handleTabChange}
 				badges={{ activity: positionsCount + ordersCount }}
 			/>
 			<OrderToast />

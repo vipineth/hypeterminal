@@ -1,18 +1,20 @@
 import { CheckCircleIcon, InfoIcon, SpinnerGapIcon, WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { TOAST_DEFAULT_DURATION_MS } from "@/config/time";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useTheme } from "@/stores/use-global-settings-store";
 
 const TOAST_WIDTH = "20rem";
 
 function Toaster(props: ToasterProps) {
 	const theme = useTheme();
+	const isMobile = useIsMobile();
 
 	return (
 		<Sonner
 			theme={theme as ToasterProps["theme"]}
 			className="toaster group"
-			position="bottom-right"
+			position={isMobile ? "top-center" : "bottom-right"}
 			duration={TOAST_DEFAULT_DURATION_MS}
 			icons={{
 				success: <CheckCircleIcon className="size-4" />,

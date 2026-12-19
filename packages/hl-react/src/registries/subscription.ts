@@ -48,15 +48,19 @@ const ACCUMULATING_SUBS: Partial<Record<SubMethod, AccumulateConfig>> = {
 	}),
 	userHistoricalOrders: defineAccumulator<
 		{ orderHistory: unknown[]; isSnapshot?: boolean },
-		{ order: { oid: number }; statusTimestamp: number }
+		{ order: { oid: number }; status: string; statusTimestamp: number }
 	>({
-		getItems: (event) => event.orderHistory as { order: { oid: number }; statusTimestamp: number }[],
+		getItems: (event) => event.orderHistory as { order: { oid: number }; status: string; statusTimestamp: number }[],
 		withItems: (event, items) => ({ ...event, orderHistory: items }),
 		isSnapshot: (event) => event.isSnapshot === true,
 		buffer: {
 			maxSize: 500,
 			getKey: (o) => String(o.order.oid),
 			compare: (a, b) => b.statusTimestamp - a.statusTimestamp,
+			// Hyperliquid sends one entry per status change; a fill shares its "open" entry's timestamp.
+			shouldReplace: (existing, incoming) =>
+				incoming.statusTimestamp > existing.statusTimestamp ||
+				(incoming.statusTimestamp === existing.statusTimestamp && existing.status === "open"),
 		},
 	}),
 	userNonFundingLedgerUpdates: defineAccumulator<

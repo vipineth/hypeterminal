@@ -59,7 +59,6 @@ export function MobileBottomNav({ activeTab, onTabChange, badges, className }: P
 						>
 							<span className="relative">
 								<Icon className="size-5" />
-								{isActive && <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-brand" />}
 								{showBadge && (
 									<span
 										className={cn(

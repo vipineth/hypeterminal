@@ -5,6 +5,7 @@ import { MARKETS_STATS_TTL_MS } from "@/config/time";
 import type { BuilderPerpMarket, PerpMarket, SpotMarket } from "@/domain/market/model";
 import { findSpotCtx } from "@/domain/market/spot-ctx";
 import { loadLastMark, saveLastMark } from "@/lib/last-mark-cache";
+import { networkStorageKey } from "@/lib/network";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useSelectedMarket } from "@/stores/use-market-store";
 import type { AllDexsAssetCtxs, DexAssetCtx, SpotAssetCtx, SpotAssetCtxs } from "@/types/hyperliquid";
@@ -44,11 +45,11 @@ interface StatsCache {
 function loadStatsCache(): StatsCache | null {
 	if (typeof window === "undefined") return null;
 	try {
-		const json = localStorage.getItem(STORAGE_KEYS.MARKETS_STATS);
+		const json = localStorage.getItem(networkStorageKey(STORAGE_KEYS.MARKETS_STATS));
 		if (!json) return null;
 		const data = JSON.parse(json) as StatsCache;
 		if (Date.now() - data.savedAt > MARKETS_STATS_TTL_MS) {
-			localStorage.removeItem(STORAGE_KEYS.MARKETS_STATS);
+			localStorage.removeItem(networkStorageKey(STORAGE_KEYS.MARKETS_STATS));
 			return null;
 		}
 		return data;
@@ -62,7 +63,7 @@ function saveStatsCache(allDexsCtxs: AllDexsAssetCtxs | undefined, spotCtxs: Spo
 	if (!allDexsCtxs && !spotCtxs) return;
 	try {
 		const data: StatsCache = { allDexsCtxs, spotCtxs, savedAt: Date.now() };
-		localStorage.setItem(STORAGE_KEYS.MARKETS_STATS, JSON.stringify(data));
+		localStorage.setItem(networkStorageKey(STORAGE_KEYS.MARKETS_STATS), JSON.stringify(data));
 	} catch {}
 }
 
