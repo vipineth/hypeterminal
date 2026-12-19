@@ -12,7 +12,6 @@ apps/desktop       native Mac trading app (Rust + GPUI Kit)
 apps/website       marketing site (Astro)
 packages/hl-react  @hypeterminal/hl-react: React bindings for Hyperliquid (transports, useInfo / useSub / useExchange, agent wallets)
 packages/ui        @hypeterminal/ui: design system (Base UI + Tailwind v4 + CVA)
-.claude/rules      coding conventions
 ```
 
 `hl-react` and `ui` ship source (`"main": "./src/index.ts"`), so there is no package build step.
