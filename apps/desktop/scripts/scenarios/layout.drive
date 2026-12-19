@@ -1,0 +1,44 @@
+# Exercise the real dock and ticket with a disconnected profile. No account or order submission.
+windows
+wait 8000
+move id:chart-volume-legend
+click id:market-button
+wait 350
+move id:market-search
+click id:market-button
+wait 350
+find id:market-search
+click id:nav-scope-spot
+wait 500
+move id:market-button
+click id:nav-scope-all
+wait 500
+move id:market-button label:BTC-USDC
+click id:zoom-chart
+wait 500
+move id:zoom-chart label:"Restore panel"
+click id:zoom-chart
+wait 500
+move id:zoom-chart label:"Expand panel"
+resize 960 600
+wait 1000
+find id:order-entry
+find id:order-book
+find id:positions
+move id:tab-trades
+click id:order-type
+wait 350
+click id:order-type-limit
+wait 500
+move id:order-limit-price
+move 560 22
+screenshot $OUT/layout-compact.png
+resize 1440 814
+wait 1000
+find id:order-entry
+find id:order-book
+find id:positions
+move id:order-limit-price
+move 560 22
+screenshot $OUT/layout-limit.png
+quit

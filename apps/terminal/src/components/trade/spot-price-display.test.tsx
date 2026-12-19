@@ -28,7 +28,7 @@ vi.mock("@/stores/use-market-store", () => ({ useMarketActions: () => ({ setSele
 vi.mock("@/components/trade/components/asset-display", () => ({ AssetDisplay: () => null }));
 vi.mock("@/lib/hyperliquid", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/hyperliquid")>()),
-	useMarkets: () => ({ getMarket: (coin: string) => model.byName.get(coin) }),
+	useMarkets: () => ({ ...model, getMarket: (coin: string) => model.byName.get(coin) }),
 	useSelectedMarketInfo: () => ({ data: feeds.selected }),
 	useSubscription: (method: string) => ({ status: "active", data: feeds.data[method], error: null }),
 }));

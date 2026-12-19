@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/ht-core", "crates/ht-hl", "crates/ht-desktop"]
+
+[workspace.package]
+edition = "2024"
+version = "0.0.1"
+publish = false
+
+[workspace.dependencies]
+ht-core = { path = "crates/ht-core" }
+gpui-kit = "=1.0.0"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+[profile.dev.package."*"]
+debug = false

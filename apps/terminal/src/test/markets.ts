@@ -1,9 +1,10 @@
-import type { MetaResponse, SpotMetaResponse } from "@nktkas/hyperliquid";
+import type { MetaResponse, OutcomeMetaResponse, SpotMetaResponse } from "@nktkas/hyperliquid";
 import {
 	isListed,
 	isPerpLike,
 	type ListedMarket,
 	type MetaPayloads,
+	type OutcomeMarket,
 	type PerpLikeMarket,
 	parseMarkets,
 	type SpotMarket,
@@ -66,5 +67,29 @@ export function spotMarket(assetId: number, szDecimals: number, base = "BASE"): 
 		`@${index}`,
 	);
 	if (market.kind !== "spot") throw new Error(`test market @${index} is not spot`);
+	return market;
+}
+
+export function outcomeMarket(outcome = 1488, side = 0): OutcomeMarket {
+	const outcomeMeta: OutcomeMetaResponse = {
+		outcomes: [
+			{
+				outcome,
+				name: "template:sportsTournamentParticipant",
+				description: "participant:Buffalo Bills",
+				sideSpecs: [{ name: "Yes" }, { name: "No" }],
+				quoteToken: "USDC",
+			},
+		],
+		questions: [],
+	};
+	const coin = `#${10 * outcome + side}`;
+	const market = parseMarkets({
+		perpDexs: [],
+		allPerpMetas: [],
+		spotMeta: { tokens: [USDC], universe: [] },
+		outcomeMeta,
+	}).byName.get(coin);
+	if (market?.kind !== "outcome") throw new Error(`test market ${coin} is not an outcome`);
 	return market;
 }

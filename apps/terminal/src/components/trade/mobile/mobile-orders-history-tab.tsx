@@ -3,6 +3,8 @@ import { Skeleton } from "boneyard-js/react";
 import type { ReactNode } from "react";
 import { useConnection } from "wagmi";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { getCoinDecimals } from "@/domain/market/model";
+import { parseOutcomeCoin } from "@/domain/market/outcome-coin";
 import { type ActivityFilter, matchesActivityFilter } from "@/domain/trade/activity-filter";
 import { cn } from "@/lib/cn";
 import { formatDateTimeShort } from "@/lib/format";
@@ -15,6 +17,7 @@ import {
 	getOrderTitleMeta,
 	joinRowParts,
 } from "@/lib/trade/activity-rows";
+import { formatOrderHistoryStatus } from "@/lib/trade/order-history-status";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useMarketActions } from "@/stores/use-market-store";
 import { ActivityEmptyState } from "./list/activity-empty-state";
@@ -95,7 +98,12 @@ export function MobileOrdersHistoryTab({ filter = "all", onFilterChange, filterT
 								const { order } = entry;
 								const market = markets.getMarket(order.coin);
 								const name = getActivityRowName(order.coin, market);
-								const sizeAndPrice = formatOrderSizeAtPrice(order.origSz, order.limitPx, order.orderType, market);
+								const sizeAndPrice = formatOrderSizeAtPrice(
+									order.origSz,
+									order.limitPx,
+									order.orderType,
+									getCoinDecimals(markets, order.coin),
+								);
 
 								return (
 									<ListRow
@@ -104,16 +112,16 @@ export function MobileOrdersHistoryTab({ filter = "all", onFilterChange, filterT
 										title={name}
 										titleMeta={getOrderTitleMeta(order.orderType, order.side)}
 										subtitle={joinRowParts([
-											getActivityVenueLabel(market, true),
+											getActivityVenueLabel(order.coin, market, true),
 											sizeAndPrice,
 											formatDateTimeShort(entry.statusTimestamp),
 										])}
 										value={
 											<span className={cn("capitalize", STATUS_CLASSES[entry.status] ?? "text-fg-muted")}>
-												{entry.status}
+												{formatOrderHistoryStatus(entry.status)}
 											</span>
 										}
-										onClick={() => setSelectedMarket(scope, order.coin)}
+										onClick={parseOutcomeCoin(order.coin) ? undefined : () => setSelectedMarket(scope, order.coin)}
 										aria-label={t`Switch to ${name} market`}
 									/>
 								);

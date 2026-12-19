@@ -1,0 +1,2 @@
+{"channel":"spotState","data":{"user":"0x8c60f23b6466768b42c31395055d7a8deba5f3e4","spotState":{"balances":[{"coin":"USDC","token":0,"total":"71796.91895979","hold":"20661.217467","entryNtl":"0.0"}],"tokenToAvailableAfterMaintenance":[[0,"61718.70476879"]]}}}
+{"channel":"spotState","data":{"user":"0x8c60f23b6466768b42c31395055d7a8deba5f3e4","spotState":{"balances":[{"coin":"USDC","token":0,"total":"71799.66401979","hold":"20661.35472","entryNtl":"0.0"}],"tokenToAvailableAfterMaintenance":[[0,"61721.39492679"]]}}}

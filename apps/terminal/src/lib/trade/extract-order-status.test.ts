@@ -71,7 +71,7 @@ describe("interpretOrderStatuses", () => {
 		expect(interpretOrderStatuses([FILLED, "waitingForTrigger"], ENTRY_WITH_TP)).toEqual({
 			ok: true,
 			outcome: "filled",
-			fillPx: "80.276",
+			avgPx: "80.276",
 		});
 		expect(interpretOrderStatuses([RESTING, "waitingForFill"], ENTRY_WITH_TP)).toEqual({
 			ok: true,
@@ -188,7 +188,7 @@ describe("reportSettlement", () => {
 		expect(reportSettlement({ kind: "answered", request: request("order"), response })).toEqual({
 			ok: true,
 			outcome: "filled",
-			fillPx: "80.276",
+			avgPx: "80.276",
 		});
 	});
 
@@ -198,14 +198,14 @@ describe("reportSettlement", () => {
 		expect(reportSettlement({ kind: "answered", request: sized(ORDER, ["1"]), response })).toEqual({
 			ok: true,
 			outcome: "partiallyFilled",
+			avgPx: "80.276",
 			detail: "Order partially filled: 0.2 of 1, 0.8 not filled",
-			fillPx: "80.276",
 		});
 		const whole = { type: "order", data: { statuses: [FILLED] } };
 		expect(reportSettlement({ kind: "answered", request: sized(ORDER, ["1"]), response: whole })).toEqual({
 			ok: true,
 			outcome: "filled",
-			fillPx: "80.276",
+			avgPx: "80.276",
 		});
 	});
 
@@ -247,6 +247,19 @@ describe("reportSettlement", () => {
 			ok: false,
 			status: "failed",
 			error: "1 of 3 legs placed. Leg 2 at 79 canceled. Leg 3 at 76 rejected",
+		});
+	});
+
+	it("says an order canceled by outcome settlement was canceled because the market settled", () => {
+		const settlement: Settlement = {
+			kind: "consumed",
+			request: request("order"),
+			lookup: orderLookup(found("outcomeSettledCanceled")),
+		};
+		expect(reportSettlement(settlement)).toEqual({
+			ok: false,
+			status: "canceled",
+			error: "Order canceled: Market settled",
 		});
 	});
 

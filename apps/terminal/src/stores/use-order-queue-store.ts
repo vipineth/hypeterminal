@@ -122,8 +122,8 @@ export function resultToQueueUpdate(result: OrderResult): Partial<Omit<OrderQueu
 		resends: undefined,
 	};
 	if (result.ok) {
-		const fill = result.fillPx ? { price: result.fillPx } : {};
-		return { ...cleared, ...fill, status: "success", outcome: result.outcome, detail: result.detail };
+		const fillPrice = result.avgPx ? { price: result.avgPx } : {};
+		return { ...cleared, ...fillPrice, status: "success", outcome: result.outcome, detail: result.detail };
 	}
 	switch (result.status) {
 		case "unsettled":

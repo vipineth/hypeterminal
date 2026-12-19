@@ -1,6 +1,7 @@
 import { Avatar } from "@hypeterminal/ui";
 import { cn } from "@/lib/cn";
 import { useMarkets } from "@/lib/hyperliquid";
+import { labelOutcome } from "@/lib/trade/outcome-label";
 
 type CoinAvatarSide = "long" | "short";
 type CoinAvatarRing = "surface" | "overlay" | "background";
@@ -18,18 +19,21 @@ const RING_CLASSES: Record<CoinAvatarRing, string> = {
 
 interface Props {
 	coin: string;
+	label?: string;
 	iconUrl?: string;
 	side?: CoinAvatarSide;
 	ring?: CoinAvatarRing;
 	className?: string;
 }
 
-export function CoinAvatar({ coin, iconUrl, side, ring = "surface", className }: Props) {
+export function CoinAvatar({ coin, label, iconUrl, side, ring = "surface", className }: Props) {
 	const markets = useMarkets();
 	const market = markets.getMarket(coin);
+	const outcomeTitle = market?.kind === "outcome" ? labelOutcome(market).title : undefined;
+	const listing = market?.kind === "outcome" ? undefined : market;
 	const token = market ? undefined : markets.getToken(coin);
-	const name = market?.shortName ?? token?.displayName ?? coin;
-	const src = iconUrl ?? market?.iconUrl ?? token?.iconUrl;
+	const name = label ?? outcomeTitle ?? listing?.shortName ?? token?.displayName ?? coin;
+	const src = iconUrl ?? listing?.iconUrl ?? token?.iconUrl;
 
 	return (
 		<span className={cn("relative inline-flex shrink-0", className)}>

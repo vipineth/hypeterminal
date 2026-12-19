@@ -27,7 +27,7 @@ export interface LiveMarket {
 	name: string;
 	assetId: number;
 	szDecimals: number;
-	kind: MarketKind;
+	kind: Exclude<MarketKind, "outcome">;
 	markPx: Big;
 	market: ListedMarket;
 }
@@ -141,6 +141,7 @@ export function buildTwapCases(snapshot: LiveMetaSnapshot): TwapCase[] {
 				market: market.market,
 				side,
 				sizeValue: caseSize(market).toFixed(),
+				markPx: market.markPx.toFixed(),
 				reduceOnly: side === "sell",
 				minutes: 30,
 				randomize: false,

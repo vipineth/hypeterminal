@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useConnection } from "wagmi";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { DEFAULT_QUOTE_TOKEN, HL_ALL_DEXS } from "@/config/app";
-import type { BalanceRow } from "@/domain/trade/balances";
+import { type BalanceRow, getBalanceDecimals } from "@/domain/trade/balances";
 import { MAIN_PERP, SPOT, type TransferRoute } from "@/domain/trade/dex-transfer";
 import { useBalances } from "@/hooks/trade/use-balances";
 import { cn } from "@/lib/cn";
@@ -16,6 +16,7 @@ import { toNumberOrZero, toSafeBig } from "@/lib/trade/numbers";
 import { useSwapModalActions } from "@/stores/use-global-modal-store";
 import { useGlobalSettingsActions, useHideSmallBalances } from "@/stores/use-global-settings-store";
 import { AssetDisplay } from "../components/asset-display";
+import { OutcomeAssetDisplay } from "../components/outcome-asset-display";
 import { Placeholder } from "./placeholder";
 import {
 	positionsPanelRowHoverClass,
@@ -82,13 +83,13 @@ export function BalancesTab() {
 		setSendState({
 			open: true,
 			asset: row.asset,
-			accountType: row.type,
+			accountType: row.type === "perp" ? "perp" : "spot",
 		});
 	}
 
 	function renderBalanceRow(row: BalanceRow, index: number) {
 		const token = getToken(row.asset);
-		const decimals = row.type === "perp" ? 2 : (token?.szDecimals ?? 2);
+		const decimals = getBalanceDecimals(row, token?.szDecimals);
 		const hasAvailable = toSafeBig(row.available).gt(0);
 		const transfer = hasAvailable ? row.transfer : null;
 		const canSwap = row.type === "spot" && hasAvailable;
@@ -99,11 +100,22 @@ export function BalancesTab() {
 				className={cn(positionsPanelRowHoverClass, index % 2 === 1 && positionsPanelRowStripeClass)}
 			>
 				<TableCell size="dense" className={cn(positionsPanelTableCellClass, "font-medium text-fg")}>
-					<AssetDisplay
-						coin={row.asset}
-						subtitle={row.dexLabel ?? undefined}
-						subtitleClassName="text-3xs text-fg-muted"
-					/>
+					{row.type === "outcome" ? (
+						<OutcomeAssetDisplay
+							label={row.label}
+							side={row.side}
+							context={row.context}
+							time={row.time}
+							settled={row.settled}
+							subtitleClassName="text-3xs text-fg-muted"
+						/>
+					) : (
+						<AssetDisplay
+							coin={row.asset}
+							subtitle={row.dexLabel ?? undefined}
+							subtitleClassName="text-3xs text-fg-muted"
+						/>
+					)}
 				</TableCell>
 				<TableCell size="dense" className={cn(positionsPanelTableCellClass, "text-right tabular-nums text-fg")}>
 					{formatToken(row.available, decimals)}

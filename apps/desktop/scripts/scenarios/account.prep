@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Prints HT_DRIVE_TWAP_ADDRESS for account.drive: a public mainnet address with a TWAP running
+# now. TWAPs end, so none can be pinned: this watches mainnet trades (HIP-3 dexes first, where
+# TWAPs run most), then asks each trader's twapStates until one lists a TWAP. Read-only: it only
+# subscribes. With none found in time it prints the address recorded in the fixtures, whose tab
+# may then read "No active TWAP orders.".
+set -euo pipefail
+fallback=0xab81fef97356d57cd30f8ceb15285b988682c608
+found=$(perl -e 'alarm shift; exec @ARGV' 90 node --input-type=module -e '
+const info = async (body) => (await fetch("https://api.hyperliquid.xyz/info", {
+	method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+})).json();
+const listed = (meta) => meta.universe.filter((a) => !a.isDelisted).map((a) => a.name);
+const coins = [];
+for (const dex of (await info({ type: "perpDexs" })).filter(Boolean)) {
+	coins.push(...listed((await info({ type: "metaAndAssetCtxs", dex: dex.name }))[0]));
+}
+coins.push(...listed((await info({ type: "metaAndAssetCtxs" }))[0]).slice(0, 60));
+const ws = new WebSocket("wss://api.hyperliquid.xyz/ws");
+const send = (subscription) => ws.send(JSON.stringify({ method: "subscribe", subscription }));
+const users = new Set();
+ws.onmessage = (message) => {
+	const frame = JSON.parse(message.data);
+	if (frame.channel === "trades") for (const trade of frame.data) for (const user of trade.users ?? []) users.add(user);
+	if (frame.channel === "twapStates" && frame.data.states.length) {
+		console.log(frame.data.user);
+		process.exit(0);
+	}
+};
+await new Promise((resolve) => { ws.onopen = resolve; });
+coins.slice(0, 250).forEach((coin, i) => setTimeout(() => send({ type: "trades", coin }), i * 35));
+await new Promise((resolve) => setTimeout(resolve, 25_000));
+[...users].slice(0, 700).forEach((user, i) => setTimeout(() => send({ type: "twapStates", user, dex: "ALL_DEXS" }), i * 32));
+await new Promise((resolve) => setTimeout(resolve, 700 * 32 + 5_000));
+process.exit(1);
+' 2>/dev/null) || found=$fallback
+printf 'HT_DRIVE_TWAP_ADDRESS=%s\n' "${found:-$fallback}"

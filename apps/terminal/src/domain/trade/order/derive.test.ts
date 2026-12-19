@@ -10,10 +10,15 @@ const snapshot: MetaPayloads = JSON.parse(
 );
 const model = parseMarkets(snapshot);
 
+function tradable(coin: string) {
+	const market = model.byName.get(coin);
+	return market?.kind === "outcome" ? undefined : market;
+}
+
 function entryFor(coin: string) {
 	const inputs: OrderEntryInputs = {
 		isConnected: false,
-		market: model.byName.get(coin),
+		market: tradable(coin),
 		side: "buy",
 		conversionPrice: 0,
 		sizeMode: "base",
@@ -49,7 +54,7 @@ describe("builder perp collateral on a standard account", () => {
 			clearinghouseStates: p3.clearinghouseStates,
 			spot: { balances: [{ coin: "USDC", token: 0, total: "73414", hold: "0", entryNtl: "0" }] },
 		});
-		const market = model.byName.get("xyz:NVDA");
+		const market = tradable("xyz:NVDA");
 		if (!market) throw new Error("xyz:NVDA missing from the snapshot");
 		const entry = deriveOrderEntry({
 			isConnected: true,

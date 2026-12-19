@@ -1,5 +1,5 @@
 import type { Chain } from "viem";
-import { createConfig, http } from "wagmi";
+import { createConfig, createConnector, http } from "wagmi";
 import {
 	arbitrum,
 	aurora,
@@ -25,6 +25,7 @@ import { coinbaseWallet, injected, mock, walletConnect } from "wagmi/connectors"
 import { APP_NAME } from "@/config/app";
 import { getWalletConnectProjectId } from "@/config/env";
 import { getRpcUrl } from "@/config/rpc";
+import { phoneLink } from "@/lib/phone-link/connector";
 import type { MockWalletConfig } from "@/lib/wallet-utils";
 import { registerMockWallet } from "@/lib/wallet-utils";
 
@@ -77,6 +78,11 @@ const WALLET_CONNECT_METADATA = {
 	icons: ["https://app.hypeterminal.com/icon-192.png"],
 };
 
+function lazyWalletConnect(parameters: Parameters<typeof walletConnect>[0]) {
+	const connectorFn = walletConnect(parameters);
+	return createConnector((config) => ({ ...connectorFn(config), setup: undefined }));
+}
+
 function isPresent<T>(value: T | null | undefined): value is T {
 	return value != null;
 }
@@ -87,7 +93,7 @@ export function createWagmiConfig(options: WagmiConfigOptions = {}) {
 	const walletConnectProjectId = getWalletConnectProjectId(env);
 
 	const walletConnectConnector = walletConnectProjectId
-		? walletConnect({
+		? lazyWalletConnect({
 				projectId: walletConnectProjectId,
 				metadata: WALLET_CONNECT_METADATA,
 				showQrModal: false,
@@ -96,7 +102,9 @@ export function createWagmiConfig(options: WagmiConfigOptions = {}) {
 
 	return createConfig({
 		chains: BRIDGE_CHAINS,
-		connectors: [...mockConnectors, injected(), coinbaseWallet(), walletConnectConnector].filter(isPresent),
+		connectors: [...mockConnectors, injected(), coinbaseWallet(), walletConnectConnector, phoneLink()].filter(
+			isPresent,
+		),
 		transports: BRIDGE_TRANSPORTS,
 		ssr: true,
 	});

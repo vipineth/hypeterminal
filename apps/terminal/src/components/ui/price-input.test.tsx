@@ -19,7 +19,7 @@ describe("PriceInput mid", () => {
 		const onMidClick = vi.fn();
 		clickMid({ midPrice: 0.00000032, priceDecimals: bid?.priceDecimals, onMidClick });
 
-		expect(bid?.pairName).toBe("BID/USDC");
+		expect(bid).toMatchObject({ pairName: "BID/USDC" });
 		expect(onMidClick).toHaveBeenCalledWith("0.00000032");
 	});
 });

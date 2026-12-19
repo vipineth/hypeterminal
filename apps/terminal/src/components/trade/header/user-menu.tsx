@@ -4,6 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import {
 	CheckIcon,
 	CopyIcon,
+	DesktopIcon,
 	DeviceMobileIcon,
 	PlusCircleIcon,
 	SignOutIcon,
@@ -11,13 +12,17 @@ import {
 	WalletIcon,
 } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
-import { useConnection, useDisconnect, useEnsName } from "wagmi";
+import { useConnection, useEnsName } from "wagmi";
 import { APP_BAR_BUTTON_HEIGHT_CLASS } from "@/config/layout";
+import type { LinkDevice } from "@/config/phone-link";
 import { useCopyToClipboard } from "@/hooks/ui/use-copy-to-clipboard";
+import { useDisconnectWallet } from "@/hooks/use-disconnect-wallet";
+import { useIsPhoneLinked } from "@/hooks/use-is-phone-linked";
 import { cn } from "@/lib/cn";
 import { shortenAddress } from "@/lib/format";
+import { useAgentStatus } from "@/lib/hyperliquid";
 import { useDepositModalActions } from "@/stores/use-global-modal-store";
-import { MobileAgentSyncModal } from "../components/mobile-agent-sync-modal";
+import { PhoneLinkModal } from "../components/phone-link-modal";
 import { WalletModal } from "../components/wallet-modal";
 
 const USER_MENU_BUTTON_MIN_WIDTH = "min-w-[9rem]";
@@ -25,11 +30,14 @@ const USER_MENU_LABEL_MAX_WIDTH = "max-w-[11rem]";
 
 export function UserMenu() {
 	const { address, isConnected, isConnecting } = useConnection();
-	const disconnect = useDisconnect();
+	const disconnect = useDisconnectWallet();
 	const { data: ensName } = useEnsName({ address });
 	const { open: openDepositModal } = useDepositModalActions();
 	const [isOpen, setIsOpen] = useState(false);
-	const [mobileSyncOpen, setMobileSyncOpen] = useState(false);
+	const [linkOpen, setLinkOpen] = useState(false);
+	const [linkDevice, setLinkDevice] = useState<LinkDevice>("phone");
+	const { isReady: isTradingReady } = useAgentStatus();
+	const isPhoneLinked = useIsPhoneLinked();
 	const [mounted, setMounted] = useState(false);
 	const { copied, copy } = useCopyToClipboard();
 
@@ -39,20 +47,23 @@ export function UserMenu() {
 
 	if (!mounted || isConnecting) {
 		return (
-			<Button
-				variant="outline"
-				intent="neutral"
-				size="sm"
-				className={cn(
-					APP_BAR_BUTTON_HEIGHT_CLASS,
-					USER_MENU_BUTTON_MIN_WIDTH,
-					"shrink-0 px-3 transition-[color,background-color,border-color] duration-150 ease-out",
-				)}
-				disabled
-			>
-				<SpinnerGapIcon className="size-3.5 animate-spin" />
-				<Trans>Connecting...</Trans>
-			</Button>
+			<>
+				<Button
+					variant="outline"
+					intent="neutral"
+					size="sm"
+					className={cn(
+						APP_BAR_BUTTON_HEIGHT_CLASS,
+						USER_MENU_BUTTON_MIN_WIDTH,
+						"shrink-0 px-3 transition-[color,background-color,border-color] duration-150 ease-out",
+					)}
+					disabled
+				>
+					<SpinnerGapIcon className="size-3.5 animate-spin" />
+					<Trans>Connecting...</Trans>
+				</Button>
+				<WalletModal open={isOpen} onOpenChange={setIsOpen} />
+			</>
 		);
 	}
 
@@ -98,11 +109,26 @@ export function UserMenu() {
 			icon: <PlusCircleIcon className="size-3.5" />,
 			onSelect: () => openDepositModal("deposit"),
 		},
-		{
-			label: t`Link mobile device`,
-			icon: <DeviceMobileIcon className="size-3.5" />,
-			onSelect: () => setMobileSyncOpen(true),
-		},
+		...(isTradingReady && !isPhoneLinked
+			? [
+					{
+						label: t`Link phone`,
+						icon: <DeviceMobileIcon className="size-3.5" />,
+						onSelect: () => {
+							setLinkDevice("phone");
+							setLinkOpen(true);
+						},
+					},
+					{
+						label: t`Link desktop app`,
+						icon: <DesktopIcon className="size-3.5" />,
+						onSelect: () => {
+							setLinkDevice("desktop");
+							setLinkOpen(true);
+						},
+					},
+				]
+			: []),
 	];
 
 	return (
@@ -146,7 +172,7 @@ export function UserMenu() {
 					},
 				]}
 			/>
-			<MobileAgentSyncModal open={mobileSyncOpen} onOpenChange={setMobileSyncOpen} />
+			<PhoneLinkModal device={linkDevice} open={linkOpen} onOpenChange={setLinkOpen} />
 		</>
 	);
 }

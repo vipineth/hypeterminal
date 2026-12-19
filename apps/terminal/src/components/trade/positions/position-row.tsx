@@ -55,7 +55,7 @@ export function PositionRow({
 	const szDecimals = market?.szDecimals;
 	const priceDecimals = market?.priceDecimals;
 	const markPx = toBig(markPxRaw)?.toNumber() ?? Number.NaN;
-	const displayName = market?.pairName ?? p.coin;
+	const displayName = perpMarket?.pairName ?? p.coin;
 
 	const liqPx = toBig(p.liquidationPx)?.toNumber();
 	const liqIsNear =

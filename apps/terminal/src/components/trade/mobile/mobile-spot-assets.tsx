@@ -2,10 +2,13 @@ import { Button } from "@hypeterminal/ui";
 import { t } from "@lingui/core/macro";
 import { useState } from "react";
 import { DEFAULT_QUOTE_TOKEN } from "@/config/app";
+import { type BalanceRow, getBalanceDecimals } from "@/domain/trade/balances";
 import { useBalances } from "@/hooks/trade/use-balances";
 import { formatToken, formatUSD } from "@/lib/format";
 import { useMarkets } from "@/lib/hyperliquid";
+import { joinRowParts } from "@/lib/trade/activity-rows";
 import { toSafeBig } from "@/lib/trade/numbers";
+import { formatOutcomeName, formatOutcomeSubtitle } from "@/lib/trade/outcome-label";
 import { useSwapModalActions } from "@/stores/use-global-modal-store";
 import { SendModal } from "../positions/send-modal";
 import { CoinAvatar } from "./list/coin-avatar";
@@ -13,6 +16,11 @@ import { ListGroup } from "./list/list-group";
 import { ListRow } from "./list/list-row";
 
 const QUOTE_DISPLAY_DECIMALS = 2;
+
+function getRowDecimals(row: BalanceRow, tokenDecimals: number | undefined): number {
+	if (row.asset === DEFAULT_QUOTE_TOKEN) return QUOTE_DISPLAY_DECIMALS;
+	return getBalanceDecimals(row, tokenDecimals);
+}
 
 export function MobileSpotAssets() {
 	const balances = useBalances();
@@ -39,18 +47,20 @@ export function MobileSpotAssets() {
 			>
 				{rows.map((row) => {
 					const token = getToken(row.asset);
-					const name = token?.displayName ?? row.asset;
-					const decimals = row.asset === DEFAULT_QUOTE_TOKEN ? QUOTE_DISPLAY_DECIMALS : (token?.szDecimals ?? 2);
+					const isOutcome = row.type === "outcome";
+					const name = isOutcome ? formatOutcomeName(row.label, row.side) : (token?.displayName ?? row.asset);
+					const decimals = getRowDecimals(row, token?.szDecimals);
 					const total = formatToken(row.total, decimals);
 					const available = formatToken(row.available, decimals);
-					const canSwap = toSafeBig(row.available).gt(0);
+					const amount = available === total ? total : t`${total} · ${available} available`;
+					const canSwap = row.type === "spot" && toSafeBig(row.available).gt(0);
 
 					return (
 						<ListRow
 							key={row.key}
-							leading={<CoinAvatar coin={row.asset} />}
+							leading={<CoinAvatar coin={row.asset} label={isOutcome ? row.label : undefined} />}
 							title={name}
-							subtitle={available === total ? total : t`${total} · ${available} available`}
+							subtitle={isOutcome ? joinRowParts([amount, formatOutcomeSubtitle(row)]) : amount}
 							value={formatUSD(row.usdValue, { compact: false })}
 							onClick={canSwap ? () => openSwapModal(row.asset) : undefined}
 							aria-label={canSwap ? t`Swap ${name}` : undefined}

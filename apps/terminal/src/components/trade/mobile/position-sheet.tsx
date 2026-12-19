@@ -88,7 +88,7 @@ export function PositionSheet({ state, position, markPx, onStateChange }: Props)
 							<PositionDetail
 								position={view.position}
 								priceDecimals={market?.priceDecimals}
-								baseSymbol={market?.shortName ?? view.position.coin}
+								baseSymbol={perpMarket?.shortName ?? view.position.coin}
 								markPx={view.markPx}
 								tpSl={tpSl}
 								canTrade={!!perpMarket}

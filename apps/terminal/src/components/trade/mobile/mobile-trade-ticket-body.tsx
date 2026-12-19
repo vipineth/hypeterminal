@@ -7,7 +7,7 @@ import { PriceInput } from "@/components/ui/price-input";
 import { FALLBACK_VALUE_PLACEHOLDER } from "@/config/app";
 import type { OrderType } from "@/config/trade";
 import { SIZE_PERCENT_OPTIONS } from "@/config/trade";
-import { locksOrderEntry } from "@/domain/trade/account-mode";
+import { type Collateral, locksOrderEntry } from "@/domain/trade/account-mode";
 import { useTradeTicket } from "@/hooks/trade/use-trade-ticket";
 import { cn } from "@/lib/cn";
 import { formatPrice, formatToken, formatUSD } from "@/lib/format";
@@ -93,8 +93,9 @@ export function MobileTradeTicketBody({ onSubmitted }: Props) {
 						onMidClick={setTriggerPrice}
 						midPrice={ticket.markPx}
 						priceDecimals={priceDecimals}
+						inputSize="lg"
 						className={cn(
-							"w-full text-xs tabular-nums",
+							"w-full tabular-nums",
 							!isPositive(toNumber(triggerPriceInput)) &&
 								hasSize &&
 								"border-stroke-error-strong focus:border-stroke-error-strong",
@@ -112,8 +113,9 @@ export function MobileTradeTicketBody({ onSubmitted }: Props) {
 						onMidClick={setLimitPrice}
 						midPrice={ticket.markPx}
 						priceDecimals={priceDecimals}
+						inputSize="lg"
 						className={cn(
-							"w-full text-xs tabular-nums",
+							"w-full tabular-nums",
 							!ticket.price && hasSize && "border-stroke-error-strong focus:border-stroke-error-strong",
 						)}
 						disabled={isFormDisabled}
@@ -125,33 +127,34 @@ export function MobileTradeTicketBody({ onSubmitted }: Props) {
 						<label htmlFor={sizeFieldId} className="text-fg-muted">
 							{t`Size`}
 						</label>
-						<span className="tabular-nums text-fg-muted">
-							{t`Available`}{" "}
-							<span className="text-fg">
-								{ticket.isConnected && entry.collateral.status === "ready"
-									? formatToken(entry.availableBalance, {
-											decimals: isSpot && side === "sell" ? szDecimals : 2,
-											symbol: entry.availableBalanceToken ?? undefined,
-										})
-									: FALLBACK_VALUE_PLACEHOLDER}
-							</span>
+						<span className="flex items-baseline gap-1 tabular-nums text-fg-muted">
+							{t`Available`}
+							<AvailableBalance
+								isConnected={ticket.isConnected}
+								status={entry.collateral.status}
+								formatted={formatToken(entry.availableBalance, {
+									decimals: isSpot && side === "sell" ? szDecimals : 2,
+									symbol: entry.availableBalanceToken ?? undefined,
+								})}
+							/>
 						</span>
 					</div>
-					<div className="flex items-center gap-1">
+					<div className="relative">
 						<NumberInput
 							id={sizeFieldId}
+							inputSize="xl"
 							placeholder="0.00"
 							value={entry.sizeInput}
 							onChange={(e) => entry.setSizeInput(e.target.value)}
 							maxAllowedDecimals={entry.sizeInputDecimals}
-							className="flex-1 text-xs tabular-nums"
+							className="w-full pr-24 font-medium tabular-nums"
 							disabled={isFormDisabled}
 						/>
 						<Button
 							variant="ghost"
 							intent="neutral"
 							size="sm"
-							className="touch-hitbox"
+							className="absolute right-1.5 top-1/2 -translate-y-1/2 touch-hitbox"
 							onClick={ticket.handleSizeModeToggle}
 							aria-label={t`Toggle size unit`}
 							disabled={isFormDisabled}
@@ -160,14 +163,14 @@ export function MobileTradeTicketBody({ onSubmitted }: Props) {
 							{entry.sizeModeLabel}
 						</Button>
 					</div>
-					<div className="grid grid-cols-4 gap-1.5">
+					<div className="mt-1 grid grid-cols-4 gap-1.5">
 						{SIZE_CHIPS.map((pct) => (
 							<Button
 								key={pct}
-								variant="outline"
+								variant="ghost"
 								intent="neutral"
-								size="xs"
-								className="touch-hitbox tabular-nums"
+								size="xxs"
+								className="touch-hitbox bg-fill-weak tabular-nums text-fg-muted"
 								onClick={() => ticket.handleSizePercentApply(pct)}
 								disabled={isFormDisabled || entry.maxSize <= 0}
 							>
@@ -177,11 +180,6 @@ export function MobileTradeTicketBody({ onSubmitted }: Props) {
 					</div>
 					{hasSize && (
 						<div className="text-2xs tabular-nums text-fg-muted">
-							{entry.capabilities.isLeveraged && (
-								<>
-									{t`Margin`} {formatUSD(ticket.marginRequired)} ·{" "}
-								</>
-							)}
 							≈{" "}
 							{ticket.sizeMode === "base"
 								? formatUSD(entry.orderValue)
@@ -223,7 +221,7 @@ export function MobileTradeTicketBody({ onSubmitted }: Props) {
 								hint={t`Take profit / stop loss`}
 								trailing={
 									<Toggle
-										size="sm"
+										size="xxs"
 										checked={tpSlEnabled}
 										onCheckedChange={setTpSlEnabled}
 										disabled={isFormDisabled}
@@ -262,7 +260,7 @@ export function MobileTradeTicketBody({ onSubmitted }: Props) {
 					</div>
 				</div>
 
-				<TradeTicketSummary ticket={ticket} />
+				<TradeTicketSummary ticket={ticket} layout="grid" />
 			</div>
 
 			<div className="shrink-0 flex flex-col gap-2 border-t border-stroke-weak/60 px-3 pt-2 pb-3">
@@ -295,4 +293,26 @@ export function MobileTradeTicketBody({ onSubmitted }: Props) {
 			<WalletModal {...ticket.walletModalProps} />
 		</div>
 	);
+}
+
+function AvailableBalance({
+	isConnected,
+	status,
+	formatted,
+}: {
+	isConnected: boolean;
+	status: Collateral["status"];
+	formatted: string;
+}) {
+	if (!isConnected) return <span className="text-fg">{FALLBACK_VALUE_PLACEHOLDER}</span>;
+	if (status === "unavailable") return <span>{t`Unavailable`}</span>;
+	if (status === "pending")
+		return (
+			<span
+				role="status"
+				aria-label={t`Loading`}
+				className="inline-block h-2.5 w-16 self-center rounded-xs bg-fill-weak animate-pulse"
+			/>
+		);
+	return <span className="text-fg">{formatted}</span>;
 }

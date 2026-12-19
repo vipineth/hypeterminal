@@ -8,6 +8,7 @@ An open-source trading terminal for [Hyperliquid](https://hyperliquid.xyz): perp
 
 ```
 apps/terminal      trading app (TanStack Start + Vite + SSR, React 19)
+apps/desktop       native Mac trading app (Rust + GPUI Kit)
 apps/website       marketing site (Astro)
 packages/hl-react  @hypeterminal/hl-react: React bindings for Hyperliquid (transports, useInfo / useSub / useExchange, agent wallets)
 packages/ui        @hypeterminal/ui: design system (Base UI + Tailwind v4 + CVA)
@@ -17,6 +18,10 @@ packages/ui        @hypeterminal/ui: design system (Base UI + Tailwind v4 + CVA)
 `hl-react` and `ui` ship source (`"main": "./src/index.ts"`), so there is no package build step.
 
 ## Quick start
+
+For the Mac app, follow the [desktop build and test guide](apps/desktop/README.md#develop).
+
+### Web apps
 
 Node 22.19+ and pnpm.
 
@@ -35,6 +40,10 @@ pnpm dev        # http://localhost:3000
 | `pnpm typecheck` | `tsc` across packages |
 | `pnpm lint` / `format` / `check` / `fix` | Biome |
 | `pnpm i18n:extract` / `i18n:compile` | Lingui catalogs |
+
+## Deploying
+
+Outcome market (HIP-4) features are off by default. Setting `VITE_OUTCOMES=true` turns on the outcomes gate and the outcome features built on it. The gate opens on testnet, and on mainnet only when Hyperliquid's `legalCheck`, called from the user's browser, reports no restriction. The check is the frontend's diligence, not a guarantee, because Hyperliquid's L1 accepts outcome orders that the check would hide. If you deploy with the flag on, you are responsible for whether outcome markets are legal where your users are.
 
 ## License
 

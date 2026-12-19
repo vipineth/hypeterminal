@@ -6,11 +6,11 @@ import {
 	HL_PRICE_MAX_SIG_FIGS,
 	HL_SPOT_PRICE_MAX_DECIMALS,
 	type LimitTif,
-	ORDER_MIN_NOTIONAL_USD,
 	type OrderType,
 	SCALE_LEVELS_MAX,
 	SCALE_LEVELS_MIN,
 } from "@/config/trade";
+import { getMarketCapabilities, OUTCOME_PRICE_DECIMALS } from "@/domain/market/capabilities";
 import type { AssetId, ListedMarket, Market } from "@/domain/market/model";
 import { getMarketPrice } from "@/domain/trade/order/price";
 import { clampInt, isPositive, type Numeric, toBig, toSafeBig } from "@/lib/trade/numbers";
@@ -21,11 +21,15 @@ export const ORDER_PLAN_ERRORS = {
 	invalidPrice: "Order price is not a valid tick for this market",
 	invalidSize: "Order size is below one lot",
 	belowMinNotional: "Each order must be worth at least 10",
+	belowOutcomeMinNotional: "Each outcome order must be worth at least 1 USDC",
 	twapNotSupported: "TWAP orders are built by the TWAP builder",
 	noTpSl: "No TP/SL provided",
 } as const;
 
 export type OrderPlanError = (typeof ORDER_PLAN_ERRORS)[keyof typeof ORDER_PLAN_ERRORS];
+
+const OUTCOME_MIN_PRICE = Big(10).pow(-OUTCOME_PRICE_DECIMALS);
+const OUTCOME_MAX_PRICE = Big(1).minus(OUTCOME_MIN_PRICE);
 
 export class OrderBuildError extends Error {
 	readonly reason: OrderPlanError;
@@ -277,8 +281,12 @@ function buildTpSlOrder(orders: WireOrder[], params: TpSlOrderParams): void {
 	});
 }
 
-export function isBelowMinNotional(order: ExchangeOrder): boolean {
-	return !order.r && Big(order.s).times(order.p).lt(ORDER_MIN_NOTIONAL_USD);
+export function getMinNotionalError(orders: readonly ExchangeOrder[], market: Market): OrderPlanError | null {
+	const { minOrderValue } = getMarketCapabilities(market);
+	const isOutcome = market.kind === "outcome";
+	const isBelow = (order: ExchangeOrder) => (isOutcome || !order.r) && Big(order.s).times(order.p).lt(minOrderValue);
+	if (!orders.some(isBelow)) return null;
+	return isOutcome ? ORDER_PLAN_ERRORS.belowOutcomeMinNotional : ORDER_PLAN_ERRORS.belowMinNotional;
 }
 
 function formatWithSdk(format: () => string, reason: OrderPlanError): string {
@@ -290,8 +298,21 @@ function formatWithSdk(format: () => string, reason: OrderPlanError): string {
 	}
 }
 
-export function formatPriceForOrder(price: Numeric, market: PricedMarket, side: Side, rounding: PriceRounding): PriceWire {
-	return formatPriceOnTick(price, market, (side === "buy") === (rounding === "aggressive"));
+export function formatPriceForOrder(
+	price: Numeric,
+	market: PricedMarket,
+	side: Side,
+	rounding: PriceRounding,
+): PriceWire {
+	const limit = market.kind === "outcome" && rounding === "aggressive" ? clampOutcomeSlippage(price, side) : price;
+	return formatPriceOnTick(limit, market, (side === "buy") === (rounding === "aggressive"));
+}
+
+function clampOutcomeSlippage(price: Numeric, side: Side): Numeric {
+	const value = toBig(price);
+	if (!value?.gt(0)) return price;
+	if (side === "buy") return value.gt(OUTCOME_MAX_PRICE) ? OUTCOME_MAX_PRICE : value;
+	return value.lt(OUTCOME_MIN_PRICE) ? OUTCOME_MIN_PRICE : value;
 }
 
 export function formatTriggerPxForOrder(price: Numeric, market: PricedMarket, side: Side, tpsl: TpSl): PriceWire {
@@ -302,10 +323,11 @@ export function formatTriggerPxForOrder(price: Numeric, market: PricedMarket, si
 function formatPriceOnTick(price: Numeric, market: PricedMarket, roundsUp: boolean): PriceWire {
 	const value = toBig(price);
 	if (!value?.gt(0)) throw new OrderBuildError(ORDER_PLAN_ERRORS.invalidPrice);
+	const mode = roundsUp ? Big.roundUp : Big.roundDown;
+	if (market.kind === "outcome") return formatOutcomePrice(value, mode);
 
 	const type = market.kind === "spot" ? "spot" : "perp";
 	const maxDecimals = type === "spot" ? HL_SPOT_PRICE_MAX_DECIMALS : HL_PERP_PRICE_MAX_DECIMALS;
-	const mode = roundsUp ? Big.roundUp : Big.roundDown;
 	const onDecimals = value.round(Math.max(maxDecimals - market.szDecimals, 0), mode);
 	const onTick = onDecimals.eq(onDecimals.round(0, Big.roundDown))
 		? onDecimals
@@ -315,6 +337,12 @@ function formatPriceOnTick(price: Numeric, market: PricedMarket, roundsUp: boole
 		() => formatPrice(onTick.toFixed(), market.szDecimals, type),
 		ORDER_PLAN_ERRORS.invalidPrice,
 	) as PriceWire;
+}
+
+function formatOutcomePrice(value: Big, mode: Big.RoundingMode): PriceWire {
+	const onTick = value.round(OUTCOME_PRICE_DECIMALS, mode);
+	if (!onTick.gt(0) || !onTick.lt(1)) throw new OrderBuildError(ORDER_PLAN_ERRORS.invalidPrice);
+	return onTick.toFixed() as PriceWire;
 }
 
 export function formatSizeForOrder(size: Numeric, market: Market): SizeWire {

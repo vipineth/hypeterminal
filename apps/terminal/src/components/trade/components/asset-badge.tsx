@@ -1,5 +1,7 @@
 import { Button } from "@hypeterminal/ui";
+import { t } from "@lingui/core/macro";
 import type { ReactNode } from "react";
+import { parseOutcomeCoin } from "@/domain/market/outcome-coin";
 import { cn } from "@/lib/cn";
 import type { Side } from "@/lib/trade/types";
 import { AssetDisplay } from "./asset-display";
@@ -53,10 +55,11 @@ export function AssetBadge({
 		<span className={cn("size-1.5 shrink-0 rounded-full", sideDotClass[side])} aria-hidden="true" />
 	) : null;
 
-	if (!onClick) {
+	if (!onClick || parseOutcomeCoin(coin)) {
 		return (
 			<span className={cn(pillClass, className)}>
 				{sideDot}
+				{side && <span className="sr-only">{side === "buy" ? t`Buy` : t`Sell`}</span>}
 				{display}
 			</span>
 		);

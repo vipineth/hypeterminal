@@ -5,7 +5,7 @@ import type {
 } from "@nktkas/hyperliquid";
 import type Big from "big.js";
 import { DEFAULT_QUOTE_TOKEN } from "@/config/app";
-import type { Dex, Market, QuoteToken } from "@/domain/market/model";
+import { type Dex, isPerpLike, type Market, type QuoteToken } from "@/domain/market/model";
 import { toSafeBig } from "@/lib/trade/numbers";
 import type { Side } from "@/lib/trade/types";
 
@@ -63,10 +63,14 @@ export type Shortfall =
 	| { kind: "inUse"; token: QuoteToken }
 	| { kind: "noFunds"; token: QuoteToken };
 
-export type QuoteCheck = { status: "live"; quote: ActiveAssetDataResponse } | { status: "waiting" };
+export type QuoteCheck =
+	| { status: "live"; quote: ActiveAssetDataResponse }
+	| { status: "waiting" }
+	| { status: "unavailable" };
 
 export type Collateral =
 	| { status: "pending"; reason: "account" | "quote" }
+	| { status: "unavailable" }
 	| {
 			status: "ready";
 			source: CollateralSource;
@@ -173,7 +177,7 @@ function getSpotTotal(spot: SpotState, tokenName: string): string {
 }
 
 export function getCollateralSource(account: ReadyAccount, market: Market): CollateralSource {
-	if (market.kind === "spot") return { kind: "spot", token: market.quote };
+	if (!isPerpLike(market)) return { kind: "spot", token: market.quote };
 	const token = market.dex.collateralToken;
 	switch (account.mode.kind) {
 		case "standard":
@@ -239,6 +243,7 @@ function isQuoteFor(
 }
 
 export function getTradeCollateral(account: AccountState, market: Market, side: Side, quote: QuoteCheck): Collateral {
+	if (account.status === "error") return { status: "unavailable" };
 	if (account.status !== "ready") return { status: "pending", reason: "account" };
 	const source = getCollateralSource(account, market);
 
@@ -251,6 +256,8 @@ export function getTradeCollateral(account: AccountState, market: Market, side: 
 		return { status: "ready", source: { kind: "spot", token }, token, available, maxSize: null, shortfall };
 	}
 
+	if (!isPerpLike(market)) return { status: "unavailable" };
+	if (quote.status === "unavailable") return { status: "unavailable" };
 	if (!isQuoteFor(quote, account, market)) return { status: "pending", reason: "quote" };
 	const sideIndex = side === "buy" ? 0 : 1;
 	const available = quote.quote.availableToTrade[sideIndex];

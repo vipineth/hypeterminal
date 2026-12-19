@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { Market, SpotToken } from "@/lib/hyperliquid/markets";
 import { useMarkets } from "@/lib/hyperliquid/markets/use-markets";
+import { formatOutcomeName, labelOutcome } from "@/lib/trade/outcome-label";
+import { OutcomeAssetDisplay } from "./outcome-asset-display";
 
 interface Props {
 	coin: string;
@@ -23,6 +25,10 @@ function resolveName(
 	coin: string,
 	variant: "short" | "full" | undefined,
 ): string {
+	if (market?.kind === "outcome") {
+		const { title, side } = labelOutcome(market);
+		return formatOutcomeName(title, side);
+	}
 	if (market) {
 		if (variant === "full") return market.pairName;
 		if (variant === "short") return market.shortName;
@@ -33,6 +39,7 @@ function resolveName(
 }
 
 function resolveIconUrl(market: Market | undefined, token: SpotToken | undefined): string | undefined {
+	if (market?.kind === "outcome") return undefined;
 	return market?.iconUrl ?? token?.iconUrl;
 }
 
@@ -58,6 +65,23 @@ export function AssetDisplay({
 
 	const showIcon = !hideIcon;
 	const showName = !hideName;
+
+	if (market?.kind === "outcome" && showIcon && showName) {
+		const { title, side, context, time } = labelOutcome(market);
+		return (
+			<OutcomeAssetDisplay
+				label={title}
+				side={side}
+				context={context}
+				time={time}
+				settled={false}
+				className={className}
+				nameClassName={nameClassName}
+				subtitleClassName={subtitleClassName}
+			/>
+		);
+	}
+
 	const name = resolveName(market, token, coin, variant);
 	const iconUrl = iconUrlOverride ?? resolveIconUrl(market, token);
 	const fallbackText = getFallbackText(name);

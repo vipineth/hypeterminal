@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import type { AllMidsResponse } from "@nktkas/hyperliquid";
-import type { Market } from "@/domain/market/model";
+import { isPerpLike, type Market } from "@/domain/market/model";
 import { candleSnapshotToBar, filterAndSortBars } from "@/lib/chart/candle";
 import { resolutionToInterval } from "@/lib/chart/resolution";
 import { getCandleStore, streamKey } from "@/lib/chart/store";
@@ -58,7 +58,7 @@ async function getAllMids(dex?: string): Promise<AllMidsResponse> {
 
 async function inferPriceScale(market: Market): Promise<number> {
 	try {
-		const mids = await getAllMids(market.kind === "spot" ? undefined : market.dex.name || undefined);
+		const mids = await getAllMids(isPerpLike(market) ? market.dex.name || undefined : undefined);
 		return inferPriceScaleFromMids(market.name, mids);
 	} catch {
 		return DEFAULT_PRICESCALE;

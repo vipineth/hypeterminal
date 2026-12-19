@@ -2,6 +2,8 @@ import { ButtonIcon } from "@hypeterminal/ui";
 import { t } from "@lingui/core/macro";
 import { XIcon } from "@phosphor-icons/react";
 import { Spinner } from "@/components/ui/spinner";
+import { getCoinAssetId, getCoinDecimals } from "@/domain/market/model";
+import { parseOutcomeCoin } from "@/domain/market/outcome-coin";
 import { useMarkets } from "@/lib/hyperliquid";
 import {
 	getActivityRowName,
@@ -28,7 +30,8 @@ export function OpenOrderRow({ order, isCancelling, onCancel }: Props) {
 	const { setSelectedMarket } = useMarketActions();
 	const { setMobileMarketOpen } = useGlobalSettingsActions();
 	const { setSide } = useOrderEntryActions();
-	const market = useMarkets().getMarket(order.coin);
+	const markets = useMarkets();
+	const market = markets.getMarket(order.coin);
 	const name = getActivityRowName(order.coin, market);
 
 	function handleSelectMarket() {
@@ -42,8 +45,8 @@ export function OpenOrderRow({ order, isCancelling, onCancel }: Props) {
 			leading={<CoinAvatar coin={order.coin} side={getOrderPositionSide(order.side)} />}
 			title={name}
 			titleMeta={getOrderTitleMeta(order.orderType, order.side)}
-			subtitle={getOpenOrderSubtitle(order, market)}
-			onClick={handleSelectMarket}
+			subtitle={getOpenOrderSubtitle(order, market, getCoinDecimals(markets, order.coin))}
+			onClick={parseOutcomeCoin(order.coin) ? undefined : handleSelectMarket}
 			aria-label={t`Open ${name} market`}
 			trailing={
 				<ButtonIcon
@@ -52,7 +55,7 @@ export function OpenOrderRow({ order, isCancelling, onCancel }: Props) {
 					size="sm"
 					className="-mr-2"
 					aria-label={t`Cancel ${name} order`}
-					disabled={isCancelling}
+					disabled={isCancelling || getCoinAssetId(markets, order.coin) === undefined}
 					onClick={onCancel}
 				>
 					{isCancelling ? <Spinner className="size-3.5" /> : <XIcon className="size-4" />}

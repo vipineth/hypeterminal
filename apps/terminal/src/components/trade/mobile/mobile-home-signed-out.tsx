@@ -2,12 +2,12 @@ import { Button } from "@hypeterminal/ui";
 import { t } from "@lingui/core/macro";
 import { useState } from "react";
 import { AppLogo } from "@/components/ui/app-logo";
-import type { Market } from "@/domain/market/model";
 import { getTopMovers } from "@/domain/market/top-movers";
 import { getValueTone } from "@/domain/trade/position-view";
 import { cn } from "@/lib/cn";
 import { formatPercent, formatPrice, formatUSD } from "@/lib/format";
 import { useMarketsInfo } from "@/lib/hyperliquid";
+import type { UnifiedMarketInfo } from "@/lib/hyperliquid/hooks/useMarketsInfo";
 import { useExchangeScope } from "@/providers/exchange-scope";
 import { useGlobalSettingsActions } from "@/stores/use-global-settings-store";
 import { useMarketActions } from "@/stores/use-market-store";
@@ -19,13 +19,13 @@ import { MobileBottomNavSpacer } from "./mobile-bottom-nav";
 
 const TOP_MOVERS_COUNT = 5;
 
-const SCOPE_DOT_CLASSES: Record<Market["kind"], string> = {
+const SCOPE_DOT_CLASSES: Record<UnifiedMarketInfo["kind"], string> = {
 	perp: "bg-scope-perp",
 	spot: "bg-scope-spot",
 	builderPerp: "bg-scope-builders",
 };
 
-function getScopeLabel(market: Market): string {
+function getScopeLabel(market: UnifiedMarketInfo): string {
 	if (market.kind === "spot") return t`Spot`;
 	if (market.kind === "builderPerp") return market.dex.name;
 	return t`Perp`;

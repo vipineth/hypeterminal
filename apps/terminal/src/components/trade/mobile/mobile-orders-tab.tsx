@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { formatUSD } from "@/lib/format";
 import { useMarkets, useSubscription } from "@/lib/hyperliquid";
 import { getOrdersNotional } from "@/lib/trade/activity-rows";
+import { getOrderCancels } from "@/lib/trade/open-orders";
 import { ActivityEmptyState } from "./list/activity-empty-state";
 import { ActivityFilterBar } from "./list/activity-filter-bar";
 import { ListGroup } from "./list/list-group";
@@ -81,7 +82,7 @@ export function MobileOrdersTab({ filter = "all", onFilterChange, className }: P
 									size="xs"
 									className="px-0"
 									onClick={() => cancelAll(visibleOrders)}
-									disabled={isCancellingAll}
+									disabled={isCancellingAll || !getOrderCancels(visibleOrders, markets)}
 								>
 									{isCancellingAll ? t`Canceling...` : t`Cancel all`}
 								</Button>

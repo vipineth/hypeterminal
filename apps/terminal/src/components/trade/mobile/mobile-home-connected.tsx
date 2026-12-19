@@ -12,12 +12,15 @@ import {
 	type VenueSummary,
 } from "@/domain/trade/home-account";
 import { getValueTone } from "@/domain/trade/position-view";
+import { useIsPhoneLinked } from "@/hooks/use-is-phone-linked";
 import { cn } from "@/lib/cn";
 import { formatPercent, formatUSD } from "@/lib/format";
 import { useMarkets, useUserPositions } from "@/lib/hyperliquid";
+import { joinRowParts } from "@/lib/trade/activity-rows";
 import { toSafeBig } from "@/lib/trade/numbers";
 import { useDepositModalActions } from "@/stores/use-global-modal-store";
 import { useGlobalSettingsActions } from "@/stores/use-global-settings-store";
+import { MainWalletOnlyNotice } from "../components/main-wallet-only-notice";
 import { TransferModal } from "../positions/transfer-modal";
 import { ListGroup } from "./list/list-group";
 import { ListRow } from "./list/list-row";
@@ -44,8 +47,15 @@ function getPositionCountLabel(count: number): string {
 	return t`${count} positions`;
 }
 
+function getOutcomeCountLabel(count: number): string | null {
+	if (count === 0) return null;
+	if (count === 1) return t`1 outcome`;
+	return t`${count} outcomes`;
+}
+
 function getVenueSubtitle(summary: VenueSummary): string {
-	if (summary.kind === "spot") return summary.coins.join(", ");
+	if (summary.kind === "spot")
+		return joinRowParts([summary.coins.join(", "), getOutcomeCountLabel(summary.outcomeCount)]);
 	const collateral = summary.collateral?.displayName;
 	const positions = getPositionCountLabel(summary.positionCount);
 	return collateral ? `${collateral} · ${positions}` : positions;
@@ -61,6 +71,7 @@ export function MobileHomeConnected({ account, onOpenVenue }: Props) {
 	const { positions } = useUserPositions();
 	const { open: openDepositModal } = useDepositModalActions();
 	const { setMobileActiveTab } = useGlobalSettingsActions();
+	const isPhoneLinked = useIsPhoneLinked();
 	const [transferOpen, setTransferOpen] = useState(false);
 
 	const openPositions = positions.filter((position) => !toSafeBig(position.szi).eq(0));
@@ -106,6 +117,7 @@ export function MobileHomeConnected({ account, onOpenVenue }: Props) {
 					size="sm"
 					className="flex-1"
 					onClick={() => openDepositModal("deposit")}
+					disabled={isPhoneLinked}
 				>
 					{t`Deposit`}
 				</Button>
@@ -115,6 +127,7 @@ export function MobileHomeConnected({ account, onOpenVenue }: Props) {
 					size="sm"
 					className="flex-1"
 					onClick={() => openDepositModal("withdraw")}
+					disabled={isPhoneLinked}
 				>
 					{t`Withdraw`}
 				</Button>
@@ -129,6 +142,8 @@ export function MobileHomeConnected({ account, onOpenVenue }: Props) {
 					{t`Transfer`}
 				</Button>
 			</div>
+
+			{isPhoneLinked && <MainWalletOnlyNotice className="mt-2 justify-center px-4" />}
 
 			{openPositions.length > 0 && (
 				<PositionList

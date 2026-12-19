@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useExchange, useMarkets } from "@/lib/hyperliquid";
-import type { OpenOrder } from "@/lib/trade/open-orders";
+import { getOrderCancels, type OpenOrder } from "@/lib/trade/open-orders";
 
 export function useCancelOrders() {
 	const markets = useMarkets();
@@ -12,13 +12,8 @@ export function useCancelOrders() {
 		const fresh = orders.filter((order) => !cancellingOids.has(order.oid));
 		if (fresh.length === 0) return;
 
-		const cancels = fresh.reduce<{ a: number; o: number }[]>((acc, order) => {
-			const assetId = markets.getMarket(order.coin)?.assetId;
-			if (typeof assetId !== "number") return acc;
-			acc.push({ a: assetId, o: order.oid });
-			return acc;
-		}, []);
-		if (cancels.length === 0) return;
+		const cancels = getOrderCancels(fresh, markets);
+		if (!cancels) return;
 
 		const oids = fresh.map((order) => order.oid);
 		setCancellingOids((prev) => new Set([...prev, ...oids]));

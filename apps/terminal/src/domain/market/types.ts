@@ -1,1 +1,3 @@
-export type MarketKind = "perp" | "spot" | "builderPerp";
+import type { Market } from "./model";
+
+export type MarketKind = Market["kind"];

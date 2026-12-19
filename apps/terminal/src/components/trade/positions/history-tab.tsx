@@ -5,6 +5,7 @@ import { useConnection } from "wagmi";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { FALLBACK_VALUE_PLACEHOLDER } from "@/config/app";
 import { MAX_HISTORY_ROWS } from "@/config/trade";
+import { getCoinDecimals } from "@/domain/market/model";
 import { cn } from "@/lib/cn";
 import { getExplorerTxUrl } from "@/lib/explorer";
 import { formatDateTimeShort, formatNumber, formatPrice, formatToken, formatUSD } from "@/lib/format";
@@ -120,7 +121,7 @@ export function HistoryTab() {
 							</TableHeader>
 							<TableBody className={positionsPanelTableBodyClass}>
 								{fills.map((fill, i) => {
-									const market = markets.getMarket(fill.coin);
+									const decimals = getCoinDecimals(markets, fill.coin);
 									const fee = toNumber(fill.fee);
 									const feeClass = getValueColorClass(fee);
 									const closedPnl = toNumber(fill.closedPnl);
@@ -153,13 +154,13 @@ export function HistoryTab() {
 												size="dense"
 												className={cn(positionsPanelTableCellClass, "text-right tabular-nums text-fg")}
 											>
-												{formatPrice(fill.px, { decimals: market?.priceDecimals })}
+												{formatPrice(fill.px, { decimals: decimals?.priceDecimals })}
 											</TableCell>
 											<TableCell
 												size="dense"
 												className={cn(positionsPanelTableCellClass, "text-right tabular-nums text-fg")}
 											>
-												{formatNumber(fill.sz, market?.szDecimals)}
+												{formatNumber(fill.sz, decimals?.szDecimals)}
 											</TableCell>
 											<TableCell size="dense" className={cn(positionsPanelTableCellClass, "text-right tabular-nums")}>
 												<span className={feeClass}>

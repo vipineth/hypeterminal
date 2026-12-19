@@ -1,0 +1,34 @@
+# Live mainnet: pick two markets through the selector (keyboard, then mouse) and check the header
+# follows each pick. The verify profile starts from a fresh data dir, so the header starts on BTC.
+windows
+wait 8000
+move id:market-button label:BTC-USDC
+key cmd-k
+wait 300
+move id:quick-search
+type eth
+wait 300
+screenshot $OUT/market-select-search.png
+key enter
+wait 300
+move id:market-button label:ETH-USDC
+click id:market-button
+wait 300
+click id:scope-perp
+type sol
+wait 300
+click id:market-row-0 label:SOL-USDC
+wait 300
+move id:market-button label:SOL-USDC
+screenshot $OUT/market-select.png
+# Builder-dex (HIP-3) markets load too.
+click id:market-button
+wait 300
+click id:scope-builders-perp
+wait 300
+move id:market-row-0
+screenshot $OUT/market-select-hip3.png
+key escape
+wait 300
+move id:market-button label:SOL-USDC
+quit

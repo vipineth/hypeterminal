@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import Big from "big.js";
-import type { Market } from "@/domain/market/model";
+import { type CoinDecimals, isPerpLike, type Market } from "@/domain/market/model";
+import { parseOutcomeCoin } from "@/domain/market/outcome-coin";
 import { getAbsSize, getPositionSide, type PositionSide } from "@/domain/trade/position-view";
 import { formatDateTime, formatNumber, formatPrice, formatToken, formatUSD } from "@/lib/format";
 import type { Position } from "@/lib/hyperliquid";
@@ -14,6 +15,7 @@ import {
 	type OpenOrder,
 	type OrderSide,
 } from "@/lib/trade/open-orders";
+import { formatOutcomeName, labelOutcome } from "@/lib/trade/outcome-label";
 
 type RowPart = string | null | undefined | false;
 
@@ -24,10 +26,15 @@ export function joinRowParts(parts: readonly RowPart[]): string {
 export function getActivityRowName(coin: string, market: Market | undefined): string {
 	if (!market) return coin;
 	if (market.kind === "spot") return market.pairName;
+	if (market.kind === "outcome") {
+		const { title, side } = labelOutcome(market);
+		return formatOutcomeName(title, side);
+	}
 	return market.name;
 }
 
-export function getActivityVenueLabel(market: Market | undefined, includePerp: boolean): string | null {
+export function getActivityVenueLabel(coin: string, market: Market | undefined, includePerp: boolean): string | null {
+	if (parseOutcomeCoin(coin)) return t`Outcome`;
 	if (!market) return null;
 	if (market.kind === "spot") return t`Spot`;
 	if (market.kind === "builderPerp") return market.dex.name;
@@ -73,33 +80,37 @@ export function getDayLabel(daysAgo: number, time: number): string {
 	return formatDateTime(time, { month: "short", day: "numeric" });
 }
 
-export function formatRowPrice(price: string, market: Market | undefined): string {
-	return formatPrice(price, { decimals: market?.priceDecimals, style: "decimal" });
+export function formatRowPrice(price: string, decimals: CoinDecimals | undefined): string {
+	return formatPrice(price, { decimals: decimals?.priceDecimals, style: "decimal" });
 }
 
-export function formatSizeAtPrice(size: string, price: string, market: Market | undefined): string {
-	return `${formatNumber(size, market?.szDecimals)} @ ${formatRowPrice(price, market)}`;
+export function formatSizeAtPrice(size: string, price: string, decimals: CoinDecimals | undefined): string {
+	return `${formatNumber(size, decimals?.szDecimals)} @ ${formatRowPrice(price, decimals)}`;
 }
 
 export function formatOrderSizeAtPrice(
 	size: string,
 	limitPx: string,
 	orderType: string,
-	market: Market | undefined,
+	decimals: CoinDecimals | undefined,
 ): string {
-	if (orderType.endsWith("Market")) return formatNumber(size, market?.szDecimals);
-	return formatSizeAtPrice(size, limitPx, market);
+	if (orderType.endsWith("Market")) return formatNumber(size, decimals?.szDecimals);
+	return formatSizeAtPrice(size, limitPx, decimals);
 }
 
-export function getOpenOrderSubtitle(order: OpenOrder, market: Market | undefined): string {
-	const size = isClosePositionOrder(order) ? t`Close position` : formatNumber(order.origSz, market?.szDecimals);
-	const sizeAndPrice = isMarketTriggerOrder(order) ? size : `${size} @ ${formatRowPrice(order.limitPx, market)}`;
+export function getOpenOrderSubtitle(
+	order: OpenOrder,
+	market: Market | undefined,
+	decimals: CoinDecimals | undefined,
+): string {
+	const size = isClosePositionOrder(order) ? t`Close position` : formatNumber(order.origSz, decimals?.szDecimals);
+	const sizeAndPrice = isMarketTriggerOrder(order) ? size : `${size} @ ${formatRowPrice(order.limitPx, decimals)}`;
 	const comparator = getTriggerComparator(order);
-	const triggerPx = formatRowPrice(order.triggerPx, market);
+	const triggerPx = formatRowPrice(order.triggerPx, decimals);
 	const filled = getOrderFilledPercent(order);
 
 	return joinRowParts([
-		getActivityVenueLabel(market, false),
+		getActivityVenueLabel(order.coin, market, false),
 		sizeAndPrice,
 		comparator && t`Trigger ${comparator} ${triggerPx}`,
 		filled && t`${filled}% filled`,
@@ -109,7 +120,7 @@ export function getOpenOrderSubtitle(order: OpenOrder, market: Market | undefine
 
 export function getPositionSubtitle(position: Position, market: Market | undefined): string {
 	const side = getPositionSide(position.szi) === "long" ? t`Long` : t`Short`;
-	const size = `${formatNumber(getAbsSize(position.szi))} ${market?.shortName ?? position.coin}`;
+	const size = `${formatNumber(getAbsSize(position.szi))} ${market && isPerpLike(market) ? market.shortName : position.coin}`;
 	if (market?.kind === "builderPerp") {
 		const mode = position.leverage.type === "isolated" ? t`Iso` : t`Cross`;
 		return `${market.dex.name} · ${side} ${size} · ${mode}`;

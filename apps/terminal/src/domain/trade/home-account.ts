@@ -1,6 +1,7 @@
 import Big from "big.js";
 import { DEFAULT_QUOTE_TOKEN } from "@/config/app";
-import type { Dex, Market, QuoteToken } from "@/domain/market/model";
+import { type Dex, isPerpLike, type Market, type QuoteToken } from "@/domain/market/model";
+import { parseOutcomeCoin } from "@/domain/market/outcome-coin";
 import type { ClearinghouseState, ReadyAccount } from "@/domain/trade/account-mode";
 import { getAccountSummary } from "@/domain/trade/balances";
 import { dexVenue, MAIN_PERP, SPOT, type TransferRoute, type Venue } from "@/domain/trade/dex-transfer";
@@ -38,6 +39,7 @@ export type VenueSummary =
 			venue: Extract<Venue, { kind: "spot" }>;
 			balance: string;
 			coins: string[];
+			outcomeCount: number;
 			canTransfer: boolean;
 	  };
 
@@ -96,7 +98,7 @@ function getPerpVenue(name: string, state: ClearinghouseState, dexes: readonly D
 }
 
 function isEmptyVenue(summary: VenueSummary): boolean {
-	if (summary.kind === "spot") return summary.coins.length === 0;
+	if (summary.kind === "spot") return summary.coins.length === 0 && summary.outcomeCount === 0;
 	return !toSafeBig(summary.balance).gt(0) && summary.positionCount === 0;
 }
 
@@ -113,12 +115,21 @@ function getPerpVenues(account: ReadyAccount, dexes: readonly Dex[]): VenueSumma
 }
 
 function getSpotVenue(account: ReadyAccount): VenueSummary {
-	const coins = account.spot.balances
+	const held = account.spot.balances
 		.filter((balance) => !toSafeBig(balance.total).eq(0))
 		.map((balance) => balance.coin);
+	const coins = held.filter((coin) => !parseOutcomeCoin(coin));
+	const outcomeCount = held.length - coins.length;
 	const summary = getAccountSummary(account, undefined);
 	const balance = summary.status === "ready" ? summary.spotEquity : "0";
-	return { kind: "spot", venue: { kind: "spot" }, balance, coins, canTransfer: account.ledger === "perDex" };
+	return {
+		kind: "spot",
+		venue: { kind: "spot" },
+		balance,
+		coins,
+		outcomeCount,
+		canTransfer: account.ledger === "perDex",
+	};
 }
 
 export function getVenueSummary(account: ReadyAccount, dexes: readonly Dex[], venue: Venue): VenueSummary | null {
@@ -148,8 +159,7 @@ export function getVenueTransferRoutes(summary: VenueSummary): VenueTransferRout
 	return { in: { from: source, to: dex }, out: { from: dex, to: source } };
 }
 
-export function isMarketInVenue(market: Market | undefined, venue: Venue): boolean {
-	if (!market) return false;
-	if (venue.kind === "spot") return market.kind === "spot";
-	return market.kind !== "spot" && market.dex.name === venue.dex;
+export function isCoinInVenue(coin: string, market: Market | undefined, venue: Venue): boolean {
+	if (venue.kind === "spot") return market?.kind === "spot" || parseOutcomeCoin(coin) !== null;
+	return market !== undefined && isPerpLike(market) && market.dex.name === venue.dex;
 }

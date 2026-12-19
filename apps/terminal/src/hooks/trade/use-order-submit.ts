@@ -78,6 +78,7 @@ function toTwapIntent(input: OrderSubmitInput): TwapIntent {
 		market: input.market,
 		side: input.side,
 		sizeValue: input.sizeValue,
+		markPx: input.markPx,
 		reduceOnly: input.reduceOnly,
 		minutes: input.twapMinutesNum,
 		randomize: input.twapRandomize,
@@ -166,7 +167,7 @@ export function useOrderSubmit(): UseOrderSubmitResult {
 		const orderType = getQueueOrderType(input);
 		const orderId = addOrder({
 			...label,
-			price: orderType === "market" || !plan.orders[0] ? undefined : getQueuePrice(plan.orders[0]),
+			price: orderType !== "market" && plan.orders[0] ? getQueuePrice(plan.orders[0]) : undefined,
 			orderType,
 			tpPrice: hasTp ? findTriggerPrice(plan.orders, "tp") : undefined,
 			slPrice: hasSl ? findTriggerPrice(plan.orders, "sl") : undefined,
