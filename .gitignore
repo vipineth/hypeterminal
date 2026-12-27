@@ -18,6 +18,10 @@ logs/
 tmp/
 temp/
 
+# TradingView library, licensed and fetched by scripts/fetch-charting-library.mjs
+apps/terminal/public/charting_library/
+apps/terminal/public/charting_library.tmp/
+
 # Compiled translation catalogs (generated at build time)
 apps/terminal/src/locales/**/messages.js
 

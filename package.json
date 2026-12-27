@@ -8,6 +8,7 @@
 	},
 	"scripts": {
 		"dev": "pnpm --filter @hypeterminal/terminal dev",
+		"charts": "node scripts/fetch-charting-library.mjs",
 		"build": "pnpm --filter @hypeterminal/terminal build",
 		"build:website": "pnpm --filter @hypeterminal/website build",
 		"serve": "pnpm --filter @hypeterminal/terminal serve",
