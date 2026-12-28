@@ -37,7 +37,7 @@ Only fixture regeneration needs the web dependencies. Run `pnpm install --frozen
 
 ### Disk use
 
-Development and test builds keep line numbers for workspace code, omit dependency debug symbols and disable incremental compilation. Reuse compiled dependencies between edits. Build both Mac architectures only when packaging.
+Development and test builds keep line numbers for workspace code and omit dependency debug symbols. They compile incrementally, which costs disk in `target/debug`. Reuse compiled dependencies between edits. Build both Mac architectures only when packaging.
 
 ```sh
 du -sh target

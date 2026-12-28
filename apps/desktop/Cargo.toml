@@ -17,7 +17,6 @@ todo = "deny"
 
 [profile.dev]
 debug = "line-tables-only"
-incremental = false
 
 [profile.dev.package."*"]
 debug = false
