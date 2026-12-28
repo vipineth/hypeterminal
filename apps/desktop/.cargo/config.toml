@@ -1,0 +1,8 @@
+# A rebuild after a small edit takes much less CPU, for more disk in target/ (scripts/clean.sh
+# takes it back). Said here because a profile in ~/.cargo/config.toml overrides Cargo.toml, and
+# this file overrides both. Dependencies and release builds are never incremental.
+[profile.dev]
+incremental = true
+
+[profile.test]
+incremental = true
