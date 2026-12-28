@@ -1,6 +1,6 @@
 # Native desktop work
 
-For the Mac app, check `git worktree list` and `git status --short` before starting. Reuse the checkout for your branch. Each checkout builds its own `apps/desktop/target` by default.
+For the Mac app, check `git worktree list` and `git status --short` before starting. Reuse the checkout for your branch. For a new one, `apps/desktop/scripts/worktree.sh <branch>` clones the compiled dependencies of the checkout that built last. Each checkout keeps its own `apps/desktop/target`: with a shared `CARGO_TARGET_DIR`, a test can run another checkout’s code and pass.
 
 Run desktop commands from `apps/desktop`.
 
